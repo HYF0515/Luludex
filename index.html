@@ -241,6 +241,7 @@ details.sec>summary .chev{color:var(--muted);transition:transform .2s ease;flex:
 details.sec[open]>summary .chev{transform:rotate(180deg)}
 details.sec .sec-body{display:flex;flex-direction:column;gap:8px;padding-bottom:6px}
 .pay-status{border-top:1px solid var(--line);padding-top:12px;align-items:center}
+.ck-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .due-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0 0;flex-wrap:wrap}.due-l{display:flex;flex-direction:column;min-width:0}.due-l small{font-size:.8rem}.due-r{display:flex;gap:8px;align-items:center;margin-left:auto}
 @media (prefers-reduced-motion: reduce){ details.sec>summary .chev{transition:none} }
 .cal-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
@@ -635,7 +636,7 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '97'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '98'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -2262,7 +2263,7 @@ VIEWS.clienti = () => {
     const ne = nearEndPkgs(), rn = expiring, vd = visitsDue(), ck = checksDue();
     const CHEV = '<svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
     const ckBox = ck.length ? `<details class="banner alert-box" id="cl-checks" ${clCheckOpen ? 'open' : ''}><summary><span class="alert-ic" aria-hidden="true">!</span><b>Controlli da fissare</b><span class="muted">${ck.length} client${ck.length === 1 ? 'e' : 'i'} di nutrizione</span>${CHEV}</summary>
-      <div class="alert-body"><div style="display:flex;flex-direction:column;gap:4px;min-width:0">${ck.map(x => `<span><button type="button" class="cl-name" style="display:inline;font-size:.92rem" data-act="client-pays" data-id="${esc(x.c.id)}">${esc(x.c.name)}</button> <span class="muted">· ${esc(VISIT[x.last.kind]?.l || 'Visita')} del ${dShort(x.last.date)} · ${checkSnoozed(x.c, x.last) ? 'rimandato al' : 'controllo dal'} ${dShort(x.due)}</span> <button type="button" class="btn small pk-mini" data-act="check-manage" data-client="${esc(x.c.id)}">Gestisci</button></span>`).join('')}</div></div></details>` : '';
+      <div class="alert-body"><div style="display:flex;flex-direction:column;gap:4px;min-width:0">${ck.map(x => `<div class="ck-row"><span><button type="button" class="cl-name" style="display:inline;font-size:.92rem" data-act="client-pays" data-id="${esc(x.c.id)}">${esc(x.c.name)}</button> <span class="muted">· ${dShort(x.last.date)}</span></span><button type="button" class="btn small pk-mini" data-act="check-manage" data-client="${esc(x.c.id)}">Gestisci</button></div>`).join('')}</div></div></details>` : '';
     if (!ne.length && !rn.length && !vd.length) return ckBox;
     const why = p => p.kind === 'pt' && +p.lessons && pkgDone(p) >= +p.lessons ? 'lezioni finite' : pkgEnd(p) ? 'scaduto il ' + dShort(pkgEnd(p)) : 'concluso';
     const row = (p, txt) => `<span><button type="button" class="cl-name" style="display:inline;font-size:.92rem" data-act="client-pays" data-id="${esc(p.clientId)}">${esc(byId('clients', p.clientId)?.name || '?')}</button> <span class="muted">· ${esc(pkgLabel(p))} · ${esc(txt)}</span></span>`;
