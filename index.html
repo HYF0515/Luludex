@@ -659,7 +659,7 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '107'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '108'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1876,7 +1876,7 @@ async function gimportOpen() {
   Object.assign(GI, { from: GI.from || `${y}-01-01`, to: GI.to || todayISO(), rows: [], err: '', loading: true });
   gimportRender();
   try {
-    const r = await gapi('GET', '/users/me/calendarList?minAccessRole=reader&fields=items(id,summary,primary)');
+    const r = await gapi('GET', '/users/me/calendarList?minAccessRole=reader&fields=items(id,summary,primary,timeZone)');
     GI.cals = (r.items || []).filter(c => c.id !== S.settings.gcalId).sort((a, b) => (b.primary ? 1 : 0) - (a.primary ? 1 : 0));
     GI.cal = GI.cal && GI.cals.some(c => c.id === GI.cal) ? GI.cal : (GI.cals[0]?.id || '');
   } catch (e) { GI.err = e.code === 403 ? 'Google non permette di leggere i calendari: controlla che la Google Calendar API sia attiva.' : e.message; }
@@ -1897,8 +1897,10 @@ async function gimportLoad() {
     S.visits.forEach(v => seenVisit.add(v.clientId + '|' + v.date));
     const hadVisit = (cid, date) => [...seenVisit].some(k => k.startsWith(cid + '|') && k.slice(cid.length + 1) < date) || S.appointments.some(a => a.clientId === cid && isVisitSvc(a.service) && a.date < date);
     GI.rows = items.filter(e => e.status !== 'cancelled' && e.start?.dateTime).map(e => {
-      const st = new Date(e.start.dateTime), en = new Date(e.end?.dateTime || e.start.dateTime);
-      const date = isoOf(st), time = `${pad(st.getHours())}:${pad(st.getMinutes())}`, dur = Math.max(15, Math.round((en - st) / 60000)) || 60;
+      // giorno e ora come scritti su Google (fuso del calendario), non convertiti nel fuso del telefono
+      const st = new Date(e.start.dateTime), en = new Date(e.end?.dateTime || e.start.dateTime), ds = String(e.start.dateTime);
+      const wall = /^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(ds) && !/Z$/.test(ds);
+      const date = wall ? ds.slice(0, 10) : isoOf(st), time = wall ? ds.slice(11, 16) : `${pad(st.getHours())}:${pad(st.getMinutes())}`, dur = Math.max(15, Math.round((en - st) / 60000)) || 60;
       const src = GI.cal + '|' + e.id, cl = guessClients(e.summary), clientId = cl[0]?.id || '';
       const t = normTxt(e.summary), col = COLOR_SVC[e.colorId];
       let service = /\bprima\b/.test(t) ? 'prima' : col && col !== 'visita' ? col : guessService(e.summary);
@@ -1926,6 +1928,7 @@ function gimportRender() {
         <div class="field" style="justify-content:flex-end"><label>&nbsp;</label><button type="button" class="btn" data-act="gi-load" ${GI.loading || !GI.cal ? 'disabled' : ''}>${GI.loading ? 'Cerco…' : 'Cerca eventi'}</button></div>
       </div>
       ${GI.err ? `<div class="form-err">${esc(GI.err)}</div>` : ''}
+      ${(() => { const tz = GI.cals.find(c => c.id === GI.cal)?.timeZone; return tz && tz !== GCAL_TZ ? `<div class="banner" style="padding:8px 12px;font-size:.85rem"><b>Fuso orario diverso:</b>&nbsp;il calendario Google è su ${esc(tz)}, questo dispositivo su ${esc(GCAL_TZ)}. Uso giorno e ora come li vedi su Google; controlla in Google Calendar → Impostazioni → Fuso orario.</div>` : ''; })()}
       ${GI.rows.length ? `<div class="pk-row" style="margin:4px 0"><span class="muted">${found} eventi · ${matched} con il cliente riconosciuto${GI.rows.some(r => r.dup) ? ` · ${GI.rows.filter(r => r.dup).length} già importati` : ''}</span><label class="check"><input type="checkbox" id="gi-all" ${n && n === matched ? 'checked' : ''}> Seleziona tutti</label></div>
       <div class="gi-list">${GI.rows.map((r, i) => `<div class="gi-row ${r.dup ? 'dup' : ''}">
         <label class="tx-check"><input type="checkbox" data-gi="${i}" data-k="on" ${r.on && !r.dup ? 'checked' : ''} ${r.dup ? 'disabled' : ''}></label>
