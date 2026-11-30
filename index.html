@@ -129,7 +129,8 @@ a.btn{color:inherit;text-decoration:none}
 .icon-btn{border:0;background:transparent;cursor:pointer;width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:var(--muted);font-size:1.2rem}
 .icon-btn:hover{background:var(--surface-2);color:var(--fg)}
 .month-nav{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
-.month-nav span{min-width:128px;text-align:center;font-weight:600}
+.month-nav span{min-width:128px;text-align:center;font-weight:600;font-size:.88rem}
+.month-nav .icon-btn{height:26px;width:28px;font-size:1.05rem}.month-nav .nav-pick{padding-top:3px;padding-bottom:3px;font-size:.88rem}
 .nav-pick{-webkit-appearance:none;appearance:none;border:0;background:transparent;font:inherit;font-weight:600;color:var(--fg);text-align:center;text-align-last:center;padding:6px 18px 6px 8px;min-width:128px;cursor:pointer;border-radius:6px;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 9px) 52%,calc(100% - 5px) 52%;background-size:4px 4px,4px 4px;background-repeat:no-repeat}
 .nav-pick.year{min-width:84px}
 .nav-pick:hover{background-color:var(--surface-2)}
@@ -144,8 +145,8 @@ input.input[type="date"],input.input[type="month"],input.input[type="time"]{-web
 input.input[type="date"]::-webkit-date-and-time-value{text-align:left;margin:0}
 input.input[type="date"]::-webkit-calendar-picker-indicator{opacity:.6}
 .field{min-width:0}
-.seg{display:flex;background:var(--surface-2);border-radius:9px;padding:3px;gap:2px}
-.seg button{flex:1;border:0;background:transparent;padding:7px 8px;border-radius:7px;cursor:pointer;font-weight:500;color:var(--muted)}
+.seg{display:flex;background:var(--surface-2);border-radius:8px;padding:2px;gap:2px}
+.seg button{flex:1;border:0;background:transparent;padding:4px 8px;border-radius:6px;cursor:pointer;font-weight:500;color:var(--muted);font-size:.84rem;line-height:1.2}
 .seg button[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:var(--shadow)}
 .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .msel{position:relative}.msel>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;white-space:nowrap;overflow:hidden}
@@ -548,7 +549,7 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
   .head.with-nav h1{display:none}
   .head.with-nav .lbl-long{display:none} .head.with-nav .lbl-short{display:inline}
   .head.with-nav .eyebrow{font-size:.95rem;color:var(--fg);letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .month-nav .icon-btn{width:28px;height:32px}
+  .month-nav .icon-btn{width:28px;height:26px}
   .nav-pick{min-width:0;padding:6px 15px 6px 2px;font-size:.92rem}
   .nav-pick.year{min-width:0}
   .input,select.input,textarea.input{font-size:16px}
@@ -600,7 +601,7 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 @media (pointer:coarse) and (min-width:761px){
   .btn{min-height:30px} .btn.small{min-height:28px;padding:4px 9px}
   .icon-btn{width:40px;height:40px}
-  .seg button{min-height:38px}
+  .seg button{min-height:28px} .month-nav .icon-btn{height:30px;width:32px}
   .vs-row{padding-block:10px}
   .nav a{min-height:48px}
 }
@@ -634,7 +635,7 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '93'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '94'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
