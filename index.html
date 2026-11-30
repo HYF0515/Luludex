@@ -617,7 +617,7 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '72'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '73'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -2883,7 +2883,7 @@ function networthChart(W) {
     else { const s = snaps.filter(x => x.date <= endD).pop(); inv = s ? +s.invest || 0 : 0; }
     return { m, liq, nw: liq + inv };
   });
-  const H = 220, pl = 52, pr = 12, pt = 12, pb = 24, iw = W - pl - pr, ih = H - pt - pb;
+  const H = 240, pl = 52, pr = 18, pt = 30, pb = 24, iw = W - pl - pr, ih = H - pt - pb;
   const lo0 = Math.min(0, ...pts.map(p => Math.min(p.liq, p.nw)));
   const max = niceMax(Math.max(1, ...pts.map(p => p.nw)) - lo0) + lo0;
   const x = i => pl + iw * i / (pts.length - 1), y = v => pt + ih - ih * (v - lo0) / (max - lo0);
@@ -2893,9 +2893,10 @@ function networthChart(W) {
   g += `<path d="${line('nw')}L${x(pts.length - 1)},${y(lo0)}L${x(0)},${y(lo0)}Z" fill="var(--chart-out)" fill-opacity=".28"/>`;
   g += `<path d="${line('liq')}" fill="none" stroke="var(--chart-in)" stroke-width="2.5" stroke-dasharray="5 4" stroke-linecap="round"/>`;
   g += `<path d="${line('nw')}" fill="none" stroke="var(--bar)" stroke-width="2.5" stroke-linejoin="round"/>`;
-  pts.forEach((p, i) => { if (W > 420 || i % 2 === 1) g += `<text x="${x(i)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === pts.length - 1 ? 'end' : 'middle'}">${ymShort(p.m)}</text>`; g += `<circle cx="${x(i)}" cy="${y(p.nw)}" r="${i === pts.length - 1 ? 4.5 : 0}" fill="var(--bar)"><title>${ymLabel(p.m)} · ${money(p.nw)}</title></circle>`; });
-  const last = pts[pts.length - 1];
-  g += `<text x="${x(pts.length - 1) - 8}" y="${y(last.nw) - 10}" text-anchor="end" style="fill:var(--fg);font-weight:600">${money0(last.nw)}</text>`;
+  pts.forEach((p, i) => { if (W > 420 || i % 2 === 1) g += `<text x="${x(i)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === pts.length - 1 ? 'end' : 'middle'}">${ymShort(p.m)}</text>`; g += `<circle cx="${x(i)}" cy="${y(p.nw)}" r="${i === pts.length - 1 ? 4.5 : 3}" fill="var(--bar)"><title>${ymLabel(p.m)} · ${money(p.nw)}</title></circle>`;
+    // cifra di ogni mese sopra il punto (compatta sui telefoni)
+    const lbl = W < 700 ? kfmt(p.nw) : money0(p.nw), last = i === pts.length - 1;
+    g += `<text class="nw-v" x="${x(i)}" y="${y(p.nw) - 9}" text-anchor="${i === 0 ? 'start' : last ? 'end' : 'middle'}" style="fill:var(--fg);font-weight:${last ? 700 : 600};font-size:${W < 500 ? 9 : 11}px">${lbl}</text>`; });
   return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Patrimonio netto degli ultimi 12 mesi">${g}</svg>`;
 }
 
