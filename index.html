@@ -634,7 +634,7 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '92'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '93'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -2861,7 +2861,7 @@ VIEWS.impostazioni = () => {
     <section class="panel"><div class="panel-h"><h2>Conti</h2><button class="btn small" data-act="new-acc">+ Conto</button></div>
       ${S.accounts.length ? [...S.accounts].sort((a, b) => !!a.archived - !!b.archived || a.name.localeCompare(b.name)).map(a => `<div class="list-row"><div class="l"><i class="dot" style="background:${esc(accColor(a))}"></i><span>${esc(a.name)}</span>${a.archived ? '<span class="pill">Archiviato</span>' : ''}</div><button class="btn small ghost" data-act="edit-acc" data-id="${esc(a.id)}">Modifica</button></div>`).join('') : '<p class="muted">Nessun conto.</p>'}
     </section>
-    <section class="panel"><div class="panel-h"><h2>Categorie</h2><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn small" data-act="clean-cats">Rimuovi categorie senza movimenti</button><button class="btn small" data-act="new-cat">+ Categoria</button></div></div>
+    <section class="panel"><div class="panel-h"><h2>Categorie</h2><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn small" data-act="new-cat">+ Categoria</button></div></div>
       ${[['spesa', 'lavoro'], ['spesa', 'personale'], ['entrata', '']].map(([k, sc]) => `<h3 style="margin:6px 0">${k === 'spesa' ? 'Spese · ' + SCOPES[sc].toLowerCase() : 'Entrate'}</h3><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px">${catsOf(k).filter(c => !sc || catScope(c) === sc).map(c => `<button class="pill" style="border:0;cursor:pointer" data-act="edit-cat" data-id="${esc(c.id)}"><i class="dot" style="background:${esc(c.color)}"></i>${esc(c.name)}</button>`).join('') || '<span class="muted">Nessuna</span>'}</div>`).join('')}
     </section>
     <section class="panel"><div class="panel-h"><h2>Regole di categorizzazione</h2><button class="btn small" data-act="new-rule">+ Regola</button></div>
