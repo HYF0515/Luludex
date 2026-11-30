@@ -365,6 +365,18 @@ tr.click{cursor:pointer} tr.click:hover td{background:var(--surface-2)}
 .sheet.wide{max-width:860px}
 .sheet header{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-bottom:1px solid var(--line)}
 .sheet form,.sheet .body{padding:18px;display:flex;flex-direction:column;gap:14px}
+/* Scheda cliente: ogni sezione in un riquadro bianco su sfondo chiaro */
+.sheet[data-sheet-client] .body{background:var(--bg);gap:12px}
+.sheet[data-sheet-client] .body>.vs,.sheet[data-sheet-client] .body details.sec[data-sec],.sheet[data-sheet-client] .body>.pay-status-box{background:var(--surface);border:1px solid var(--line)!important;border-radius:12px;padding:12px 14px!important}
+.sheet[data-sheet-client] .body details.sec[data-sec]>summary{padding:2px 0}
+.sheet[data-sheet-client] .body details.sec[data-sec][open]>summary{padding-bottom:10px;margin-bottom:2px;border-bottom:1px solid var(--line)}
+.sheet[data-sheet-client] .body details.sec[data-sec]>summary b,.sheet[data-sheet-client] .body>.vs>.pk-row:first-child>b,.sheet[data-sheet-client] .pay-status>b{font-size:.95rem}
+.sheet[data-sheet-client] .body>.pay-status-box>.pay-status{border-top:0;padding-top:0}
+.sheet[data-sheet-client] .body>.pay-status-box .due-row{border-top:1px solid var(--line);margin-top:9px}
+.sheet[data-sheet-client] .sec-body>.pk:first-child,.sheet[data-sheet-client] .sec-body>.vs:first-child{border-top:0;padding-top:4px}
+.sheet[data-sheet-client] .pk-act.sheet-acts{margin-bottom:2px}
+.sheet[data-sheet-client] .sheet-cl{display:flex;flex-direction:column;gap:8px}.sheet[data-sheet-client] .sheet-cl:empty{display:none}
+.pay-row .l b{font-weight:600}.pay-row .l small{font-size:.78rem}
 .sheet footer{display:flex;gap:8px;align-items:center;padding-top:6px;flex-wrap:wrap}
 .sheet footer .sp{flex:1}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -642,7 +654,7 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '101'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '103'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -2433,7 +2445,7 @@ function sheetPayStatus(id, tot, n, dues) {
 function sheetPayRow(t) {
   const pk = t.packageId ? byId('packages', t.packageId) : null, vis = t.visitId ? byId('visits', t.visitId) : null;
   const what = pk ? pkgShort(pk) : vis ? (VISIT[vis.kind]?.l || 'Visita') : (cat(t.categoryId)?.name || 'Entrata');
-  return `<button type="button" class="vs-row" data-act="edit-tx" data-id="${esc(t.id)}"><span class="l" style="flex-direction:row;gap:14px;align-items:baseline"><span class="num" style="min-width:86px">${dShort(t.date)}</span><b>${esc(what)}</b></span><span class="num pos" style="font-weight:600">+${money(+t.amount)}</span></button>`;
+  return `<button type="button" class="vs-row pay-row" data-act="edit-tx" data-id="${esc(t.id)}"><span class="l"><b>${esc(what)}</b><small class="muted">${dShort(t.date)}</small></span><span class="num pos" style="font-weight:600">+${money(+t.amount)}</span></button>`;
 }
 function sheetApptRow(a) {
   const sv = SERVICES[a.service] || SERVICES.pt, late = !a.done && apptPast(a);
