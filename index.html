@@ -634,7 +634,7 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '87'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '88'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -2138,7 +2138,12 @@ async function apptUndo(a) {
 const clientIsPT = id => S.packages.some(p => p.clientId === id && p.kind === 'pt') || S.appointments.some(a => (a.service === 'pt' || a.service === 'consulenza') && apptHas(a, id)) || S.transactions.some(t => t.clientId === id && t.categoryId === 'c-pt');
 const clientIsCoach = id => S.packages.some(p => p.clientId === id && p.kind === 'coaching') || S.appointments.some(a => a.service === 'coaching' && a.clientId === id) || S.transactions.some(t => t.clientId === id && t.categoryId === 'c-coaching');
 const clientIsNutri = id => S.visits.some(v => v.clientId === id) || S.appointments.some(a => isVisitSvc(a.service) && a.clientId === id) || S.transactions.some(t => t.clientId === id && (t.categoryId === 'c-prima-visita' || t.categoryId === 'c-visita-ctrl'));
-const clientTags = id => `${clientIsPT(id) ? '<span class="ctag pt">PT</span>' : ''}${clientIsCoach(id) ? '<span class="ctag co">Coaching</span>' : ''}${clientIsNutri(id) ? '<span class="ctag nu">Nutrizione</span>' : ''}`;
+// Etichette PT / Coaching: contano gli abbonamenti in corso (o, se non ce ne sono, l'ultimo);
+// così chi passa da coaching a PT resta solo "PT". Senza abbonamenti si guarda lo storico.
+const pkgKindsNow = id => { const ps = clientPkgs(id); if (!ps.length) return null; const open = ps.filter(pkgOpen); return new Set((open.length ? open : [ps[0]]).map(p => p.kind)); };
+const clientIsPTNow = id => { const k = pkgKindsNow(id); return k ? k.has('pt') : clientIsPT(id); };
+const clientIsCoachNow = id => { const k = pkgKindsNow(id); return k ? k.has('coaching') : clientIsCoach(id); };
+const clientTags = id => `${clientIsPTNow(id) ? '<span class="ctag pt">PT</span>' : ''}${clientIsCoachNow(id) ? '<span class="ctag co">Coaching</span>' : ''}${clientIsNutri(id) ? '<span class="ctag nu">Nutrizione</span>' : ''}`;
 // Selezione di più clienti: disattiva, riattiva o elimina insieme
 const clSel = new Set();
 window.addEventListener('hashchange', () => { clSel.clear(); });
@@ -2189,7 +2194,7 @@ function clientCards() {
   if (f === 'da-saldare') list = list.filter(c => clientDue(c.id) > 0);
   if (f === 'tutti') list = list.filter(c => !c.inactive);
   if (f === 'disattivati') list = list.filter(c => c.inactive);
-  if (S.ui.cType === 'pt') list = list.filter(c => clientIsPT(c.id)); else if (S.ui.cType === 'coach') list = list.filter(c => clientIsCoach(c.id)); else if (S.ui.cType === 'nutri') list = list.filter(c => clientIsNutri(c.id));
+  if (S.ui.cType === 'pt') list = list.filter(c => clientIsPTNow(c.id)); else if (S.ui.cType === 'coach') list = list.filter(c => clientIsCoachNow(c.id)); else if (S.ui.cType === 'nutri') list = list.filter(c => clientIsNutri(c.id));
   if (q) list = list.filter(c => [c.name, c.phone, c.email, c.cf, c.address, c.notes].join(' ').toLowerCase().includes(q));
   { const vis = new Set(list.map(c => c.id)); [...clSel].forEach(id => { if (!vis.has(id)) clSel.delete(id); }); }
   if (!list.length) return `<div class="empty"><p>${q ? 'Nessun cliente trovato.' : f === 'attivi' ? 'Nessun cliente con un pacchetto in corso o una visita negli ultimi 3 mesi.' : f === 'da-saldare' ? 'Tutti i pacchetti sono saldati.' : f === 'disattivati' ? 'Nessun cliente disattivato.' : 'Nessun cliente.'}</p></div>`;
