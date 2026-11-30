@@ -634,7 +634,7 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '89'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '90'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1200,12 +1200,12 @@ function splash(show, msg) {
 function demoBanner() {
   return `<div class="banner"><div><b>Stai vedendo dati di esempio.</b> <span class="muted">Servono a mostrarti come funziona. Eliminali quando vuoi iniziare con i tuoi.</span></div><button class="btn small danger" data-act="del-demo" id="btn-del-demo">Elimina dati di esempio</button></div>`;
 }
-// Anni e mesi selezionabili: dal 2025 fino a 3 anni avanti (niente anni prima del 2025 in tutta l'app)
+// Anni e mesi selezionabili: dal 2025 fino a 2 anni avanti (oggi: 2025–2028)
 const MIN_YEAR = 2025, MIN_DATE = MIN_YEAR + '-01-01', MIN_YM = MIN_YEAR + '-01';
-const clampYM = ym => (ym < MIN_YM ? MIN_YM : ym), clampD = d => (d < MIN_DATE ? MIN_DATE : d);
+const MAX_YEAR = () => +todayISO().slice(0, 4) + 2, MAX_YM = () => MAX_YEAR() + '-12', MAX_DATE = () => MAX_YEAR() + '-12-31';
+const clampYM = ym => (ym < MIN_YM ? MIN_YM : ym > MAX_YM() ? MAX_YM() : ym), clampD = d => (d < MIN_DATE ? MIN_DATE : d > MAX_DATE() ? MAX_DATE() : d);
 function navYears(cur) {
-  const now = +todayISO().slice(0, 4);
-  const out = []; for (let y = Math.max(now + 3, +cur); y >= MIN_YEAR; y--) out.push(String(y));
+  const out = []; for (let y = Math.max(MAX_YEAR(), +cur); y >= MIN_YEAR; y--) out.push(String(y));
   return out;
 }
 function yearPick(key) {
@@ -3035,7 +3035,7 @@ function fieldHTML(f) {
   else if (f.type === 'checks') return `<div class="field" data-f="${f.id}"><label>${esc(f.label)}</label><div class="checks">${f.options.map((o, i) => `<label class="check"><input type="checkbox" data-multi name="${f.id}" id="${id}-${i}" value="${esc(o.v)}" ${(v || []).includes(o.v) ? 'checked' : ''}> ${esc(o.l)}</label>`).join('')}</div></div>`;
   else if (f.type === 'checkbox') return `<label class="check" data-f="${f.id}"><input type="checkbox" id="${id}" name="${f.id}" ${v ? 'checked' : ''}> ${esc(f.label)}</label>`;
   else if (f.type === 'color') inner = `<div style="display:flex;gap:6px;flex-wrap:wrap">${(f.palette || PALETTE).map(c => `<label style="cursor:pointer"><input type="radio" name="${f.id}" value="${c}" ${c === v ? 'checked' : ''} style="position:absolute;opacity:0" ${c === (f.palette || PALETTE)[0] ? `id="${id}"` : ''}><span class="dot" style="width:24px;height:24px;background:${c};outline:${c === v ? '2px solid var(--fg)' : 'none'};outline-offset:2px" data-swatch></span></label>`).join('')}</div>`;
-  else inner = `<input class="input${f.num ? ' num' : ''}" id="${id}" name="${f.id}" type="${f.type || 'text'}" ${f.type === 'date' ? `min="${MIN_DATE}" max="${MIN_YEAR + 30}-12-31"` : f.type === 'month' ? `min="${MIN_YM}"` : ''} ${f.num ? 'inputmode="decimal"' : ''} value="${esc(f.num && v !== '' ? String(v).replace('.', ',') : v)}" ${f.placeholder ? `placeholder="${esc(f.placeholder)}"` : ''} ${f.required ? 'required' : ''} autocomplete="off">`;
+  else inner = `<input class="input${f.num ? ' num' : ''}" id="${id}" name="${f.id}" type="${f.type || 'text'}" ${f.type === 'date' ? `min="${MIN_DATE}" max="${MAX_DATE()}"` : f.type === 'month' ? `min="${MIN_YM}" max="${MAX_YM()}"` : ''} ${f.num ? 'inputmode="decimal"' : ''} value="${esc(f.num && v !== '' ? String(v).replace('.', ',') : v)}" ${f.placeholder ? `placeholder="${esc(f.placeholder)}"` : ''} ${f.required ? 'required' : ''} autocomplete="off">`;
   return `<div class="field" data-f="${f.id}">${lab}${inner}</div>`;
 }
 function openForm(o) {
@@ -3776,7 +3776,7 @@ document.addEventListener('click', e => {
   if (a === 'budget-all') return budgetAllForm();
   if (a === 'budget-mode') { S.ui.budgetMode = t.dataset.v; render(); return; }
   if (a === 'ykey') { S.ui[t.dataset.key] = String(+S.ui[t.dataset.key] + +t.dataset.d); render(); return; }
-  if (a === 'year') { S.ui.year = String(Math.max(MIN_YEAR, +S.ui.year + +t.dataset.d)); render(); return; }
+  if (a === 'year') { S.ui.year = String(Math.min(MAX_YEAR(), Math.max(MIN_YEAR, +S.ui.year + +t.dataset.d))); render(); return; }
   if (a === 'month') { S.ui[t.dataset.key] = clampYM(addMonths(S.ui[t.dataset.key], +t.dataset.d)); render(); return; }
   if (a === 'new-tx') return txForm();
   if (a === 'edit-tx') { const tx = byId('transactions', id); return tx && tx.kind === 'investimento' ? pacBuyForm(byId('holdings', tx.holdingId), tx) : txForm(tx); }
