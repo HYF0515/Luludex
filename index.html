@@ -632,7 +632,7 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '81'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '82'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1956,12 +1956,12 @@ function pkgHTML(p, o = {}) {
   const pay = price ? (due <= 0 ? `<span class="pill pos">Saldato</span>` : `<span class="pill neg num">Da saldare ${money0(due)}</span>`) : `<span class="pill">Prezzo non indicato</span>`;
   const near = pkgNearEnd(p);
   return `<div class="pk ${pkgOpen(p) ? '' : 'ended'} ${near ? 'near' : ''}">
-    <div class="pk-top"><span class="pill" style="color:var(--fg)">${p.kind === 'coaching' ? 'Coaching' : 'PT'}</span><b>${isLessonPack(p) ? `${+p.lessons || 0} lezioni` : `${p.months} mesi${p.kind === 'pt' ? ` · ${p.perWeek} a settimana` : ''}`}</b>${near ? '<span class="pill warn">Quasi al termine</span>' : `<span class="pill ${st.c}">${st.l}</span>`}<button class="btn small ghost" data-act="edit-pkg" data-id="${esc(p.id)}">Modifica</button></div>
+    <div class="pk-top"><span class="pill" style="color:var(--fg)">${p.kind === 'coaching' ? 'Coaching' : 'PT'}</span><b>${isLessonPack(p) ? `${+p.lessons || 0} lezioni` : `${p.months} mesi${p.kind === 'pt' ? ` · ${p.perWeek} a settimana` : ''}`}</b>${near ? '<span class="pill warn">Quasi al termine</span>' : `<span class="pill ${st.c}">${st.l}</span>`}<button class="btn small ghost" data-act="edit-pkg" data-id="${esc(p.id)}">Modifica</button>${p.kind === 'pt' ? `<button class="btn small" data-act="lesson-add" data-id="${esc(p.id)}" aria-label="Aggiungi una lezione a questo mese">+1</button>${pkgByMonth(p)[ymOf(todayISO())] ? `<button class="btn small ghost" data-act="lesson-undo" data-id="${esc(p.id)}" aria-label="Togli una lezione da questo mese">−1</button>` : ''}` : ''}</div>
     ${near ? `<span class="near-why">Attenzione: ${esc(near)}</span>` : ''}
     <small class="muted">${p.startDate ? (end ? `Dal ${dShort(p.startDate)} al ${dShort(end)}` : `Dal ${dShort(p.startDate)} · senza scadenza`) : 'Data di inizio non indicata'}</small>
     ${prog}
     ${o.noPay ? '' : `<div class="pk-row"><span>${pay}</span>${price ? `<span class="muted num">Pagati ${money0(paid)} su ${money0(price)}</span>` : ''}</div>`}
-    <div class="pk-act">${p.kind === 'pt' ? `<button class="btn small" data-act="lesson-add" data-id="${esc(p.id)}" aria-label="Aggiungi una lezione a questo mese">+1</button>${pkgByMonth(p)[ymOf(todayISO())] ? `<button class="btn small ghost" data-act="lesson-undo" data-id="${esc(p.id)}" aria-label="Togli una lezione da questo mese">−1</button>` : ''}` : ''}${due > 0 ? `<button class="btn small" data-act="pkg-pay" data-id="${esc(p.id)}">Registra pagamento</button>` : ''}${pkgCanRenew(p) ? `<button class="btn small primary" data-act="renew-pkg" data-id="${esc(p.id)}">Rinnova</button>` : ''}</div>
+    <div class="pk-act">${due > 0 ? `<button class="btn small" data-act="pkg-pay" data-id="${esc(p.id)}">Registra pagamento</button>` : ''}${pkgCanRenew(p) ? `<button class="btn small primary" data-act="renew-pkg" data-id="${esc(p.id)}">Rinnova</button>` : ''}</div>
   </div>`;
 }
 function linkOptions(clientId, t) {
