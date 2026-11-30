@@ -654,7 +654,7 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '103'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '104'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -675,11 +675,13 @@ const todayISO = () => isoOf(new Date());
 const ymOf = iso => String(iso || '').slice(0, 7);
 const addMonths = (ym, n) => { let [y, m] = ym.split('-').map(Number); m += n; y += Math.floor((m - 1) / 12); m = ((m - 1) % 12 + 12) % 12 + 1; return y + '-' + pad(m); };
 const MESI = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
-const MESI_B = ['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
+const MESI_B = ['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];
+// Giorni della settimana e mesi sempre con la maiuscola (es. "Lunedì 30 Novembre", "14 Set 2026")
+const capD = str => str.replace(/\p{L}+/gu, w => w[0].toUpperCase() + w.slice(1));
 const ymLabel = ym => MESI[+ym.slice(5) - 1] + ' ' + ym.slice(0, 4);
 const ymShort = ym => MESI_B[+ym.slice(5) - 1];
-const dayLabel = iso => new Date(iso + 'T00:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
-const dShort = iso => iso ? new Date(iso + 'T00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+const dayLabel = iso => capD(new Date(iso + 'T00:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }));
+const dShort = iso => iso ? capD(new Date(iso + 'T00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' })) : '—';
 const lastDayOf = ym => { const [y, m] = ym.split('-').map(Number); return ym + '-' + pad(new Date(y, m, 0).getDate()); };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const daysBetween = (a, b) => Math.round((new Date(b + 'T00:00') - new Date(a + 'T00:00')) / 864e5);
@@ -1351,7 +1353,7 @@ VIEWS.mensile = () => {
   try { return mensileHTML(); } finally { S.ui.scope = keep; }
 };
 function mensileHTML() {
-  const ym = S.ui.month, st = monthStats(ym), sp = yearSplit(ym), ml = ymLabel(ym).toLowerCase();
+  const ym = S.ui.month, st = monthStats(ym), sp = yearSplit(ym), ml = ymLabel(ym);
   const box = (title, data, empty) => `<section class="panel"><div class="panel-h"><h2>${title}</h2></div>${catBars(data, empty)}</section>`;
   return `
   <div class="head with-nav"><div><div class="eyebrow"><span class="lbl-long">Situazione mensile</span><span class="lbl-short">Mensile</span></div><h1>${ymLabel(ym)}</h1></div>
@@ -2039,7 +2041,7 @@ const apptClients = a => [a.clientId, a.service === 'pt' ? a.clientId2 : ''].fil
 const apptHas = (a, id) => a.clientId === id || (a.service === 'pt' && a.clientId2 === id);
 const apptNames = a => apptClients(a).map(id => byId('clients', id)?.name || 'Cliente eliminato').join(' + ');
 const nextAppt = clientId => apptsSorted(S.appointments.filter(a => apptHas(a, clientId) && !a.done && !apptPast(a)))[0];
-const apptWhen = a => `${new Date(a.date + 'T12:00:00').toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' })} ${a.time || ''}`.trim();
+const apptWhen = a => `${capD(new Date(a.date + 'T12:00:00').toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' }))} ${a.time || ''}`.trim();
 // abbonamento PT a cui contare la lezione: quello attivo in quella data, altrimenti quello in corso
 function ptPkgFor(clientId, date) {
   const ps = S.packages.filter(p => p.clientId === clientId && p.kind === 'pt').sort((a, b) => String(b.startDate).localeCompare(String(a.startDate)));
@@ -2274,7 +2276,7 @@ VIEWS.clienti = () => {
   <section class="kpis">
     <div class="kpi"><span class="eyebrow">Clienti attivi</span><span class="v num">${nActiveAll}</span><span class="s">${open.length} pacchett${open.length === 1 ? 'o' : 'i'} in corso</span></div>
     <div class="kpi"><span class="eyebrow">Da incassare</span><span class="v num ${due > 0 ? 'neg' : ''}">${money0(due)}</span></div>
-    <div class="kpi"><span class="eyebrow">Lezioni a ${MESI[+ym.slice(5) - 1].toLowerCase()}</span><span class="v num">${lessonsM}</span><span class="s">Lezioni PT · ${visitsM} visit${visitsM === 1 ? 'a' : 'e'} nel mese</span></div>
+    <div class="kpi"><span class="eyebrow">Lezioni a ${MESI[+ym.slice(5) - 1]}</span><span class="v num">${lessonsM}</span><span class="s">Lezioni PT · ${visitsM} visit${visitsM === 1 ? 'a' : 'e'} nel mese</span></div>
     <div class="kpi"><span class="eyebrow">Da rinnovare</span><span class="v num ${expiring.length ? 'warn' : ''}">${expiring.length}</span></div>
   </section>
   ${(() => {
@@ -2820,7 +2822,7 @@ function budgetAllForm() {
   const tot = cats.reduce((a, c) => a + vals[c.id], 0), tg = monthTargets(ym);
   openForm({
     title: 'Imposta per tutti i mesi',
-    intro: `<p style="margin:0">I budget di ${ymLabel(ym).toLowerCase()} (spese <b class="num">${money0(tot)}</b>, con entrate previste${Object.keys(tg).length ? ', obiettivi di attività' : ''} e PAC) verranno usati per tutti i mesi del ${y}, sostituendo quelli già scritti.</p>`,
+    intro: `<p style="margin:0">I budget di ${ymLabel(ym)} (spese <b class="num">${money0(tot)}</b>, con entrate previste${Object.keys(tg).length ? ', obiettivi di attività' : ''} e PAC) verranno usati per tutti i mesi del ${y}, sostituendo quelli già scritti.</p>`,
     fields: [],
     submitLabel: 'Imposta',
     async onSubmit() {
@@ -3006,7 +3008,7 @@ function nwBreakdown(ym) {
         ${accs.length ? accs.map(x => row(`<i class="dot" style="background:${esc(accColor(x.a))}"></i>`, x.a.name, x.v, x.a.archived ? 'archiviato' : '')).join('') : '<p class="muted" style="margin:0">Nessun conto.</p>'}</div>
       ${invTot || inv.length ? `<div class="vs" style="border:0;padding:0"><div class="pk-row"><b>Investimenti</b><b class="num">${money(invTot)}</b></div>
         ${inv.map(x => row('<i class="dot" style="background:#9EB9C9"></i>', x.n, x.v)).join('')}${note ? `<p class="muted" style="margin:0;font-size:.85rem">${note}</p>` : ''}</div>` : ''}
-      <small class="muted">${ym === cur ? 'Valori di oggi' : 'Valori a fine ' + esc(ymLabel(ym).toLowerCase())}</small>
+      <small class="muted">${ym === cur ? 'Valori di oggi' : 'Valori a fine ' + esc(ymLabel(ym))}</small>
     </div></div>`;
   m.hidden = false;
 }
@@ -3468,7 +3470,7 @@ function ruleForm() {
 }
 async function snapshot() {
   const liq = sumObj(balances()), inv = investTotal(), d = todayISO();
-  if (await put('snapshots', d.slice(0, 7), { date: d, liquid: Math.round(liq * 100) / 100, invest: Math.round(inv * 100) / 100, total: Math.round((liq + inv) * 100) / 100, hold: holdMap() })) toast(`Valore registrato per ${ymLabel(ymOf(d)).toLowerCase()}: ${money0(liq + inv)}`);
+  if (await put('snapshots', d.slice(0, 7), { date: d, liquid: Math.round(liq * 100) / 100, invest: Math.round(inv * 100) / 100, total: Math.round((liq + inv) * 100) / 100, hold: holdMap() })) toast(`Valore registrato per ${ymLabel(ymOf(d))}: ${money0(liq + inv)}`);
 }
 
 /* ---------- Excel (import / export) ---------- */
@@ -3950,7 +3952,7 @@ document.addEventListener('change', async e => {
     // casella vuota = nessun budget per questo mese (non torna al predefinito)
     const all = { ...(S.settings.budgetsMonth || {}) }, m = { ...(all[ym] || {}) };
     m[cid] = v; all[ym] = m;
-    if (await saveSettings({ budgetsMonth: all })) toast(v ? 'Budget di ' + ymLabel(ym).toLowerCase() + ' aggiornato' : 'Budget di ' + ymLabel(ym).toLowerCase() + ' tolto');
+    if (await saveSettings({ budgetsMonth: all })) toast(v ? 'Budget di ' + ymLabel(ym) + ' aggiornato' : 'Budget di ' + ymLabel(ym) + ' tolto');
   }
   else if (el.dataset.target) {
     const v = el.value.trim() === '' ? 0 : Math.round(parseNum(el.value));
