@@ -664,7 +664,7 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '111'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '112'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -2180,7 +2180,7 @@ function apptForm(a, preset) {
       { id: 'clientId2', label: 'Vengono in due? Secondo cliente', type: 'select', value: a.clientId2 || '', options: clientChoices(a.clientId2, '— no, solo uno —') },
       [{ id: 'date', label: 'Data', type: 'date', value: a.date, required: true }, { id: 'time', label: 'Ora', type: 'time', value: a.time || '', required: true }],
       { id: 'duration', label: 'Durata', type: 'select', value: a.duration ? String(a.duration) : '', options: [...(a.duration ? [] : [{ v: '', l: 'Scegli la durata' }]), ...[30, 45, 60, 75, 90, 120].map(m => ({ v: String(m), l: m + ' minuti' }))] },
-      { id: 'notes', label: 'Note', value: a.notes || '', placeholder: 'Es. gambe e core, portare il diario alimentare' }
+      { id: 'notes', label: 'Note', value: a.notes || '' }
     ],
     onChange(v, form, ev) { showField(form, 'clientId2', v.service === 'pt'); if (ev?.target?.name === 'service' && v.service && (form.elements.duration.value === '' || form.elements.duration.value === '60' || form.elements.duration.value === '45')) form.elements.duration.value = v.service === 'controllo' ? '45' : '60'; },
     validate(v) {
@@ -2391,7 +2391,7 @@ function clientForm(c) {
       [{ id: 'phone', label: 'Telefono', type: 'tel', value: c.phone || '' }, { id: 'email', label: 'Email', type: 'email', value: c.email || '' }],
       { id: 'address', label: 'Indirizzo', value: c.address || '', placeholder: 'Via, numero civico, CAP, città' },
       [{ id: 'cf', label: 'Codice Fiscale', value: c.cf || '', placeholder: 'RSSMRA80A01H501U' }, { id: 'vat', label: 'Partita IVA (se azienda)', value: c.vat || '' }],
-      { id: 'notes', label: 'Note', value: c.notes || '', placeholder: 'Obiettivi, infortuni, preferenze…' }
+      { id: 'notes', label: 'Note', value: c.notes || '' }
     ],
     validate(v) {
       if (!v.name.trim()) return 'Scrivi il nome del cliente.';
@@ -2475,7 +2475,7 @@ function visitForm(v, clientId, preset) {
       [{ id: 'date', label: 'Data', type: 'date', value: v.date, required: true }, { id: 'price', label: 'Prezzo (€)', num: true, value: v.price ?? '', placeholder: '0,00' }],
       ...(isNew ? [{ id: 'paidNow', label: 'Pagata subito: registro l\'entrata', type: 'checkbox', value: !noClient }, { id: 'accountId', label: 'Incassata sul conto', type: 'select', value: accs[0]?.v || '', options: accs.length ? accs : [{ v: '', l: 'Nessun conto: creane uno in Impostazioni' }] }] : []),
       [{ id: 'nextDate', label: 'Prossimo controllo (facoltativo)', type: 'date', value: v.nextDate || '' }, { id: 'weight', label: 'Peso (kg, facoltativo)', num: true, value: v.weight ?? '' }],
-      { id: 'notes', label: 'Note', value: v.notes || '', placeholder: 'Es. piano alimentare aggiornato' }
+      { id: 'notes', label: 'Note', value: v.notes || '' }
     ],
     intro: !isNew ? `<p class="muted" style="margin:0;font-size:.88rem">${+v.price ? (visitDue(v) > 0 ? `Pagati ${money0(visitPaid(v))} su ${money0(+v.price)}.` : 'Visita pagata.') : 'Prezzo non indicato.'}${visitDue(v) > 0 ? ' <button type="button" class="btn small" data-act="visit-pay" data-id="' + esc(v.id) + '">Registra pagamento</button>' : ''}</p>` : '',
     onChange(x, form, ev) {
@@ -2646,7 +2646,7 @@ function dietForm(d, clientId) {
       [{ id: 'title', label: 'Titolo', value: d.title || (isNew ? `Dieta ${n + 1}` : ''), placeholder: 'Es. Piano definizione, settimana tipo', required: true }, { id: 'date', label: 'Data', type: 'date', value: d.date, required: true }],
       { id: 'visitId', label: 'Visita collegata (facoltativa)', type: 'select', value: d.visitId || '', options: [{ v: '', l: '— nessuna —' }, ...vs.map(v => ({ v: v.id, l: `${VISIT[v.kind]?.l || 'Visita'} del ${dShort(v.date)}` }))] },
       { id: 'file', label: d.fileKey ? 'Sostituisci il file (facoltativo)' : 'File della dieta (PDF o immagine)', type: 'file', hint: d.fileName ? `File attuale: ${d.fileName}` : 'Massimo 15 MB' },
-      { id: 'notes', label: 'Note', value: d.notes || '', placeholder: 'Es. 1800 kcal, senza lattosio' }
+      { id: 'notes', label: 'Note', value: d.notes || '' }
     ],
     onChange(v, form, ev) {
       if (!ev) form.elements.file.accept = 'application/pdf,image/*';
