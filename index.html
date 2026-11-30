@@ -252,6 +252,7 @@ details.sec .sec-body{display:flex;flex-direction:column;gap:8px;padding-bottom:
 .cbox-list{display:flex;flex-direction:column;max-height:230px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface);-webkit-overflow-scrolling:touch}
 .cbox-opt{border:0;background:none;text-align:left;font:inherit;color:inherit;padding:10px 12px;cursor:pointer}.cbox-opt+.cbox-opt{border-top:1px solid var(--line)}
 .cbox-opt:hover,.cbox-opt.on{background:var(--surface-2)}.cbox-opt.on{font-weight:600}.cbox-opt.ph{color:var(--muted)}.cbox-none{padding:10px 12px;color:var(--muted)}
+.pill::first-letter,small::first-letter,label::first-letter,.muted::first-letter,.cbox-opt::first-letter,.ck-txt b::first-letter,.form-err::first-letter,.toast::first-letter{text-transform:uppercase}
 .ck-group{display:flex;flex-direction:column;gap:6px;min-width:0}.ck-h{font-weight:600;font-size:.88rem}
 .ck-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px}
 .ck-row+.ck-row{border-top:1px solid var(--line)}
@@ -664,7 +665,7 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '112'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '113'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1607,7 +1608,7 @@ function bulkEditForm() {
   if (!list.length) return;
   const kinds = new Set(list.map(t => t.kind)), oneKind = kinds.size === 1 ? [...kinds][0] : '';
   const catKind = oneKind === 'spesa' || oneKind === 'entrata' ? oneKind : '';
-  const keep = { v: '', l: '— non cambiare —' };
+  const keep = { v: '', l: '— Non cambiare —' };
   const catOpts = catKind === 'spesa'
     ? [keep, { group: 'Spese di lavoro', items: catsOf('spesa').filter(c => catScope(c) === 'lavoro').map(c => ({ v: c.id, l: c.name })) }, { group: 'Spese personali', items: catsOf('spesa').filter(c => catScope(c) !== 'lavoro').map(c => ({ v: c.id, l: c.name })) }]
     : catKind === 'entrata' ? [keep, ...catsOf('entrata').map(c => ({ v: c.id, l: c.name }))] : [];
@@ -1619,9 +1620,9 @@ function bulkEditForm() {
       ...(list.every(t => t.kind === 'spesa' || t.kind === 'entrata') ? [{ id: 'toKind', label: 'Tipo', type: 'select', value: '', options: [keep, { v: 'rettifica', l: 'Trasforma in rettifica del saldo' }] }] : []),
       { id: 'date', label: 'Data', type: 'date', value: '', hint: 'Lascia vuoto per non cambiarla.' },
       ...(catKind ? [{ id: 'categoryId', label: 'Categoria', type: 'select', value: '', options: catOpts }] : []),
-      ...(catKind === 'spesa' ? [{ id: 'scope', label: 'Lavoro o personale', type: 'select', value: '', options: [{ v: '', l: '— come la categoria scelta / non cambiare —' }, { v: 'lavoro', l: 'Spesa di lavoro' }, { v: 'personale', l: 'Spesa personale' }] }] : []),
+      ...(catKind === 'spesa' ? [{ id: 'scope', label: 'Lavoro o personale', type: 'select', value: '', options: [{ v: '', l: '— Come la categoria scelta / non cambiare —' }, { v: 'lavoro', l: 'Spesa di lavoro' }, { v: 'personale', l: 'Spesa personale' }] }] : []),
       { id: 'accountId', label: 'Conto', type: 'select', value: '', options: [keep, ...activeAccounts().map(a => ({ v: a.id, l: a.name }))] },
-      ...(canClient ? [{ id: 'clientId', label: 'Cliente', type: 'select', value: '', options: [keep, { v: '-', l: '— nessun cliente —' }, ...clientChoices('').map(o => o)] }] : []),
+      ...(canClient ? [{ id: 'clientId', label: 'Cliente', type: 'select', value: '', options: [keep, { v: '-', l: '— Nessun cliente —' }, ...clientChoices('').map(o => o)] }] : []),
       { id: 'note', label: 'Descrizione', value: '', placeholder: 'Lascia vuoto per non cambiarla' }
     ],
     submitLabel: 'Applica',
@@ -1922,7 +1923,7 @@ function gimportRender() {
   const m = $('#modal'); if (!m) return;
   const keep = { list: $('.gi-list')?.scrollTop || 0, sheet: m.querySelector('.sheet')?.scrollTop || 0, modal: m.scrollTop || 0 };
   requestAnimationFrame(() => { const l = $('.gi-list'); if (l) l.scrollTop = keep.list; const sh = m.querySelector('.sheet'); if (sh) sh.scrollTop = keep.sheet; m.scrollTop = keep.modal; });
-  const opts = clientChoices('', '— scegli il cliente —');
+  const opts = clientChoices('', '— Scegli il cliente —');
   const n = GI.rows.filter(r => r.on && !r.dup && r.clientId).length, found = GI.rows.filter(r => !r.dup).length, matched = GI.rows.filter(r => !r.dup && r.clientId).length;
   m.innerHTML = `<div class="sheet wide" role="dialog" aria-modal="true" aria-labelledby="m-title"><header><h2 id="m-title">Importa da Google Calendar</h2><button class="icon-btn" type="button" data-act="close" aria-label="Chiudi">×</button></header>
     <div class="body gi">
@@ -2175,9 +2176,9 @@ function apptForm(a, preset) {
     title: isNew ? 'Nuovo appuntamento' : 'Appuntamento',
     intro: !isNew && a.done ? `<p class="muted" style="margin:0;font-size:.88rem">Già segnato come fatto${a.packageId && byId('packages', a.packageId) ? ': lezione contata in ' + esc(pkgLabel(byId('packages', a.packageId))) : ''}. Per toglierlo usa “Annulla” nel calendario.</p>` : '',
     fields: [
-      { id: 'clientId', label: 'Cliente', type: 'select', value: a.clientId || '', options: clientChoices(a.clientId, '— scegli il cliente —') },
+      { id: 'clientId', label: 'Cliente', type: 'select', value: a.clientId || '', options: clientChoices(a.clientId, '— Scegli il cliente —') },
       { id: 'service', type: 'select', label: 'Servizio', value: a.service, options: [...(a.service ? [] : [{ v: '', l: 'Scegli un servizio' }]), { v: 'pt', l: 'PT' }, { v: 'coaching', l: 'Coaching / Schede' }, { v: 'consulenza', l: 'Consulenza PT' }, { v: 'prima', l: 'Prima visita' }, { v: 'controllo', l: 'Visita di controllo' }] },
-      { id: 'clientId2', label: 'Vengono in due? Secondo cliente', type: 'select', value: a.clientId2 || '', options: clientChoices(a.clientId2, '— no, solo uno —') },
+      { id: 'clientId2', label: 'Vengono in due? Secondo cliente', type: 'select', value: a.clientId2 || '', options: clientChoices(a.clientId2, '— No, solo uno —') },
       [{ id: 'date', label: 'Data', type: 'date', value: a.date, required: true }, { id: 'time', label: 'Ora', type: 'time', value: a.time || '', required: true }],
       { id: 'duration', label: 'Durata', type: 'select', value: a.duration ? String(a.duration) : '', options: [...(a.duration ? [] : [{ v: '', l: 'Scegli la durata' }]), ...[30, 45, 60, 75, 90, 120].map(m => ({ v: String(m), l: m + ' minuti' }))] },
       { id: 'notes', label: 'Note', value: a.notes || '' }
@@ -2470,7 +2471,7 @@ function visitForm(v, clientId, preset) {
   openForm({
     title: isNew ? 'Nuova visita' : VISIT[v.kind].l,
     fields: [
-      { id: 'clientId', label: 'Cliente', type: 'select', value: v.clientId, options: clientChoices(v.clientId, '— scegli il cliente —') },
+      { id: 'clientId', label: 'Cliente', type: 'select', value: v.clientId, options: clientChoices(v.clientId, '— Scegli il cliente —') },
       { id: 'kind', type: 'seg', label: 'Tipo', value: v.kind, options: [{ v: 'prima', l: 'Prima visita' }, { v: 'controllo', l: 'Visita di controllo' }] },
       [{ id: 'date', label: 'Data', type: 'date', value: v.date, required: true }, { id: 'price', label: 'Prezzo (€)', num: true, value: v.price ?? '', placeholder: '0,00' }],
       ...(isNew ? [{ id: 'paidNow', label: 'Pagata subito: registro l\'entrata', type: 'checkbox', value: !noClient }, { id: 'accountId', label: 'Incassata sul conto', type: 'select', value: accs[0]?.v || '', options: accs.length ? accs : [{ v: '', l: 'Nessun conto: creane uno in Impostazioni' }] }] : []),
@@ -2523,7 +2524,7 @@ const sheetSection = (key, title, meta, inner) => `<details class="sec" data-sec
 function sheetPayStatus(id, tot, n, dues) {
   const due = dues.reduce((s, d) => s + d.due, 0);
   return `<div class="pay-status-box"><div class="pk-row pay-status"><b>Stato pagamenti</b>${due > 0 ? `<b class="num neg">Da saldare ${money(due)}</b>` : '<span class="pill pos">In regola</span>'}</div>
-    ${dues.map(d => `<div class="due-row"><div class="due-l"><b>${esc(d.l)}</b><small class="muted">${esc(d.sub)}${d.paid ? ` · pagati ${money0(d.paid)} su ${money0(d.price)}` : d.price ? ` · ${money0(d.price)}` : ''}</small></div><div class="due-r"><button type="button" class="btn small pk-mini" data-act="${d.act}" data-id="${esc(d.id)}">Registra pagamento</button></div></div>`).join('')}</div>`;
+    ${dues.map(d => `<div class="due-row"><div class="due-l"><b>${esc(d.l)}</b><small class="muted">${esc(d.sub)}${d.paid ? ` · Pagati ${money0(d.paid)} su ${money0(d.price)}` : d.price ? ` · ${money0(d.price)}` : ''}</small></div><div class="due-r"><button type="button" class="btn small pk-mini" data-act="${d.act}" data-id="${esc(d.id)}">Registra pagamento</button></div></div>`).join('')}</div>`;
 }
 // riga dello storico pagamenti: data, servizio, importo
 function sheetPayRow(t) {
@@ -2539,8 +2540,8 @@ function paymentsSheet(id) {
   const c = byId('clients', id); if (!c) return;
   const restore = keepModalScroll($('#m-title')?.textContent === c.name);
   const pays = clientPayments(id), tot = pays.reduce((s, t) => s + +t.amount, 0);
-  const dues = [...S.packages.filter(p => p.clientId === id && pkgDue(p) > 0).map(p => ({ l: pkgLabel(p), sub: p.startDate ? (isLessonPack(p) ? 'dal ' + dShort(p.startDate) : dShort(p.startDate) + ' → ' + dShort(pkgEnd(p))) : '', due: pkgDue(p), paid: pkgPaid(p), price: +p.price || 0, d: p.startDate || '', act: 'pkg-pay', id: p.id })),
-    ...S.visits.filter(v => v.clientId === id && visitDue(v) > 0).map(v => ({ l: VISIT[v.kind]?.l || 'Visita', sub: 'del ' + dShort(v.date), due: visitDue(v), paid: visitPaid(v), price: +v.price || 0, d: v.date || '', act: 'visit-pay', id: v.id }))].sort((a, b) => String(a.d).localeCompare(String(b.d)));
+  const dues = [...S.packages.filter(p => p.clientId === id && pkgDue(p) > 0).map(p => ({ l: pkgLabel(p), sub: p.startDate ? (isLessonPack(p) ? 'Dal ' + dShort(p.startDate) : dShort(p.startDate) + ' → ' + dShort(pkgEnd(p))) : '', due: pkgDue(p), paid: pkgPaid(p), price: +p.price || 0, d: p.startDate || '', act: 'pkg-pay', id: p.id })),
+    ...S.visits.filter(v => v.clientId === id && visitDue(v) > 0).map(v => ({ l: VISIT[v.kind]?.l || 'Visita', sub: 'Del ' + dShort(v.date), due: visitDue(v), paid: visitPaid(v), price: +v.price || 0, d: v.date || '', act: 'visit-pay', id: v.id }))].sort((a, b) => String(a.d).localeCompare(String(b.d)));
   const years = [...new Set(pays.map(t => t.date.slice(0, 4)))];
   const invs = clientInvoices(id);
   const info = [['Telefono', c.phone], ['Email', c.email], ['Indirizzo', c.address], ['Codice Fiscale', c.cf], ['Partita IVA', c.vat], ['Note', c.notes]].filter(([, v]) => v);
@@ -2587,7 +2588,7 @@ function invoiceForm(inv, clientId) {
     intro: `<p class="muted" style="margin:0;font-size:.88rem">Cliente: <b>${esc(byId('clients', inv.clientId)?.name || '')}</b>. Carica il PDF della fattura che hai emesso: resta salvato qui e lo riscarichi quando serve.</p>`,
     fields: [
       [{ id: 'number', label: 'Numero fattura', value: inv.number || (isNew ? `${(lastN.length ? Math.max(...lastN) : 0) + 1}/${year}` : ''), required: true }, { id: 'date', label: 'Data', type: 'date', value: inv.date, required: true }],
-      [{ id: 'txId', label: 'Pagamento a cui si riferisce', type: 'select', value: inv.txId || '', options: [{ v: '', l: '— nessuno —' }, ...pays.filter(t => !used.has(t.id)).map(t => ({ v: t.id, l: `${dShort(t.date)} · ${money(+t.amount)}${t.packageId && byId('packages', t.packageId) ? ' · ' + pkgLabel(byId('packages', t.packageId)) : t.visitId ? ' · visita' : ''}` }))] }, { id: 'amount', label: 'Importo (€)', num: true, value: inv.amount ?? '', placeholder: '0,00' }],
+      [{ id: 'txId', label: 'Pagamento a cui si riferisce', type: 'select', value: inv.txId || '', options: [{ v: '', l: '— Nessuno —' }, ...pays.filter(t => !used.has(t.id)).map(t => ({ v: t.id, l: `${dShort(t.date)} · ${money(+t.amount)}${t.packageId && byId('packages', t.packageId) ? ' · ' + pkgLabel(byId('packages', t.packageId)) : t.visitId ? ' · visita' : ''}` }))] }, { id: 'amount', label: 'Importo (€)', num: true, value: inv.amount ?? '', placeholder: '0,00' }],
       { id: 'file', label: inv.fileKey ? 'Sostituisci il file (facoltativo)' : 'File della fattura (PDF o immagine)', type: 'file', hint: inv.fileName ? `File attuale: ${inv.fileName}` : 'Massimo 15 MB' },
       { id: 'notes', label: 'Note', value: inv.notes || '' }
     ],
@@ -2644,7 +2645,7 @@ function dietForm(d, clientId) {
     intro: `<p class="muted" style="margin:0;font-size:.88rem">Cliente: <b>${esc(c0?.name || '')}</b>. Carica il piano alimentare (PDF o foto): resta salvato nella scheda del cliente.</p>`,
     fields: [
       [{ id: 'title', label: 'Titolo', value: d.title || (isNew ? `Dieta ${n + 1}` : ''), placeholder: 'Es. Piano definizione, settimana tipo', required: true }, { id: 'date', label: 'Data', type: 'date', value: d.date, required: true }],
-      { id: 'visitId', label: 'Visita collegata (facoltativa)', type: 'select', value: d.visitId || '', options: [{ v: '', l: '— nessuna —' }, ...vs.map(v => ({ v: v.id, l: `${VISIT[v.kind]?.l || 'Visita'} del ${dShort(v.date)}` }))] },
+      { id: 'visitId', label: 'Visita collegata (facoltativa)', type: 'select', value: d.visitId || '', options: [{ v: '', l: '— Nessuna —' }, ...vs.map(v => ({ v: v.id, l: `${VISIT[v.kind]?.l || 'Visita'} del ${dShort(v.date)}` }))] },
       { id: 'file', label: d.fileKey ? 'Sostituisci il file (facoltativo)' : 'File della dieta (PDF o immagine)', type: 'file', hint: d.fileName ? `File attuale: ${d.fileName}` : 'Massimo 15 MB' },
       { id: 'notes', label: 'Note', value: d.notes || '' }
     ],
@@ -3174,7 +3175,7 @@ function fieldHTML(f) {
   let inner;
   const cb = f.type === 'select' && /^clientId/.test(f.id) && f.options.length > 6;
   if (cb) { const curO = f.options.find(o => !o.group && String(o.v) === String(v)), ph = f.options.find(o => !o.group && (o.v === '' || /^—/.test(o.l))), isPh = !curO || curO === ph || /^—/.test(curO.l);
-    inner = `<div class="cbox" data-for="${id}"><div class="cbox-wrap"><input class="input cbox-in" type="text" value="${isPh ? '' : esc(curO.l)}" placeholder="${esc(ph && /nessun|no,/i.test(ph.l) ? ph.l.replace(/—/g, '').trim() + ' · scrivi per cercare' : 'Scrivi il nome del cliente')}" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="${esc(f.label)}" role="combobox" aria-expanded="false"><button type="button" class="cbox-x" aria-label="Togli il cliente" ${isPh ? 'hidden' : ''}>×</button></div><div class="cbox-list" role="listbox" hidden></div></div>`; }
+    inner = `<div class="cbox" data-for="${id}"><div class="cbox-wrap"><input class="input cbox-in" type="text" value="${isPh ? '' : esc(curO.l)}" placeholder="${esc(ph && /nessun|no,/i.test(ph.l) ? ph.l.replace(/—/g, '').trim() + ' · Scrivi per cercare' : 'Scrivi il nome del cliente')}" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="${esc(f.label)}" role="combobox" aria-expanded="false"><button type="button" class="cbox-x" aria-label="Togli il cliente" ${isPh ? 'hidden' : ''}>×</button></div><div class="cbox-list" role="listbox" hidden></div></div>`; }
   if (f.type === 'select') inner = (cb ? inner : '') + `<select class="input" ${cb ? 'hidden tabindex="-1" aria-hidden="true"' : ''} id="${id}" name="${f.id}">${f.options.map(o => o.group ? `<optgroup label="${esc(o.group)}">${o.items.map(i => `<option value="${esc(i.v)}" ${String(i.v) === String(v) ? 'selected' : ''}>${esc(i.l)}</option>`).join('')}</optgroup>` : `<option value="${esc(o.v)}" ${String(o.v) === String(v) ? 'selected' : ''}>${esc(o.l)}</option>`).join('')}</select>`;
   else if (f.type === 'seg') return `<div class="field" data-f="${f.id}"><input type="hidden" name="${f.id}" id="${id}" value="${esc(v)}"><div class="seg" role="group" aria-label="${esc(f.label)}">${f.options.map(o => `<button type="button" data-seg="${f.id}" data-v="${esc(o.v)}" aria-pressed="${o.v === v}">${esc(o.l)}</button>`).join('')}</div></div>`;
   else if (f.type === 'icon') return `<div class="field" data-f="${f.id}"><label>${esc(f.label)}</label><div class="icon-pick" role="radiogroup" aria-label="${esc(f.label)}">${Object.keys(CAT_ICONS).map((k, i) => `<label title="${k}"><input type="radio" name="${f.id}" value="${k}" ${k === v ? 'checked' : ''} ${i === 0 ? `id="${id}"` : ''}><span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${CAT_ICONS[k]}</svg></span></label>`).join('')}</div></div>`;
@@ -3255,7 +3256,7 @@ function txForm(t, preset) {
       [{ id: 'accountId', label: 'Conto', type: 'select', value: t.accountId, options: accs }, { id: 'toAccountId', label: 'Verso il conto', type: 'select', value: t.toAccountId || (accs.find(a => a.v !== t.accountId) || accs[0]).v, options: accs }],
       { id: 'scope', type: 'seg', label: 'Tipo di spesa', value: t.scope || catScope(cat(t.categoryId)), options: [{ v: 'lavoro', l: 'Spesa di lavoro' }, { v: 'personale', l: 'Spesa personale' }] },
       { id: 'categoryId', label: 'Categoria', type: 'select', value: t.categoryId || '', options: [{ v: '', l: '—' }] },
-      [{ id: 'clientId', label: 'Cliente', type: 'select', value: t.clientId || '', options: clientChoices(t.clientId, '— nessun cliente —') },
+      [{ id: 'clientId', label: 'Cliente', type: 'select', value: t.clientId || '', options: clientChoices(t.clientId, '— Nessun cliente —') },
        { id: 'link', label: 'Riferito a', type: 'select', value: t.packageId ? 'p:' + t.packageId : t.visitId ? 'v:' + t.visitId : '', options: [{ v: '', l: '—' }] }],
       ...(t.paidBy ? [{ id: 'byOther', label: 'Pagata da un\'altra persona', type: 'checkbox', value: true },
       { id: 'paidBy', label: 'Chi ha pagato', value: t.paidBy }] : [])
@@ -3349,7 +3350,7 @@ function accForm(a) {
       [{ id: 'type', label: 'Tipo', type: 'select', value: a.type, options: Object.entries(ACC_TYPES).map(([v, l]) => ({ v, l })) }, { id: 'openingBalance', label: 'Saldo', num: true, value: a.openingBalance ?? 0, hint: 'Nella valuta del conto' }],
       { id: 'openingDate', label: 'Saldo alla data (facoltativa)', type: 'date', value: a.openingDate || '', hint: 'Il saldo che hai scritto è quello a fine giornata di questa data: i movimenti fino a quel giorno sono già compresi, contano solo quelli successivi. Lascia vuoto se è il saldo prima di tutti i movimenti registrati.' },
       { id: 'currency', label: 'Valuta del conto', type: 'select', value: a.currency || BASE, options: curOptions() },
-      { id: 'payFrom', label: 'Conto di addebito della carta', type: 'select', value: a.payFrom || '', options: [{ v: '', l: '— scegli —' }, ...activeAccounts().filter(x => x.type !== 'credito' && x.id !== a.id).map(x => ({ v: x.id, l: x.name }))], hint: 'Il conto corrente su cui la banca addebita l\'estratto conto della carta' },
+      { id: 'payFrom', label: 'Conto di addebito della carta', type: 'select', value: a.payFrom || '', options: [{ v: '', l: '— Scegli —' }, ...activeAccounts().filter(x => x.type !== 'credito' && x.id !== a.id).map(x => ({ v: x.id, l: x.name }))], hint: 'Il conto corrente su cui la banca addebita l\'estratto conto della carta' },
       { id: 'reserve', label: 'Fondo di accantonamento', type: 'checkbox', value: !!a.reserve },
       { id: 'bankDomain', label: 'Sito della banca (per il logo)', value: a.bankDomain || '', placeholder: 'Es. hellobank.fr', hint: 'Lo riconosco da solo per le banche più comuni; scrivilo se il logo non compare (es. per un Livret A, il sito della banca che lo gestisce)' },
       { id: 'color', label: 'Colore', type: 'color', value: a.color, palette: MACARON },
@@ -3696,7 +3697,7 @@ function renderImport() {
   }
   const hdrRow = IMP.rows[IMP.skip] || [];
   const ncol = Math.max(...IMP.rows.slice(IMP.skip, IMP.skip + 20).map(r => r.length));
-  const colOpts = (key, allowNone) => `${allowNone ? '<option value="-1">— nessuna —</option>' : ''}${Array.from({ length: ncol }, (_, i) => `<option value="${i}" ${IMP.map[key] === i ? 'selected' : ''}>${esc(IMP.header ? (hdrRow[i] || 'Colonna ' + (i + 1)) : 'Colonna ' + (i + 1))}</option>`).join('')}`;
+  const colOpts = (key, allowNone) => `${allowNone ? '<option value="-1">— Nessuna —</option>' : ''}${Array.from({ length: ncol }, (_, i) => `<option value="${i}" ${IMP.map[key] === i ? 'selected' : ''}>${esc(IMP.header ? (hdrRow[i] || 'Colonna ' + (i + 1)) : 'Colonna ' + (i + 1))}</option>`).join('')}`;
   const { out, bad, dup } = impConvert();
   b.innerHTML = `
     <div class="row2">${accSel}<div class="field"><label>File</label><div style="display:flex;gap:8px;align-items:center;min-height:38px"><span class="mono" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(IMP.fileName)}</span><button class="btn small" type="button" data-act="imp-reset">Cambia</button></div></div></div>
