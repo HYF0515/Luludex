@@ -641,7 +641,7 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '99'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '100'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -2268,7 +2268,7 @@ VIEWS.clienti = () => {
     const ne = nearEndPkgs(), rn = expiring, vd = visitsDue(), ck = checksDue();
     const CHEV = '<svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
     const ckBox = ck.length ? `<details class="banner alert-box" id="cl-checks" ${clCheckOpen ? 'open' : ''}><summary><span class="alert-ic" aria-hidden="true">!</span><b>Controlli da fissare</b><span class="muted">${ck.length} client${ck.length === 1 ? 'e' : 'i'} di nutrizione</span>${CHEV}</summary>
-      <div class="alert-body"><div class="ck-list">${ck.map(x => `<div class="ck-row"><button type="button" class="ck-who" data-act="client-pays" data-id="${esc(x.c.id)}"><span class="ck-av" aria-hidden="true">${esc((x.c.name || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase())}</span><span class="ck-txt"><b>${esc(x.c.name)}</b><small>Ultima visita ${dShort(x.last.date)}</small></span></button><button type="button" class="btn small pk-mini" data-act="check-manage" data-client="${esc(x.c.id)}">Gestisci</button></div>`).join('')}</div></div></details>` : '';
+      <div class="alert-body"><div class="ck-list">${ck.map(x => `<div class="ck-row"><button type="button" class="ck-who" data-act="client-pays" data-id="${esc(x.c.id)}"><span class="ck-txt"><b>${esc(x.c.name)}</b><small>Ultima visita ${dShort(x.last.date)}</small></span></button><button type="button" class="btn small pk-mini" data-act="check-manage" data-client="${esc(x.c.id)}">Gestisci</button></div>`).join('')}</div></div></details>` : '';
     if (!ne.length && !rn.length && !vd.length) return ckBox;
     const why = p => p.kind === 'pt' && +p.lessons && pkgDone(p) >= +p.lessons ? 'lezioni finite' : pkgEnd(p) ? 'scaduto il ' + dShort(pkgEnd(p)) : 'concluso';
     const row = (p, txt) => `<span><button type="button" class="cl-name" style="display:inline;font-size:.92rem" data-act="client-pays" data-id="${esc(p.clientId)}">${esc(byId('clients', p.clientId)?.name || '?')}</button> <span class="muted">· ${esc(pkgLabel(p))} · ${esc(txt)}</span></span>`;
