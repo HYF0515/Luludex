@@ -242,6 +242,7 @@ details.sec[open]>summary .chev{transform:rotate(180deg)}
 details.sec .sec-body{display:flex;flex-direction:column;gap:8px;padding-bottom:6px}
 .pay-status{border-top:1px solid var(--line);padding-top:12px;align-items:center}
 .ck-list{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;width:100%}
+.ck-group{display:flex;flex-direction:column;gap:6px;min-width:0}.ck-h{font-weight:600;font-size:.88rem}
 .ck-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px}
 .ck-row+.ck-row{border-top:1px solid var(--line)}
 .ck-who{display:flex;align-items:center;gap:10px;min-width:0;border:0;background:none;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
@@ -641,7 +642,7 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '100'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '101'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -2271,13 +2272,15 @@ VIEWS.clienti = () => {
       <div class="alert-body"><div class="ck-list">${ck.map(x => `<div class="ck-row"><button type="button" class="ck-who" data-act="client-pays" data-id="${esc(x.c.id)}"><span class="ck-txt"><b>${esc(x.c.name)}</b><small>Ultima visita ${dShort(x.last.date)}</small></span></button><button type="button" class="btn small pk-mini" data-act="check-manage" data-client="${esc(x.c.id)}">Gestisci</button></div>`).join('')}</div></div></details>` : '';
     if (!ne.length && !rn.length && !vd.length) return ckBox;
     const why = p => p.kind === 'pt' && +p.lessons && pkgDone(p) >= +p.lessons ? 'lezioni finite' : pkgEnd(p) ? 'scaduto il ' + dShort(pkgEnd(p)) : 'concluso';
-    const row = (p, txt) => `<span><button type="button" class="cl-name" style="display:inline;font-size:.92rem" data-act="client-pays" data-id="${esc(p.clientId)}">${esc(byId('clients', p.clientId)?.name || '?')}</button> <span class="muted">· ${esc(pkgLabel(p))} · ${esc(txt)}</span></span>`;
-    const block = (title, list, txt) => list.length ? `<div style="display:flex;flex-direction:column;gap:4px;min-width:0"><b>${title}</b>${list.map(p => row(p, txt(p))).join('')}</div>` : '';
+    const ckRow = (cid, sub, btn) => `<div class="ck-row"><button type="button" class="ck-who" data-act="client-pays" data-id="${esc(cid)}"><span class="ck-txt"><b>${esc(byId('clients', cid)?.name || '?')}</b><small>${esc(sub)}</small></span></button>${btn || ''}</div>`;
+    const group = (title, rows) => rows.length ? `<div class="ck-group"><span class="ck-h">${title}</span><div class="ck-list">${rows.join('')}</div></div>` : '';
+    const row = (p, txt, btn) => ckRow(p.clientId, pkgLabel(p) + ' · ' + txt, btn);
+    const block = (title, list, txt, btn) => group(title, list.map(p => row(p, txt(p), btn ? btn(p) : '')));
     return `<details class="banner alert-box" id="cl-alert" ${clAlertOpen ? 'open' : ''}><summary><span class="alert-ic" aria-hidden="true">!</span><b>Alert</b><span class="muted">${[ne.length ? `${ne.length} quasi al termine` : '', rn.length ? `${rn.length} da rinnovare` : '', vd.length ? `${vd.length} visit${vd.length === 1 ? 'a' : 'e'} da saldare` : ''].filter(Boolean).join(' · ')}</span><svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
       <div class="alert-body">
       ${block(ne.length === 1 ? '1 abbonamento quasi al termine' : ne.length + ' abbonamenti quasi al termine', ne, pkgNearEnd)}
-      ${block(rn.length === 1 ? '1 abbonamento da rinnovare' : rn.length + ' abbonamenti da rinnovare', rn, why)}
-      ${vd.length ? `<div style="display:flex;flex-direction:column;gap:4px;min-width:0"><b>${vd.length === 1 ? '1 visita da saldare' : vd.length + ' visite da saldare'}</b>${vd.map(v => `<span><button type="button" class="cl-name" style="display:inline;font-size:.92rem" data-act="client-pays" data-id="${esc(v.clientId)}">${esc(byId('clients', v.clientId)?.name || '?')}</button> <span class="muted">· ${esc(VISIT[v.kind]?.l || 'Visita')} del ${dShort(v.date)} · da saldare ${money0(visitDue(v))}</span></span>`).join('')}</div>` : ''}
+      ${block(rn.length === 1 ? '1 abbonamento da rinnovare' : rn.length + ' abbonamenti da rinnovare', rn, why, p => `<button type="button" class="btn small pk-mini" data-act="renew-pkg" data-id="${esc(p.id)}">Rinnova</button>`)}
+      ${group(vd.length === 1 ? '1 visita da saldare' : vd.length + ' visite da saldare', vd.map(v => ckRow(v.clientId, `${VISIT[v.kind]?.l || 'Visita'} del ${dShort(v.date)} · da saldare ${money0(visitDue(v))}`, `<button type="button" class="btn small pk-mini" data-act="visit-pay" data-id="${esc(v.id)}">Registra pagamento</button>`)))}
     </div></details>${ckBox}`; })()}
   <div class="cl-tools">
     <div class="field"><label for="c-q">Cerca cliente</label><input class="input" id="c-q" type="search" placeholder="Nome, telefono, email…" value="${esc(S.ui.cq || '')}"></div>
