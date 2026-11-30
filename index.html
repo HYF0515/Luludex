@@ -242,6 +242,7 @@ details.sec[open]>summary .chev{transform:rotate(180deg)}
 details.sec .sec-body{display:flex;flex-direction:column;gap:8px;padding-bottom:6px}
 .pay-status{border-top:1px solid var(--line);padding-top:12px;align-items:center}
 .ck-list{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;width:100%}
+.sel-q{margin-bottom:6px}
 .ck-group{display:flex;flex-direction:column;gap:6px;min-width:0}.ck-h{font-weight:600;font-size:.88rem}
 .ck-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px}
 .ck-row+.ck-row{border-top:1px solid var(--line)}
@@ -654,7 +655,7 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '104'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '105'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1797,6 +1798,21 @@ async function gcalDisconnect() {
    riconosciuti dal titolo; si controlla la lista e si importa. Gli eventi già importati non si ripetono.
    Gli appuntamenti passati entrano come "fatti" ma NON contano lezioni nei pacchetti (sono già nello storico). */
 const GI = { cals: [], cal: '', from: '', to: '', rows: [], loading: false, err: '' };
+// Ricerca nei menù a tendina dei clienti: scrivendo il nome restano solo i clienti che corrispondono e il primo viene scelto
+const selAll = new WeakMap();
+document.addEventListener('input', e => {
+  const q = e.target; if (!q.classList || !q.classList.contains('sel-q')) return;
+  const sel = document.getElementById(q.dataset.for); if (!sel) return;
+  if (!selAll.has(sel)) selAll.set(sel, [...sel.options].map(o => ({ v: o.value, l: o.textContent })));
+  const all = selAll.get(sel), t = normTxt(q.value), cur = sel.value;
+  const isPh = o => o.v === '' || o.v === '-' || /^—/.test(o.l);
+  const hits = all.filter(o => !isPh(o) && (!t || normTxt(o.l).split(' ').some(w => w.startsWith(t)) || normTxt(o.l).includes(t)));
+  const list = [...all.filter(isPh), ...hits];
+  sel.innerHTML = list.map(o => `<option value="${esc(o.v)}">${esc(o.l)}</option>`).join('') || '<option value="">Nessun cliente trovato</option>';
+  const pick = t ? (hits[0]?.v ?? '') : (list.some(o => o.v === cur) ? cur : (all.find(isPh)?.v ?? ''));
+  if (pick !== undefined) sel.value = pick;
+  if (sel.value !== cur) sel.dispatchEvent(new Event('change', { bubbles: true }));
+});
 const normTxt = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
 function guessClient(title) {
   const t = ' ' + normTxt(title) + ' ';
@@ -3090,7 +3106,7 @@ function fieldHTML(f) {
   const id = 'fld-' + f.id, v = f.value ?? '';
   const lab = `<label for="${id}">${esc(f.label)}</label>`;
   let inner;
-  if (f.type === 'select') inner = `<select class="input" id="${id}" name="${f.id}">${f.options.map(o => o.group ? `<optgroup label="${esc(o.group)}">${o.items.map(i => `<option value="${esc(i.v)}" ${String(i.v) === String(v) ? 'selected' : ''}>${esc(i.l)}</option>`).join('')}</optgroup>` : `<option value="${esc(o.v)}" ${String(o.v) === String(v) ? 'selected' : ''}>${esc(o.l)}</option>`).join('')}</select>`;
+  if (f.type === 'select') inner = `${/^clientId/.test(f.id) && f.options.length > 6 ? `<input class="input sel-q" type="search" data-for="${id}" placeholder="Cerca il cliente per nome…" autocomplete="off" aria-label="Cerca il cliente">` : ''}<select class="input" id="${id}" name="${f.id}">${f.options.map(o => o.group ? `<optgroup label="${esc(o.group)}">${o.items.map(i => `<option value="${esc(i.v)}" ${String(i.v) === String(v) ? 'selected' : ''}>${esc(i.l)}</option>`).join('')}</optgroup>` : `<option value="${esc(o.v)}" ${String(o.v) === String(v) ? 'selected' : ''}>${esc(o.l)}</option>`).join('')}</select>`;
   else if (f.type === 'seg') return `<div class="field" data-f="${f.id}"><input type="hidden" name="${f.id}" id="${id}" value="${esc(v)}"><div class="seg" role="group" aria-label="${esc(f.label)}">${f.options.map(o => `<button type="button" data-seg="${f.id}" data-v="${esc(o.v)}" aria-pressed="${o.v === v}">${esc(o.l)}</button>`).join('')}</div></div>`;
   else if (f.type === 'icon') return `<div class="field" data-f="${f.id}"><label>${esc(f.label)}</label><div class="icon-pick" role="radiogroup" aria-label="${esc(f.label)}">${Object.keys(CAT_ICONS).map((k, i) => `<label title="${k}"><input type="radio" name="${f.id}" value="${k}" ${k === v ? 'checked' : ''} ${i === 0 ? `id="${id}"` : ''}><span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${CAT_ICONS[k]}</svg></span></label>`).join('')}</div></div>`;
   else if (f.type === 'heading') return `<div class="form-h">${esc(f.label)}</div>`;
@@ -3118,7 +3134,7 @@ function openForm(o) {
     btn.disabled = false;
     if (ok !== false) closeModal();
   });
-  form.addEventListener('change', e => o.onChange && o.onChange(formValues(form), form, e));
+  form.addEventListener('change', e => { if (e.target.classList.contains('sel-q')) return; o.onChange && o.onChange(formValues(form), form, e); });
   form.addEventListener('input', e => { if (o.onChange && (e.target.name === 'amount' || e.target.name === 'rate')) o.onChange(formValues(form), form, e); });
   form.addEventListener('click', e => {
     const b = e.target.closest('[data-seg]'); if (!b) return;
