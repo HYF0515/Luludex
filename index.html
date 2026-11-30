@@ -91,6 +91,8 @@ h1{font-size:1.75rem;font-weight:700} h2{font-size:1.1rem;font-weight:700} h3{fo
 .nav a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;color:var(--muted);text-decoration:none;font-weight:500}
 .nav a svg{width:18px;height:18px;flex:none}
 .nav a{position:relative}
+.nav-ind{display:none}
+@media (prefers-reduced-motion: reduce){.nav-ind.on{transition:none!important}}
 .nav-badge{margin-left:auto;width:9px;height:9px;padding:0;border-radius:99px;background:var(--warn);color:#fff;font-size:.7rem;font-weight:700;display:inline-grid;place-items:center;line-height:1}
 @media (max-width:760px){ .nav-badge{position:absolute;top:8px;left:calc(50% + 9px);margin:0} }
 .pk.near{border-left:3px solid var(--warn);padding-left:10px;margin-left:-13px}
@@ -507,7 +509,7 @@ body.locked .app{grid-template-columns:minmax(0,1fr)}
 .donut-leg .list-row{padding:6px 0}
 /* riquadri richiudibili */
 section.panel.foldable{position:relative}
-section.panel.foldable>.panel-h{padding-right:34px}
+section.panel.foldable>.panel-h{padding-right:34px;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 .fold-btn{position:absolute;top:13px;right:10px;width:30px;height:30px;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:var(--muted);cursor:pointer}
 .fold-btn:hover{background:var(--surface-2);color:var(--fg)}
 .fold-btn svg{transition:transform .2s ease}
@@ -561,9 +563,14 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
   .nav a{border-radius:999px!important;color:var(--fg)!important;padding:11px 0!important}
   .nav a svg{width:23px!important;height:23px!important;stroke-width:1.9}
   .nav a:hover{background:transparent}
-  .nav a[aria-current="page"]{background:color-mix(in srgb, var(--fg) 9%, transparent)!important;color:var(--fg)!important}
+  .nav a[aria-current="page"]{background:transparent!important;color:var(--fg)!important}
+  .nav{position:relative}
+  .nav a{z-index:1}
+  .nav-ind{display:block!important;position:absolute;left:0;top:0;border-radius:999px;background:color-mix(in srgb, var(--fg) 9%, transparent);pointer-events:none}
+  .nav-ind.on{transition:transform .32s cubic-bezier(.25,.8,.3,1),width .32s ease}
   .fab{bottom:calc(88px + env(safe-area-inset-bottom,0px))!important}
-  .main{padding-block:18px 120px!important}
+  /* spazio in fondo: l'ultimo riquadro (anche chiuso) si può sempre portare sopra il tasto + e la barra */
+  .main{padding-block:18px calc(170px + env(safe-area-inset-bottom,0px))!important}
   .toast{bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 }
 @media (prefers-reduced-motion: no-preference){ .bar i{transition:width .4s ease} }
@@ -600,7 +607,8 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
   .nav{overflow-x:auto;overflow-y:hidden;justify-content:flex-start!important;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;
     -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%);padding-inline:6px}
   .nav::-webkit-scrollbar{display:none}
-  .nav a{flex:0 0 auto!important;width:58px;scroll-snap-align:center}
+  .nav a{flex:0 0 auto!important;width:62px;scroll-snap-align:center}
+  .nav a svg{width:27px!important;height:27px!important}
 }
 </style>
 
@@ -624,7 +632,7 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '76'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '77'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -827,7 +835,6 @@ function rateForm(cur) {
   const r = S.settings.rates?.[cur];
   openForm({
     title: 'Cambio ' + cur,
-    intro: `<p class="muted" style="margin:0;font-size:.88rem">Serve per convertire in euro i saldi dei conti in ${esc(cur)}. ${FX_ONLINE ? 'Se lo lasci vuoto uso il cambio BCE scaricato automaticamente.' : 'Nella versione Claude i cambi non si scaricano da soli: inseriscilo tu.'}</p>`,
     fields: [[{ id: 'rate', label: `1 ${cur} = ? €`, num: true, value: r?.rate ? +(+r.rate).toFixed(6) : '' }, { id: 'date', label: 'Aggiornato al', type: 'date', value: r?.date || todayISO() }]],
     validate: v => v.rate && !(parseNum(v.rate) > 0) ? 'Inserisci un cambio maggiore di zero.' : '',
     async onSubmit(v) { const rates = { ...(S.settings.rates || {}) }; if (v.rate) rates[cur] = { rate: parseNum(v.rate), date: v.date || todayISO() }; else delete rates[cur]; const ok = await saveSettings({ rates }); ok && toast('Cambio salvato'); return ok; }
@@ -1056,20 +1063,38 @@ try { const nav = performance.getEntriesByType('navigation')[0]; if (location.ha
 const MORE_ROUTES = ['budget', 'patrimonio', 'obiettivi', 'impostazioni'];
 const routeLabel = k => ROUTES[k];
 const navIcon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`;
+// Il menù viene creato una volta sola: cambiando sezione la "pillola" grigia scorre fino alla nuova icona
 function renderNav() {
-  const r = route();
-  const navEl = $('#nav'), keepX = navEl.scrollLeft;
-  $('#nav').innerHTML = Object.keys(ROUTES).map(k =>
-    { const n = k === 'clienti' && (nearEndPkgs().length || S.packages.some(p => !isInactive(p.clientId) && toRenew(p)) || visitsDue().length) ? 1 : 0; return `<a href="#${k}" class="${MORE_ROUTES.includes(k) ? 'more' : ''}" ${k === r ? 'aria-current="page"' : ''} aria-label="${esc(routeLabel(k))}${n ? ' (ci sono avvisi)' : ''}" title="${esc(routeLabel(k))}">${navIcon(k)}<span>${esc(routeLabel(k))}</span>${n ? `<b class="nav-badge" aria-hidden="true"></b>` : ''}</a>`; }).join('')
-;
-  // sul telefono la barra scorre: tengo la posizione e porto al centro la voce attiva
-  navEl.scrollLeft = keepX;
-  const cur = navEl.querySelector('a[aria-current="page"]');
-  if (cur && navEl.scrollWidth > navEl.clientWidth + 2) {
-    const target = cur.offsetLeft - (navEl.clientWidth - cur.offsetWidth) / 2;
-    if (Math.abs(navEl.scrollLeft - target) > 4) navEl.scrollTo({ left: target, behavior: keepX ? 'smooth' : 'auto' });
+  const r = route(), nav = $('#nav');
+  if (!nav.querySelector('.nav-ind')) {
+    nav.innerHTML = '<i class="nav-ind" aria-hidden="true"></i>' + Object.keys(ROUTES).map(k =>
+      `<a href="#${k}" data-r="${k}" class="${MORE_ROUTES.includes(k) ? 'more' : ''}" title="${esc(routeLabel(k))}">${navIcon(k)}<span>${esc(routeLabel(k))}</span></a>`).join('');
   }
+  const alert = nearEndPkgs().length || S.packages.some(p => !isInactive(p.clientId) && toRenew(p)) || visitsDue().length;
+  nav.querySelectorAll('a[data-r]').forEach(a => {
+    const k = a.dataset.r, n = k === 'clienti' && alert;
+    if (k === r) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    a.setAttribute('aria-label', routeLabel(k) + (n ? ' (ci sono avvisi)' : ''));
+    const b = a.querySelector('.nav-badge');
+    if (n && !b) a.insertAdjacentHTML('beforeend', '<b class="nav-badge" aria-hidden="true"></b>'); else if (!n && b) b.remove();
+  });
+  moveNavInd();
+  // sul telefono la barra scorre: porto al centro la voce attiva
+  const cur = nav.querySelector('a[aria-current="page"]');
+  if (cur && nav.scrollWidth > nav.clientWidth + 2) {
+    const target = cur.offsetLeft - (nav.clientWidth - cur.offsetWidth) / 2;
+    if (Math.abs(nav.scrollLeft - target) > 4) nav.scrollTo({ left: target, behavior: nav.dataset.ready ? 'smooth' : 'auto' });
+  }
+  nav.dataset.ready = '1';
 }
+function moveNavInd() {
+  const nav = $('#nav'), ind = nav && nav.querySelector('.nav-ind'), a = nav && nav.querySelector('a[aria-current="page"]');
+  if (!ind || !a || !a.offsetWidth) return;
+  ind.style.width = a.offsetWidth + 'px'; ind.style.height = a.offsetHeight + 'px';
+  ind.style.transform = `translate(${a.offsetLeft}px, ${a.offsetTop}px)`;
+  if (!ind.classList.contains('on')) requestAnimationFrame(() => requestAnimationFrame(() => ind.classList.add('on')));
+}
+window.addEventListener('resize', () => { const i = $('#nav .nav-ind'); if (i) i.classList.remove('on'); moveNavInd(); });
 
 /* ---------- icone delle categorie ---------- */
 const CAT_ICONS = {
@@ -3000,7 +3025,7 @@ function fieldHTML(f) {
   else if (f.type === 'checkbox') return `<label class="check" data-f="${f.id}"><input type="checkbox" id="${id}" name="${f.id}" ${v ? 'checked' : ''}> ${esc(f.label)}</label>`;
   else if (f.type === 'color') inner = `<div style="display:flex;gap:6px;flex-wrap:wrap">${(f.palette || PALETTE).map(c => `<label style="cursor:pointer"><input type="radio" name="${f.id}" value="${c}" ${c === v ? 'checked' : ''} style="position:absolute;opacity:0" ${c === (f.palette || PALETTE)[0] ? `id="${id}"` : ''}><span class="dot" style="width:24px;height:24px;background:${c};outline:${c === v ? '2px solid var(--fg)' : 'none'};outline-offset:2px" data-swatch></span></label>`).join('')}</div>`;
   else inner = `<input class="input${f.num ? ' num' : ''}" id="${id}" name="${f.id}" type="${f.type || 'text'}" ${f.num ? 'inputmode="decimal"' : ''} value="${esc(f.num && v !== '' ? String(v).replace('.', ',') : v)}" ${f.placeholder ? `placeholder="${esc(f.placeholder)}"` : ''} ${f.required ? 'required' : ''} autocomplete="off">`;
-  return `<div class="field" data-f="${f.id}">${lab}${inner}${f.hint ? `<small class="muted">${esc(f.hint)}</small>` : ''}</div>`;
+  return `<div class="field" data-f="${f.id}">${lab}${inner}</div>`;
 }
 function openForm(o) {
   formState = o;
@@ -3101,7 +3126,6 @@ function txForm(t, preset) {
       if (ac && ev && ev.target && ev.target.name === 'kind') {
         const fund = S.accounts.find(a => a.reserve && !a.archived && a.id !== v.accountId); if (fund) form.elements.toAccountId.value = fund.id;
         setTimeout(() => { const cs2 = form.elements.categoryId, tx = guessCat(/tasse|impost|tribut/i); if (tx && [...cs2.options].some(o => o.value === tx)) cs2.value = tx; }, 0);
-        if (!form.querySelector('[data-f="kind"] small')) form.querySelector('[data-f="kind"]').appendChild(Object.assign(document.createElement('small'), { className: 'muted', textContent: 'Sposta i soldi in un fondo (es. per le tasse) e li conta come spesa di questo mese.' }));
       }
       const kh = form.querySelector('[data-f="kind"] small'); if (kh) kh.hidden = !ac;
       const sel = form.elements.categoryId, keep = sel.value || t.categoryId;
@@ -3168,10 +3192,10 @@ function accForm(a) {
       { id: 'openingDate', label: 'Saldo alla data (facoltativa)', type: 'date', value: a.openingDate || '', hint: 'Il saldo che hai scritto è quello a fine giornata di questa data: i movimenti fino a quel giorno sono già compresi, contano solo quelli successivi. Lascia vuoto se è il saldo prima di tutti i movimenti registrati.' },
       { id: 'currency', label: 'Valuta del conto', type: 'select', value: a.currency || BASE, options: curOptions() },
       { id: 'payFrom', label: 'Conto di addebito della carta', type: 'select', value: a.payFrom || '', options: [{ v: '', l: '— scegli —' }, ...activeAccounts().filter(x => x.type !== 'credito' && x.id !== a.id).map(x => ({ v: x.id, l: x.name }))], hint: 'Il conto corrente su cui la banca addebita l\'estratto conto della carta' },
-      { id: 'reserve', label: 'Fondo di accantonamento: le spese pagate da questo conto sono già state contate quando hai accantonato, quindi non contano di nuovo come uscite', type: 'checkbox', value: !!a.reserve },
-      { id: 'bankDomain', label: 'Sito della banca, per il logo (facoltativo)', value: a.bankDomain || '', placeholder: 'Es. hellobank.fr', hint: 'Lo riconosco da solo per le banche più comuni; scrivilo se il logo non compare (es. per un Livret A, il sito della banca che lo gestisce)' },
+      { id: 'reserve', label: 'Fondo di accantonamento', type: 'checkbox', value: !!a.reserve },
+      { id: 'bankDomain', label: 'Sito della banca (per il logo)', value: a.bankDomain || '', placeholder: 'Es. hellobank.fr', hint: 'Lo riconosco da solo per le banche più comuni; scrivilo se il logo non compare (es. per un Livret A, il sito della banca che lo gestisce)' },
       { id: 'color', label: 'Colore', type: 'color', value: a.color, palette: MACARON },
-      ...(isNew ? [] : [{ id: 'archived', label: 'Archiviato (nascosto dagli elenchi, il saldo resta nel patrimonio)', type: 'checkbox', value: !!a.archived }])
+      ...(isNew ? [] : [{ id: 'archived', label: 'Archiviato', type: 'checkbox', value: !!a.archived }])
     ],
     onChange(v, form) { showField(form, 'payFrom', v.type === 'credito'); showField(form, 'reserve', v.type !== 'credito'); },
     validate: v => !v.name.trim() ? 'Dai un nome al conto.' : isNaN(parseNum(v.openingBalance || '0')) ? 'Il saldo iniziale non è un numero valido.' : '',
@@ -3253,7 +3277,6 @@ function holdForm(h) {
       [{ id: 'pacAmount', label: 'Importo mensile (€)', num: true, value: h.pac?.amount ?? '', placeholder: 'Es. 250', hint: 'Lascia vuoto se non hai un PAC su questo titolo' }, { id: 'pacNext', label: 'Prossimo acquisto', type: 'date', value: h.pac?.nextDate || '' }],
       { id: 'pacActive', label: 'PAC attivo', type: 'checkbox', value: h.pac ? h.pac.active !== false : true }
     ],
-    intro: `<p class="muted" style="margin:0;font-size:.85rem">Quantità e prezzo medio si aggiornano da soli ogni volta che registri un acquisto del PAC.</p>`,
     validate(v) { if (!v.name.trim()) return 'Dai un nome al titolo.'; if (isNaN(parseNum(v.quantity))) return 'Inserisci la quantità.'; if (isNaN(parseNum(v.price))) return 'Inserisci il prezzo attuale.';
       if (v.pacAmount && !(parseNum(v.pacAmount) > 0)) return 'L\'importo del PAC non è valido.';
       if (parseNum(v.pacAmount) > 0 && !v.pacNext) return 'Indica la data del prossimo acquisto del PAC.';
@@ -3285,7 +3308,6 @@ function pacBuyForm(h, tx) {
   const name = h?.name || tx?.note || 'Investimento';
   openForm({
     title: isNew ? 'Acquisto PAC · ' + name : 'Acquisto · ' + name,
-    intro: `<p class="muted" style="margin:0;font-size:.85rem">L'importo esce dal conto titoli. Non conta tra le uscite né nel budget: le quote vengono aggiunte a ${esc(name)} e il prezzo medio si aggiorna da solo.</p>`,
     fields: [
       [{ id: 'date', label: 'Data', type: 'date', value: tx?.date || h?.pac?.nextDate || todayISO(), required: true }, { id: 'amount', label: 'Importo investito (€)', num: true, value: tx?.amount ?? h?.pac?.amount ?? '', required: true }],
       [{ id: 'price', label: 'Prezzo per quota (€)', num: true, value: tx?.price ?? h?.price ?? '', required: true, hint: 'Il prezzo a cui è stato eseguito l\'acquisto' }, { id: 'fee', label: 'Commissioni (€)', num: true, value: tx?.fee ?? '', placeholder: '0' }],
@@ -3643,6 +3665,8 @@ async function deleteDemo(btn) {
 
 /* ---------- eventi ---------- */
 document.addEventListener('click', e => {
+  // tocco sull'intestazione di un riquadro (fuori da pulsanti e campi): apre o chiude il riquadro
+  if (!e.target.closest('[data-act],a,button,input,select,textarea,label,summary,details')) { const h = e.target.closest('section.panel.foldable > .panel-h'); if (h) { h.querySelector(':scope > .fold-btn')?.click(); return; } }
   if (e.target.closest('.cl-check')) return;
   const ms = $('#f-cat'); if (ms && ms.open && !e.target.closest('#f-cat')) ms.open = false;
   const t = e.target.closest('[data-act]'); if (!t) return;
@@ -3972,7 +3996,6 @@ async function setPassword() {
   const hasPwd = u.providerData.some(p => p.providerId === 'password');
   openForm({
     title: hasPwd ? 'Cambia la password' : 'Password per il telefono',
-    intro: `<p class="muted" style="margin:0;font-size:.88rem">Sul telefono (soprattutto iPhone) l'accesso con Google può essere bloccato. Imposta una password per questo stesso account: sul telefono scegli <b>"Accedi con email e password"</b> con <b>${esc(u.email || '')}</b> e ritrovi tutti i tuoi dati.</p>`,
     fields: [{ id: 'p1', label: 'Nuova password (almeno 8 caratteri)', type: 'password' }, { id: 'p2', label: 'Ripeti la password', type: 'password' }],
     validate: v => v.p1.length < 8 ? 'Usa almeno 8 caratteri.' : v.p1 !== v.p2 ? 'Le due password non coincidono.' : '',
     async onSubmit(v) {
