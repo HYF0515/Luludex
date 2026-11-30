@@ -617,7 +617,7 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '73'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '74'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1009,8 +1009,9 @@ function autoSnapshot() {
   const d = todayISO(), id = d.slice(0, 7), liq = sumObj(balances()), inv = investTotal(), old = S.snapshots.find(x => x.id === id);
   if (!S.holdings.length && !old) return;
   if (old && old.date === d && Math.abs((+old.invest || 0) - inv) < 0.5) return;
-  put('snapshots', id, { date: d, liquid: Math.round(liq * 100) / 100, invest: Math.round(inv * 100) / 100, total: Math.round((liq + inv) * 100) / 100 });
+  put('snapshots', id, { date: d, liquid: Math.round(liq * 100) / 100, invest: Math.round(inv * 100) / 100, total: Math.round((liq + inv) * 100) / 100, hold: holdMap() });
 }
+const holdMap = () => Object.fromEntries(S.holdings.map(h => [h.id, Math.round(holdingValue(h) * 100) / 100]).filter(([, v]) => v));
 async function refresh() {
   if (!S.fs) return;
   try { await S.fs.enableNetwork(); } catch (e) {}
@@ -2872,6 +2873,33 @@ function cashflowChart(W) {
   });
   return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Entrate e uscite degli ultimi 12 mesi">${g}</svg>`;
 }
+function nwBreakdown(ym) {
+  const cur = ymOf(todayISO()), endD = ym === cur ? todayISO() : lastDayOf(ym);
+  const bal = balances(endD);
+  const accs = S.accounts.map(a => ({ a, v: +bal[a.id] || 0 })).filter(x => Math.abs(x.v) >= 0.005 || !x.a.archived).sort((x, y) => y.v - x.v);
+  let inv = [], invTot = 0, note = '';
+  if (ym === cur) { inv = S.holdings.map(h => ({ n: h.name, v: holdingValue(h) })).filter(x => x.v); invTot = investTotal(); }
+  else {
+    const sn = [...S.snapshots].sort((a, b) => a.date.localeCompare(b.date)).filter(x => x.date <= endD).pop();
+    invTot = sn ? +sn.invest || 0 : 0;
+    if (sn && sn.hold) inv = Object.entries(sn.hold).map(([id, v]) => ({ n: S.holdings.find(h => h.id === id)?.name || 'Investimento eliminato', v: +v || 0 }));
+    else if (invTot) { inv = [{ n: 'Investimenti', v: invTot }]; note = 'Per questo mese è salvato solo il totale degli investimenti.'; }
+  }
+  inv.sort((a, b) => b.v - a.v);
+  const liq = accs.reduce((t, x) => t + x.v, 0), tot = liq + invTot;
+  const row = (dot, name, v, sub) => `<div class="list-row"><div class="l">${dot}<span>${esc(name)}${sub ? ` <span class="muted" style="font-size:.8rem">${esc(sub)}</span>` : ''}</span></div><span class="num ${v < 0 ? 'neg' : ''}">${money(v)}</span></div>`;
+  const m = $('#modal');
+  m.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="m-title"><header><h2 id="m-title">Patrimonio netto · ${esc(ymLabel(ym))}</h2><button class="icon-btn" type="button" data-act="close" aria-label="Chiudi">×</button></header>
+    <div class="body privacy nw-break">
+      <div class="pk-row"><b>Totale</b><b class="num" style="font-size:1.15rem">${money(tot)}</b></div>
+      <div class="vs" style="border:0;padding:0"><div class="pk-row"><b>Liquidità</b><b class="num">${money(liq)}</b></div>
+        ${accs.length ? accs.map(x => row(`<i class="dot" style="background:${esc(accColor(x.a))}"></i>`, x.a.name, x.v, x.a.archived ? 'archiviato' : '')).join('') : '<p class="muted" style="margin:0">Nessun conto.</p>'}</div>
+      ${invTot || inv.length ? `<div class="vs" style="border:0;padding:0"><div class="pk-row"><b>Investimenti</b><b class="num">${money(invTot)}</b></div>
+        ${inv.map(x => row('<i class="dot" style="background:#9EB9C9"></i>', x.n, x.v)).join('')}${note ? `<p class="muted" style="margin:0;font-size:.85rem">${note}</p>` : ''}</div>` : ''}
+      <small class="muted">${ym === cur ? 'Valori di oggi' : 'Valori a fine ' + esc(ymLabel(ym).toLowerCase())}</small>
+    </div></div>`;
+  m.hidden = false;
+}
 function networthChart(W) {
   const cur = ymOf(todayISO()), months = Array.from({ length: 12 }, (_, i) => addMonths(cur, i - 11));
   const snaps = [...S.snapshots].sort((a, b) => a.date.localeCompare(b.date));
@@ -2896,6 +2924,7 @@ function networthChart(W) {
   pts.forEach((p, i) => { if (W > 420 || i % 2 === 1) g += `<text x="${x(i)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === pts.length - 1 ? 'end' : 'middle'}">${ymShort(p.m)}</text>`; g += `<circle cx="${x(i)}" cy="${y(p.nw)}" r="${i === pts.length - 1 ? 4.5 : 3}" fill="var(--bar)"><title>${ymLabel(p.m)} · ${money(p.nw)}</title></circle>`;
     // cifra di ogni mese sopra il punto (compatta sui telefoni)
     const lbl = W < 700 ? kfmt(p.nw) : money0(p.nw), last = i === pts.length - 1;
+    g += `<circle class="nw-hit" data-act="nw-point" data-m="${p.m}" cx="${x(i)}" cy="${y(p.nw)}" r="16" fill="transparent" style="cursor:pointer"><title>${ymLabel(p.m)}: tocca per il dettaglio</title></circle>`;
     g += `<text class="nw-v" x="${x(i)}" y="${y(p.nw) - 9}" text-anchor="${i === 0 ? 'start' : last ? 'end' : 'middle'}" style="fill:var(--fg);font-weight:${last ? 700 : 600};font-size:${W < 500 ? 9 : 11}px">${lbl}</text>`; });
   return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Patrimonio netto degli ultimi 12 mesi">${g}</svg>`;
 }
@@ -3287,7 +3316,7 @@ function ruleForm() {
 }
 async function snapshot() {
   const liq = sumObj(balances()), inv = investTotal(), d = todayISO();
-  if (await put('snapshots', d.slice(0, 7), { date: d, liquid: Math.round(liq * 100) / 100, invest: Math.round(inv * 100) / 100, total: Math.round((liq + inv) * 100) / 100 })) toast(`Valore registrato per ${ymLabel(ymOf(d)).toLowerCase()}: ${money0(liq + inv)}`);
+  if (await put('snapshots', d.slice(0, 7), { date: d, liquid: Math.round(liq * 100) / 100, invest: Math.round(inv * 100) / 100, total: Math.round((liq + inv) * 100) / 100, hold: holdMap() })) toast(`Valore registrato per ${ymLabel(ymOf(d)).toLowerCase()}: ${money0(liq + inv)}`);
 }
 
 /* ---------- Excel (import / export) ---------- */
@@ -3597,6 +3626,7 @@ document.addEventListener('click', e => {
   if (a === 'gcal-off') { if (!t.classList.contains('armed')) { t.classList.add('armed'); t.textContent = 'Conferma: scollega'; return; } return gcalDisconnect(); }
   if (a === 'theme') { try { localStorage.setItem('luludex.theme', t.dataset.v); } catch (e) {} applyTheme(); render(); return; }
   if (a === 'fold-grp') { const k = t.dataset.k; if (folded[k]) delete folded[k]; else folded[k] = 1; try { localStorage.setItem('luludex.folded', JSON.stringify(folded)); } catch (e) {} render(); return; }
+  if (a === 'nw-point') return nwBreakdown(t.dataset.m);
   if (a === 'scope') { S.ui.scope = t.dataset.v; try { localStorage.setItem('luludex.scope', S.ui.scope); } catch (e) {} render(); return; }
   if (a === 'new-client') return clientForm();
   if (a === 'edit-client') return clientForm(byId('clients', id));
