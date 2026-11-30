@@ -634,7 +634,7 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '85'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '86'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -2374,7 +2374,7 @@ const sheetSection = (key, title, meta, inner) => `<details class="sec" data-sec
 function sheetPayStatus(id, tot, n, dues) {
   const due = dues.reduce((s, d) => s + d.due, 0);
   return `<div class="pay-status-box"><div class="pk-row pay-status"><b>Stato pagamenti</b>${due > 0 ? `<b class="num neg">Da saldare ${money(due)}</b>` : '<span class="pill pos">In regola</span>'}</div>
-    ${dues.map(d => `<div class="due-row"><div class="due-l"><b>${esc(d.l)}</b><small class="muted">${esc(d.sub)}${d.paid ? ` · pagati ${money0(d.paid)} su ${money0(d.price)}` : d.price ? ` · ${money0(d.price)}` : ''}</small></div><div class="due-r"><span class="pill neg num">${money(d.due)}</span><button type="button" class="btn small" data-act="${d.act}" data-id="${esc(d.id)}">Registra pagamento</button></div></div>`).join('')}</div>`;
+    ${dues.map(d => `<div class="due-row"><div class="due-l"><b>${esc(d.l)}</b><small class="muted">${esc(d.sub)}${d.paid ? ` · pagati ${money0(d.paid)} su ${money0(d.price)}` : d.price ? ` · ${money0(d.price)}` : ''}</small></div><div class="due-r"><button type="button" class="btn small pk-mini" data-act="${d.act}" data-id="${esc(d.id)}">Registra pagamento</button></div></div>`).join('')}</div>`;
 }
 // riga dello storico pagamenti: data, servizio, importo
 function sheetPayRow(t) {
