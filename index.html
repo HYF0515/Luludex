@@ -153,6 +153,13 @@ input.input[type="date"]::-webkit-calendar-picker-indicator{opacity:.6}
 .msel-g{display:flex;flex-direction:column;gap:2px}.msel-g .check{padding:4px 0;display:flex;align-items:center;gap:8px}
 .msel-act{display:flex;justify-content:space-between;gap:8px;padding:8px 0 0;border-top:1px solid var(--line)}
 .tx-all{margin:2px 0 6px;font-size:.88rem}
+.st-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;background:var(--surface-2);border-radius:var(--r);padding:10px 12px}.st-sum>div{display:flex;flex-direction:column;gap:2px;min-width:0}.st-sum .lbl{font-size:.75rem;color:var(--muted)}
+.st-list{display:flex;flex-direction:column}
+.st-row{display:grid;grid-template-columns:56px minmax(0,1fr) auto 110px;gap:10px;align-items:center;padding:9px 4px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%}
+.st-row:hover{background:var(--surface-2)}.st-h{cursor:default;font-size:.72rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}.st-h:hover,.st-start:hover{background:none}.st-start{cursor:default}
+.st-m{display:flex;flex-direction:column;min-width:0}.st-m b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.st-m small{font-size:.75rem}
+.st-a,.st-b{text-align:right}.st-b{font-weight:600}.st-d{font-size:.85rem;color:var(--muted)}
+@media (max-width:760px){.st-sum{grid-template-columns:1fr 1fr}.st-row{grid-template-columns:44px minmax(0,1fr) auto;row-gap:2px}.st-row .st-b{grid-column:3;font-size:.8rem;color:var(--muted)}.st-h .st-b{display:none}}
 tr.grp{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .tbl-wrap input[data-budget],.tbl-wrap input[data-budget-year]{min-width:88px}
 @media (max-width:760px){.tbl-wrap input[data-budget],.tbl-wrap input[data-budget-year]{min-width:74px;padding-left:8px;padding-right:8px}.tbl-wrap td,.tbl-wrap th{padding-left:4px;padding-right:4px}}
@@ -617,7 +624,7 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '75'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '76'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1118,6 +1125,7 @@ const catIconSvg = (c, size = 18) => `<svg viewBox="0 0 24 24" width="${size}" h
 let raf = 0;
 function schedule() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); }); }
 function render() {
+  { const st = $('#modal:not([hidden]) [data-stmt]'); if (st) setTimeout(() => { if ($('#modal:not([hidden]) [data-stmt]')) { const r = keepModalScroll(true); accStatement(st.dataset.stmt); r(); } }, 0); }
   { const sc = $('#modal:not([hidden]) [data-sheet-client]'); if (sc) setTimeout(() => { if ($('#modal:not([hidden]) [data-sheet-client]')) paymentsSheet(sc.dataset.sheetClient); }, 0); }
   applyPalette(); applyTheme(); setTimeout(() => { gcalInit(); gcalMaybe(); }, 0);
   const v = $('#view');
@@ -2759,7 +2767,7 @@ VIEWS.patrimonio = () => {
         <div style="display:flex;gap:8px;align-items:center;margin-left:auto"><span class="num ${due > 0.005 ? 'neg' : due < -0.005 ? 'pos' : 'muted'}" style="font-weight:600">${due > 0.005 ? 'Da pagare ' + money(due) : due < -0.005 ? 'A credito ' + money(-due) : 'Saldata'}</span>${due > 0.005 ? `<button class="btn small primary" data-act="card-pay" data-id="${esc(a.id)}">Registra addebito</button>` : ''}</div></div>`;
     }).join('')}</section>`; })()}
   <section class="panel"><div class="panel-h"><h2>Conti</h2><span class="muted num">Totale ${money(accs.filter(a => a.type !== 'credito').reduce((s, a) => s + (bal[a.id] || 0), 0))}</span></div>
-    ${accs.filter(a => a.type !== 'credito').length ? `<div class="acc-list">${accs.filter(a => a.type !== 'credito').map(a => `<button class="acc" data-act="edit-acc" data-id="${esc(a.id)}"><div class="acc-top">${bankLogo(a)}<span class="pill">${esc(ACC_TYPES[a.type] || a.type)}</span></div><b>${esc(a.name)}</b><span class="v num ${bal[a.id] < 0 ? 'neg' : ''}">${accCur(a.id) !== BASE ? moneyC(balN[a.id] || 0, accCur(a.id)) : money(bal[a.id] || 0)}</span>${accCur(a.id) !== BASE ? `<span class="muted num" style="font-size:.8rem">${rateOf(accCur(a.id)) ? '≈ ' + money(bal[a.id] || 0) : 'Cambio ' + accCur(a.id) + ' mancante'}</span>` : ''}</button>`).join('')}</div>`
+    ${accs.filter(a => a.type !== 'credito').length ? `<div class="acc-list">${accs.filter(a => a.type !== 'credito').map(a => `<button class="acc" data-act="acc-stmt" data-id="${esc(a.id)}"><div class="acc-top">${bankLogo(a)}<span class="pill">${esc(ACC_TYPES[a.type] || a.type)}</span></div><b>${esc(a.name)}</b><span class="v num ${bal[a.id] < 0 ? 'neg' : ''}">${accCur(a.id) !== BASE ? moneyC(balN[a.id] || 0, accCur(a.id)) : money(bal[a.id] || 0)}</span>${accCur(a.id) !== BASE ? `<span class="muted num" style="font-size:.8rem">${rateOf(accCur(a.id)) ? '≈ ' + money(bal[a.id] || 0) : 'Cambio ' + accCur(a.id) + ' mancante'}</span>` : ''}</button>`).join('')}</div>`
       : `<div class="empty"><p>Aggiungi il tuo primo conto: conto corrente, carta, contanti o conto titoli.</p><button class="btn primary" data-act="new-acc">+ Conto</button></div>`}
   </section>
   <section class="panel"><div class="panel-h"><h2>Portafoglio investimenti</h2>
@@ -2903,6 +2911,49 @@ function nwBreakdown(ym) {
       ${invTot || inv.length ? `<div class="vs" style="border:0;padding:0"><div class="pk-row"><b>Investimenti</b><b class="num">${money(invTot)}</b></div>
         ${inv.map(x => row('<i class="dot" style="background:#9EB9C9"></i>', x.n, x.v)).join('')}${note ? `<p class="muted" style="margin:0;font-size:.85rem">${note}</p>` : ''}</div>` : ''}
       <small class="muted">${ym === cur ? 'Valori di oggi' : 'Valori a fine ' + esc(ymLabel(ym).toLowerCase())}</small>
+    </div></div>`;
+  m.hidden = false;
+}
+// Estratto conto del mese: saldo di partenza, ogni movimento con il suo effetto sul conto e il saldo progressivo
+function txDelta(t, id) {
+  if (t.paidBy) return 0;
+  if (t.kind === 'entrata') return t.accountId === id ? valIn(id, t) : 0;
+  if (t.kind === 'spesa' || t.kind === 'investimento') return t.accountId === id ? -valIn(id, t) : 0;
+  if (t.kind === 'rettifica') return t.accountId === id ? (t.dir === 'in' ? 1 : -1) * valIn(id, t) : 0;
+  if (t.kind === 'giroconto' || t.kind === 'accantonamento') {
+    let d = 0;
+    if (t.accountId === id) d -= valIn(id, t);
+    if (t.toAccountId === id) d += (t.toAmount != null && txCur(t) !== accCur(id) && t.toCurrency === accCur(id) ? +t.toAmount : valIn(id, t));
+    return d;
+  }
+  return 0;
+}
+function accStatement(id, ym) {
+  const a = acc(id); if (!a) return;
+  ym = ym || S.ui.stmtMonth || ymOf(todayISO()); S.ui.stmtMonth = ym;
+  const cur = accCur(id), fmt = v => cur === BASE ? money(v) : moneyC(v, cur);
+  const start = +(balancesNative(lastDayOf(addMonths(ym, -1)))[id] || 0);
+  const list = S.transactions.filter(t => ymOf(t.date) === ym && (t.accountId === id || t.toAccountId === id) && txDelta(t, id) !== 0)
+    .sort((x, y) => String(x.date).localeCompare(String(y.date)) || (x.createdAt || 0) - (y.createdAt || 0));
+  let run = start, inT = 0, outT = 0;
+  const rows = list.map(t => {
+    const d = txDelta(t, id); run += d; if (d > 0) inT += d; else outT -= d;
+    const other = t.accountId === id ? acc(t.toAccountId) : acc(t.accountId);
+    const what = t.kind === 'giroconto' ? (t.accountId === id ? 'Giroconto verso ' + (other?.name || '?') : 'Giroconto da ' + (other?.name || '?'))
+      : t.kind === 'accantonamento' ? 'Accantonamento' : t.kind === 'rettifica' ? 'Rettifica saldo' : t.kind === 'investimento' ? 'Investimento' : (cat(t.categoryId)?.name || (t.kind === 'entrata' ? 'Entrata' : 'Spesa'));
+    return `<button type="button" class="st-row" data-act="edit-tx" data-id="${esc(t.id)}"><span class="st-d num">${esc(dShort(t.date).replace(/ \d{4}$/, ''))}</span><span class="st-m"><b>${esc(t.note || what)}</b><small class="muted">${esc(what)}</small></span><span class="st-a num ${d < 0 ? 'neg' : 'pos'}">${d > 0 ? '+' : '−'}${fmt(Math.abs(d))}</span><span class="st-b num">${fmt(run)}</span></button>`;
+  }).join('');
+  const end = +(balancesNative(lastDayOf(ym))[id] || 0);
+  const od = a.openingDate && ymOf(a.openingDate) === ym ? `<p class="muted" style="margin:0;font-size:.85rem">Saldo fissato a ${fmt(+a.openingBalance || 0)} il ${dShort(a.openingDate)} (Modifica conto).</p>` : '';
+  const m = $('#modal');
+  m.innerHTML = `<div class="sheet wide" role="dialog" aria-modal="true" aria-labelledby="m-title" data-stmt="${esc(id)}"><header><h2 id="m-title">${esc(a.name)}</h2><div class="acts" style="display:flex;gap:8px;align-items:center"><button type="button" class="btn small" data-act="edit-acc" data-id="${esc(id)}">Modifica conto</button><button class="icon-btn" type="button" data-act="close" aria-label="Chiudi">×</button></div></header>
+    <div class="body privacy">
+      <div class="month-nav" style="align-self:center"><button class="icon-btn" type="button" data-act="stmt-m" data-id="${esc(id)}" data-d="-1" aria-label="Mese precedente">‹</button><b style="min-width:150px;text-align:center">${esc(ymLabel(ym))}</b><button class="icon-btn" type="button" data-act="stmt-m" data-id="${esc(id)}" data-d="1" aria-label="Mese successivo">›</button></div>
+      <div class="st-sum"><div><span class="lbl">Saldo iniziale</span><b class="num">${fmt(start)}</b></div><div><span class="lbl">Entrate</span><b class="num pos">+${fmt(inT)}</b></div><div><span class="lbl">Uscite</span><b class="num neg">−${fmt(outT)}</b></div><div><span class="lbl">Saldo finale</span><b class="num">${fmt(end)}</b></div></div>
+      ${od}
+      <div class="st-list"><div class="st-row st-h"><span class="st-d">Data</span><span class="st-m">Movimento</span><span class="st-a">Importo</span><span class="st-b">Saldo</span></div>
+        <div class="st-row st-start"><span class="st-d"></span><span class="st-m"><b>Saldo a inizio mese</b></span><span class="st-a"></span><span class="st-b num">${fmt(start)}</span></div>
+        ${rows || '<p class="muted" style="margin:10px 0">Nessun movimento in questo mese.</p>'}</div>
     </div></div>`;
   m.hidden = false;
 }
@@ -3696,6 +3747,8 @@ document.addEventListener('click', e => {
   if (a === 'edit-tx') { const tx = byId('transactions', id); return tx && tx.kind === 'investimento' ? pacBuyForm(byId('holdings', tx.holdingId), tx) : txForm(tx); }
   if (a === 'pac-buy') return pacBuyForm(byId('holdings', id));
   if (a === 'new-acc') return accForm();
+  if (a === 'acc-stmt') { S.ui.stmtMonth = ymOf(todayISO()); return accStatement(id); }
+  if (a === 'stmt-m') return accStatement(id, addMonths(S.ui.stmtMonth || ymOf(todayISO()), +t.dataset.d));
   if (a === 'edit-acc') return accForm(acc(id));
   if (a === 'card-pay') {
     const card = acc(id), due = Math.round(-(balances()[id] || 0) * 100) / 100;
