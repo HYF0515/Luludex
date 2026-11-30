@@ -116,7 +116,7 @@ h1{font-size:1.75rem;font-weight:700} h2{font-size:1.1rem;font-weight:700} h3{fo
 .kpi .v{font-family:var(--f-display);font-size:1.55rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kpi .s{font-size:.8rem;color:var(--muted)}
 
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--surface);padding:6px 12px;border-radius:8px;cursor:pointer;font-weight:500;white-space:nowrap;font-size:.9rem;line-height:1.25}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--surface);padding:4px 10px;border-radius:7px;cursor:pointer;font-weight:500;white-space:nowrap;font-size:.84rem;line-height:1.2}
 .btn:hover{background:var(--surface-2)}
 a.btn{color:inherit;text-decoration:none}
 .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
@@ -199,7 +199,7 @@ details.alert-box{display:block}.alert-box>summary{list-style:none;display:flex;
 .bulk-bar .btn.ghost,.bulk-bar .btn:not(.primary){color:inherit;border-color:rgba(255,255,255,.35);background:transparent}
 body.bulk-on .fab{display:none!important}
 body.modal-lock{position:fixed;left:0;right:0;width:100%;overflow:hidden}
-@media (max-width:760px){.bulk-bar{bottom:calc(92px + env(safe-area-inset-bottom));padding:8px 10px;gap:8px}.bulk-bar .btn{padding:6px 10px}.filters #f-cat-wrap{grid-column:1/-1}.msel-pop{min-width:100%}}
+@media (max-width:760px){.bulk-bar{bottom:calc(92px + env(safe-area-inset-bottom));padding:8px 10px;gap:8px}.bulk-bar .btn{padding:4px 10px}.filters #f-cat-wrap{grid-column:1/-1}.msel-pop{min-width:100%}}
 
 .pill{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:999px;font-size:.78rem;font-weight:600;background:var(--surface-2);color:var(--muted);white-space:nowrap}
 .pill.pos{background:var(--pos-soft);color:var(--pos)} .pill.neg{background:var(--neg-soft);color:var(--neg)} .pill.warn{background:var(--warn-soft);color:var(--warn)} .pill.acc{background:var(--accent-soft);color:var(--accent)}
@@ -598,7 +598,7 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 /* Schermi touch (iPad): niente zoom quando tocchi un campo e pulsanti più comodi da toccare col dito */
 @media (pointer:coarse){ .input,select.input,textarea.input{font-size:16px} }
 @media (pointer:coarse) and (min-width:761px){
-  .btn{min-height:34px} .btn.small{min-height:28px;padding:4px 9px}
+  .btn{min-height:30px} .btn.small{min-height:28px;padding:4px 9px}
   .icon-btn{width:40px;height:40px}
   .seg button{min-height:38px}
   .vs-row{padding-block:10px}
@@ -634,7 +634,7 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '91'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '92'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
