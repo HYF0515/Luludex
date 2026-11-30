@@ -632,7 +632,7 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '77'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '78'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -2799,7 +2799,7 @@ VIEWS.patrimonio = () => {
     <div style="display:flex;gap:8px;flex-wrap:wrap">${pacMonthly() ? `<span class="pill num">PAC ${money0(pacMonthly())}/mese</span>` : ''}<span class="pill num">Valore ${money(inv)}</span><span class="pill num ${inv - cost >= 0 ? 'pos' : 'neg'}">${inv - cost >= 0 ? '+' : '−'}${money(Math.abs(inv - cost))} (${pct(cost ? (inv - cost) / cost : NaN)})</span></div></div>
     ${pacDueHTML()}
     ${hs.length ? `<div class="tbl-wrap"><table><thead><tr><th>Titolo</th><th>Classe</th><th class="r">Quantità</th><th class="r">Prezzo medio</th><th class="r">Valore</th><th class="r">P/L</th><th class="r">Peso</th></tr></thead><tbody>
-      ${hs.map(h => { const v = holdingValue(h), c = holdingCost(h), pl = v - c; return `<tr class="click" data-act="edit-hold" data-id="${esc(h.id)}"><td><b>${esc(h.name)}</b>${pacOn(h) ? `<br><span class="muted" style="font-size:.78rem;white-space:nowrap">PAC ${money0(+h.pac.amount)}/mese</span>` : ''}</td><td>${esc(h.assetClass || '')}</td><td class="r num">${nf.format(+h.quantity || 0)}</td><td class="r num">${money(+h.avgCost)}</td><td class="r num"><b>${money(v)}</b></td><td class="r num ${pl >= 0 ? 'pos' : 'neg'}">${pl >= 0 ? '+' : '−'}${money(Math.abs(pl))}<br><span style="font-size:.78rem">${pct(c ? pl / c : NaN)}</span></td><td class="r num">${pct(inv ? v / inv : NaN)}</td></tr>`; }).join('')}
+      ${hs.map(h => { const v = holdingValue(h), c = holdingCost(h), pl = v - c; return `<tr class="click" data-act="edit-hold" data-id="${esc(h.id)}"><td><b>${esc(h.name)}</b>${pacOn(h) ? `<br><span class="muted" style="font-size:.78rem;white-space:nowrap">PAC ${money0(+h.pac.amount)}/mese</span>` : ''}<br><button type="button" class="btn small" style="margin-top:6px;white-space:nowrap" data-act="hold-buy" data-id="${esc(h.id)}">+ Acquisto</button></td><td>${esc(h.assetClass || '')}</td><td class="r num">${nf.format(+h.quantity || 0)}</td><td class="r num">${money(+h.avgCost)}</td><td class="r num"><b>${money(v)}</b></td><td class="r num ${pl >= 0 ? 'pos' : 'neg'}">${pl >= 0 ? '+' : '−'}${money(Math.abs(pl))}<br><span style="font-size:.78rem">${pct(c ? pl / c : NaN)}</span></td><td class="r num">${pct(inv ? v / inv : NaN)}</td></tr>`; }).join('')}
     </tbody></table></div>`
       : `<div class="empty"><p>Registra azioni, ETF, obbligazioni o altri asset con quantità e prezzo.</p><button class="btn primary" data-act="new-hold">+ Investimento</button></div>`}
   </section>`;
@@ -3302,14 +3302,14 @@ function pacApply(h, q, cost, sign) {
   const qty = (+h.quantity || 0) + sign * q, tot = (+h.quantity || 0) * (+h.avgCost || 0) + sign * cost;
   return { quantity: Math.round(Math.max(0, qty) * 1e6) / 1e6, avgCost: qty > 1e-9 ? Math.round(tot / qty * 1e4) / 1e4 : 0 };
 }
-function pacBuyForm(h, tx) {
-  const isNew = !tx;
+function pacBuyForm(h, tx, pac) {
+  const isNew = !tx; pac = isNew ? !!pac : String(tx.note || '').startsWith('PAC ');
   if (!h && isNew) return;
   const name = h?.name || tx?.note || 'Investimento';
   openForm({
-    title: isNew ? 'Acquisto PAC · ' + name : 'Acquisto · ' + name,
+    title: (pac ? 'Acquisto PAC · ' : 'Acquisto · ') + name,
     fields: [
-      [{ id: 'date', label: 'Data', type: 'date', value: tx?.date || h?.pac?.nextDate || todayISO(), required: true }, { id: 'amount', label: 'Importo investito (€)', num: true, value: tx?.amount ?? h?.pac?.amount ?? '', required: true }],
+      [{ id: 'date', label: 'Data', type: 'date', value: tx?.date || (pac && h?.pac?.nextDate) || todayISO(), required: true }, { id: 'amount', label: 'Importo investito (€)', num: true, value: tx?.amount ?? (pac ? h?.pac?.amount : '') ?? '', required: true }],
       [{ id: 'price', label: 'Prezzo per quota (€)', num: true, value: tx?.price ?? h?.price ?? '', required: true, hint: 'Il prezzo a cui è stato eseguito l\'acquisto' }, { id: 'fee', label: 'Commissioni (€)', num: true, value: tx?.fee ?? '', placeholder: '0' }],
       { id: 'accountId', label: 'Conto titoli', type: 'select', value: tx?.accountId || h?.accountId || '', options: accOptions() }
     ],
@@ -3321,10 +3321,10 @@ function pacBuyForm(h, tx) {
         if (tx) hd = { ...hd, ...pacApply(hd, +tx.quantity || 0, +tx.amount || 0, -1) };
         hd = { ...hd, ...pacApply(hd, q, amount, 1) };
         if (!hd.priceDate || v.date >= hd.priceDate) { hd.price = price; hd.priceDate = v.date; }
-        if (isNew && hd.pac && hd.pac.nextDate) hd.pac = { ...hd.pac, nextDate: nextDate(hd.pac.nextDate, 'mensile') };
+        if (isNew && pac && hd.pac && hd.pac.nextDate) hd.pac = { ...hd.pac, nextDate: nextDate(hd.pac.nextDate, 'mensile') };
         if (!await put('holdings', h.id, hd)) return false;
       }
-      const ok = await put('transactions', tx?.id || uid(), { ...(tx ? strip(tx) : { createdAt: Date.now() }), kind: 'investimento', amount, date: v.date, accountId: v.accountId, holdingId: h?.id || tx?.holdingId || '', quantity: q, price, fee, note: 'PAC ' + name });
+      const ok = await put('transactions', tx?.id || uid(), { ...(tx ? strip(tx) : { createdAt: Date.now() }), kind: 'investimento', amount, date: v.date, accountId: v.accountId, holdingId: h?.id || tx?.holdingId || '', quantity: q, price, fee, note: tx?.note || (pac ? 'PAC ' : 'Acquisto ') + name });
       ok && toast(`${isNew ? 'Registrato' : 'Aggiornato'}: ${nf.format(q)} quote di ${name}`);
       return ok;
     },
@@ -3769,7 +3769,8 @@ document.addEventListener('click', e => {
   if (a === 'month') { S.ui[t.dataset.key] = addMonths(S.ui[t.dataset.key], +t.dataset.d); render(); return; }
   if (a === 'new-tx') return txForm();
   if (a === 'edit-tx') { const tx = byId('transactions', id); return tx && tx.kind === 'investimento' ? pacBuyForm(byId('holdings', tx.holdingId), tx) : txForm(tx); }
-  if (a === 'pac-buy') return pacBuyForm(byId('holdings', id));
+  if (a === 'pac-buy') return pacBuyForm(byId('holdings', id), null, true);
+  if (a === 'hold-buy') return pacBuyForm(byId('holdings', id));
   if (a === 'new-acc') return accForm();
   if (a === 'acc-stmt') { S.ui.stmtMonth = ymOf(todayISO()); return accStatement(id); }
   if (a === 'stmt-m') return accStatement(id, addMonths(S.ui.stmtMonth || ymOf(todayISO()), +t.dataset.d));
