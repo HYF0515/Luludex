@@ -240,6 +240,7 @@ details.sec>summary .chev{color:var(--muted);transition:transform .2s ease;flex:
 details.sec[open]>summary .chev{transform:rotate(180deg)}
 details.sec .sec-body{display:flex;flex-direction:column;gap:8px;padding-bottom:6px}
 .pay-status{border-top:1px solid var(--line);padding-top:12px;align-items:center}
+.due-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0 0;flex-wrap:wrap}.due-l{display:flex;flex-direction:column;min-width:0}.due-l small{font-size:.8rem}.due-r{display:flex;gap:8px;align-items:center;margin-left:auto}
 @media (prefers-reduced-motion: reduce){ details.sec>summary .chev{transition:none} }
 .cal-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
 .cal-tools .grp{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -633,7 +634,7 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '83'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '84'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -2369,7 +2370,8 @@ const sheetOpen = new Set(['subs']); // Stato abbonamento aperto all'inizio
 const sheetSection = (key, title, meta, inner) => `<details class="sec" data-sec="${key}" ${sheetOpen.has(key) ? 'open' : ''}><summary><b>${title}</b><svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="sec-body">${inner}</div></details>`;
 function sheetPayStatus(id, tot, n, dues) {
   const due = dues.reduce((s, d) => s + d.due, 0);
-  return `<div class="pk-row pay-status"><b>Stato pagamenti</b>${due > 0 ? `<b class="num neg">Da saldare ${money(due)}</b>` : '<span class="pill pos">In regola</span>'}</div>`;
+  return `<div class="pay-status-box"><div class="pk-row pay-status"><b>Stato pagamenti</b>${due > 0 ? `<b class="num neg">Da saldare ${money(due)}</b>` : '<span class="pill pos">In regola</span>'}</div>
+    ${dues.map(d => `<div class="due-row"><div class="due-l"><b>${esc(d.l)}</b><small class="muted">${esc(d.sub)}${d.paid ? ` · pagati ${money0(d.paid)} su ${money0(d.price)}` : d.price ? ` · ${money0(d.price)}` : ''}</small></div><div class="due-r"><span class="pill neg num">${money(d.due)}</span><button type="button" class="btn small" data-act="${d.act}" data-id="${esc(d.id)}">Registra pagamento</button></div></div>`).join('')}</div>`;
 }
 // riga dello storico pagamenti: data, servizio, importo
 function sheetPayRow(t) {
@@ -2385,8 +2387,8 @@ function paymentsSheet(id) {
   const c = byId('clients', id); if (!c) return;
   const restore = keepModalScroll($('#m-title')?.textContent === c.name);
   const pays = clientPayments(id), tot = pays.reduce((s, t) => s + +t.amount, 0);
-  const dues = [...S.packages.filter(p => p.clientId === id && pkgDue(p) > 0).map(p => ({ l: pkgLabel(p), sub: p.startDate ? dShort(p.startDate) + ' → ' + dShort(pkgEnd(p)) : '', due: pkgDue(p), act: 'pkg-pay', id: p.id })),
-    ...S.visits.filter(v => v.clientId === id && visitDue(v) > 0).map(v => ({ l: VISIT[v.kind]?.l || 'Visita', sub: dShort(v.date), due: visitDue(v), act: 'visit-pay', id: v.id }))];
+  const dues = [...S.packages.filter(p => p.clientId === id && pkgDue(p) > 0).map(p => ({ l: pkgLabel(p), sub: p.startDate ? (isLessonPack(p) ? 'dal ' + dShort(p.startDate) : dShort(p.startDate) + ' → ' + dShort(pkgEnd(p))) : '', due: pkgDue(p), paid: pkgPaid(p), price: +p.price || 0, d: p.startDate || '', act: 'pkg-pay', id: p.id })),
+    ...S.visits.filter(v => v.clientId === id && visitDue(v) > 0).map(v => ({ l: VISIT[v.kind]?.l || 'Visita', sub: 'del ' + dShort(v.date), due: visitDue(v), paid: visitPaid(v), price: +v.price || 0, d: v.date || '', act: 'visit-pay', id: v.id }))].sort((a, b) => String(a.d).localeCompare(String(b.d)));
   const years = [...new Set(pays.map(t => t.date.slice(0, 4)))];
   const invs = clientInvoices(id);
   const info = [['Telefono', c.phone], ['Email', c.email], ['Indirizzo', c.address], ['Codice Fiscale', c.cf], ['Partita IVA', c.vat], ['Note', c.notes]].filter(([, v]) => v);
