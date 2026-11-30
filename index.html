@@ -635,7 +635,7 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '96'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '97'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -2178,12 +2178,30 @@ function clientBodyHTML(c) {
 // di visita già fissato dopo l'ultima visita; dopo 8 settimane di ritardo non viene più mostrato.
 const CHECK_WEEKS = { prima: 3, controllo: 5 };
 const checkDueDate = v => v.nextDate || addDays(v.date, 7 * (CHECK_WEEKS[v.kind] || 5));
+// Posticipo scelto con "Gestisci": vale finché non c'è una visita nuova
+const checkSnoozed = (c, last) => (c.checkSnooze && c.checkSnooze.visitId === last.id ? c.checkSnooze.date : '');
+function checkManageForm(id) {
+  const c = byId('clients', id), last = c && clientVisits(id)[0]; if (!last) return;
+  const sn = checkSnoozed(c, last), due = sn || checkDueDate(last), today = todayISO();
+  openForm({
+    title: 'Controllo · ' + c.name,
+    intro: `<p class="muted" style="margin:0;font-size:.88rem">${esc(VISIT[last.kind]?.l || 'Visita')} del ${dShort(last.date)} · ${sn ? 'rimandato al' : 'controllo dal'} ${dShort(due)}</p>
+      <div class="vs" style="border:0;padding:0"><b>1. Fissa l'appuntamento</b><div class="pk-act"><button type="button" class="btn small primary" data-act="fix-check" data-client="${esc(id)}" data-d="${esc(due < today ? today : due)}">Fissa l'appuntamento</button></div></div>
+      <b style="margin-top:6px">2. Posticipa l'alert</b>`,
+    fields: [{ id: 'until', label: 'Ricordamelo il', type: 'date', value: addDays(today, 7), required: true }],
+    submitLabel: 'Posticipa',
+    validate: v => !v.until ? 'Scegli la data.' : v.until <= today ? 'Scegli una data dopo oggi.' : '',
+    async onSubmit(v) { const ok = await put('clients', id, { ...strip(c), checkSnooze: { visitId: last.id, date: v.until } }); ok && toast('Alert rimandato al ' + dShort(v.until)); return ok; },
+    ...(sn ? { deleteLabel: 'Togli il posticipo', onDelete: async () => { const d = { ...strip(c) }; delete d.checkSnooze; return put('clients', id, d); } } : {})
+  });
+}
 function checksDue() {
   const today = todayISO(), lim = addDays(today, -56), out = [];
   for (const c of S.clients) {
     if (isInactive(c.id)) continue;
     const last = clientVisits(c.id)[0]; if (!last) continue;
-    const due = checkDueDate(last); if (due > today || due < lim) continue;
+    const sn = checkSnoozed(c, last); if (sn && sn > today) continue;
+    const due = sn || checkDueDate(last); if (due > today || (!sn && due < lim)) continue;
     if (S.appointments.some(a => a.clientId === c.id && isVisitSvc(a.service) && a.date > last.date)) continue;
     out.push({ c, last, due });
   }
@@ -2244,7 +2262,7 @@ VIEWS.clienti = () => {
     const ne = nearEndPkgs(), rn = expiring, vd = visitsDue(), ck = checksDue();
     const CHEV = '<svg class="chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
     const ckBox = ck.length ? `<details class="banner alert-box" id="cl-checks" ${clCheckOpen ? 'open' : ''}><summary><span class="alert-ic" aria-hidden="true">!</span><b>Controlli da fissare</b><span class="muted">${ck.length} client${ck.length === 1 ? 'e' : 'i'} di nutrizione</span>${CHEV}</summary>
-      <div class="alert-body"><div style="display:flex;flex-direction:column;gap:4px;min-width:0">${ck.map(x => `<span><button type="button" class="cl-name" style="display:inline;font-size:.92rem" data-act="client-pays" data-id="${esc(x.c.id)}">${esc(x.c.name)}</button> <span class="muted">· ${esc(VISIT[x.last.kind]?.l || 'Visita')} del ${dShort(x.last.date)} · controllo dal ${dShort(x.due)}</span> <button type="button" class="btn small pk-mini" data-act="fix-check" data-client="${esc(x.c.id)}" data-d="${esc(x.due < todayISO() ? todayISO() : x.due)}">Fissa</button></span>`).join('')}</div></div></details>` : '';
+      <div class="alert-body"><div style="display:flex;flex-direction:column;gap:4px;min-width:0">${ck.map(x => `<span><button type="button" class="cl-name" style="display:inline;font-size:.92rem" data-act="client-pays" data-id="${esc(x.c.id)}">${esc(x.c.name)}</button> <span class="muted">· ${esc(VISIT[x.last.kind]?.l || 'Visita')} del ${dShort(x.last.date)} · ${checkSnoozed(x.c, x.last) ? 'rimandato al' : 'controllo dal'} ${dShort(x.due)}</span> <button type="button" class="btn small pk-mini" data-act="check-manage" data-client="${esc(x.c.id)}">Gestisci</button></span>`).join('')}</div></div></details>` : '';
     if (!ne.length && !rn.length && !vd.length) return ckBox;
     const why = p => p.kind === 'pt' && +p.lessons && pkgDone(p) >= +p.lessons ? 'lezioni finite' : pkgEnd(p) ? 'scaduto il ' + dShort(pkgEnd(p)) : 'concluso';
     const row = (p, txt) => `<span><button type="button" class="cl-name" style="display:inline;font-size:.92rem" data-act="client-pays" data-id="${esc(p.clientId)}">${esc(byId('clients', p.clientId)?.name || '?')}</button> <span class="muted">· ${esc(pkgLabel(p))} · ${esc(txt)}</span></span>`;
@@ -3753,6 +3771,7 @@ document.addEventListener('click', e => {
     if (open) openClients.add(id); else openClients.delete(id); saveOpenClients(); return;
   }
   if (a === 'cl-all') { const ids = [...document.querySelectorAll('#cl-list .cl-sum')].map(x => x.dataset.id); if (t.dataset.v === 'open') ids.forEach(i => openClients.add(i)); else ids.forEach(i => openClients.delete(i)); saveOpenClients(); render(); return; }
+  if (a === 'check-manage') return checkManageForm(t.dataset.client);
   if (a === 'fix-check') return apptForm(null, { clientId: t.dataset.client, service: 'controllo', duration: 45, date: t.dataset.d });
   if (a === 'new-appt') return apptForm(null, t.dataset.d ? { date: t.dataset.d } : (t.dataset.client ? { clientId: t.dataset.client } : undefined));
   if (a === 'edit-appt') return apptForm(byId('appointments', id));
