@@ -634,7 +634,7 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '84'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '85'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1914,7 +1914,10 @@ function visitsHTML(c) {
 }
 const clientsSorted = () => [...S.clients].sort((a, b) => String(a.name).localeCompare(String(b.name), 'it'));
 // Rinnovo: proposto quando il pacchetto è finito o sta per finire e il cliente non ne ha già uno successivo.
-const pkgNext = p => S.packages.find(x => x.id !== p.id && x.clientId === p.clientId && x.kind === p.kind && String(x.startDate) > String(p.startDate));
+// Abbonamento che prende il posto di questo: stesso tipo iniziato dopo, oppure un tipo diverso iniziato
+// quando questo finiva (es. passaggio da coaching a PT), così non resta "da rinnovare" negli avvisi
+const pkgNext = p => S.packages.find(x => x.id !== p.id && x.clientId === p.clientId && String(x.startDate) > String(p.startDate) &&
+  (x.kind === p.kind || (pkgEnd(p) && String(x.startDate) >= isoOf(new Date(new Date(pkgEnd(p) + 'T12:00').getTime() - 14 * 864e5)))));
 function pkgCanRenew(p) {
   if (pkgNext(p)) return false;
   if (p.kind === 'pt') return +p.lessons > 0 && pkgDone(p) >= +p.lessons;
