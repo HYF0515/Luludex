@@ -659,7 +659,7 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '106'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '107'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1837,9 +1837,11 @@ document.addEventListener('focusout', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('cbox-in')) { e.preventDefault(); const f = e.target.closest('.cbox').querySelector('.cbox-opt:not(.ph)'); if (f) cbPick(e.target.closest('.cbox'), f.dataset.v); } });
 const normTxt = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
-function guessClient(title) {
-  const t = ' ' + normTxt(title) + ' ';
-  let best = null, score = 0;
+// Riconosce i clienti nel titolo dell'evento: nome e cognome (anche invertiti) = sicuro;
+// solo nome o solo cognome = da verificare, e solo se identifica un unico cliente.
+// Restituisce fino a due clienti (appuntamenti in due: "Marco e Giulia", "Rossi + Bianchi").
+function guessClients(title) {
+  const t = ' ' + normTxt(title) + ' ', found = [];
   for (const c of S.clients) {
     const n = normTxt(c.name); if (!n) continue;
     const parts = n.split(' ').filter(x => x.length > 1);
@@ -1847,14 +1849,25 @@ function guessClient(title) {
     if (t.includes(' ' + n + ' ')) sc = 100 + n.length;
     else if (parts.length > 1 && parts.every(x => t.includes(' ' + x + ' '))) sc = 80 + n.length;
     else if (parts.length > 1 && t.includes(' ' + parts[parts.length - 1] + ' ') && t.includes(' ' + parts[0] + ' ')) sc = 70;
-    if (sc > score) { score = sc; best = c; }
+    if (sc) found.push({ id: c.id, sc, sure: true });
   }
-  if (!best) { // solo il nome o solo il cognome, se identifica un solo cliente
-    const hits = S.clients.filter(c => normTxt(c.name).split(' ').some(x => x.length > 2 && t.includes(' ' + x + ' ')));
-    if (hits.length === 1) best = hits[0];
+  // togli chi è contenuto in un nome più lungo già trovato (es. "Marco Rossi" dentro "Marco Rossini")
+  found.sort((a, b) => b.sc - a.sc);
+  const out = found.filter((f, i) => !found.slice(0, i).some(g => normTxt(byId('clients', g.id).name).includes(normTxt(byId('clients', f.id).name))));
+  if (out.length < 2) { // solo nome o solo cognome, se identifica un solo cliente
+    const used = new Set(out.flatMap(f => normTxt(byId('clients', f.id).name).split(' ')));
+    const toks = t.trim().split(' ').filter(x => x.length > 2 && !used.has(x));
+    for (const tk of toks) {
+      const hits = S.clients.filter(c => !out.some(f => f.id === c.id) && normTxt(c.name).split(' ').includes(tk) && !isInactive(c.id));
+      const pool = hits.length > 1 ? S.clients.filter(c => !out.some(f => f.id === c.id) && normTxt(c.name).split(' ').includes(tk)) : hits;
+      if (hits.length === 1 || (hits.length === 0 && pool.length === 1)) { out.push({ id: (hits[0] || pool[0]).id, sc: 40, sure: false }); if (out.length >= 2) break; }
+    }
   }
-  return best?.id || '';
+  return out.slice(0, 2);
 }
+const guessClient = title => guessClients(title)[0]?.id || '';
+// Colori di Google Calendar usati da Luludex: Pomodoro = PT, Fenicottero = Coaching, Basilico = Consulenza, Mirtillo = visite
+const COLOR_SVC = { '11': 'pt', '4': 'coaching', '10': 'consulenza', '9': 'visita' };
 const guessService = title => { const t = normTxt(title); return /\bprima\b/.test(t) ? 'prima' : /controllo|visita|dieta|nutri/.test(t) ? 'controllo' : /consulen/.test(t) ? 'consulenza' : /coaching|scheda|schede|distanza/.test(t) ? 'coaching' : 'pt'; };
 async function gimportOpen() {
   try { if (!(LS.get('luludex.gcalTok', null)?.read && gcalTok())) await gcalAuthRead(); }
@@ -1876,15 +1889,24 @@ async function gimportLoad() {
     const min = new Date(GI.from + 'T00:00:00').toISOString(), max = new Date(addDays(GI.to, 1) + 'T00:00:00').toISOString();
     let pt = '', items = [];
     do {
-      const r = await gapi('GET', `/calendars/${encodeURIComponent(GI.cal)}/events?singleEvents=true&orderBy=startTime&maxResults=2500&timeMin=${encodeURIComponent(min)}&timeMax=${encodeURIComponent(max)}&fields=items(id,status,summary,description,start,end),nextPageToken${pt ? '&pageToken=' + encodeURIComponent(pt) : ''}`);
+      const r = await gapi('GET', `/calendars/${encodeURIComponent(GI.cal)}/events?singleEvents=true&orderBy=startTime&maxResults=2500&timeMin=${encodeURIComponent(min)}&timeMax=${encodeURIComponent(max)}&fields=items(id,status,summary,description,start,end,colorId),nextPageToken${pt ? '&pageToken=' + encodeURIComponent(pt) : ''}`);
       items = items.concat(r.items || []); pt = r.nextPageToken || '';
     } while (pt && items.length < 5000);
     const today = todayISO();
+    const seenVisit = new Set(); // clienti che hanno già avuto una visita (per distinguere prima visita e controllo)
+    S.visits.forEach(v => seenVisit.add(v.clientId + '|' + v.date));
+    const hadVisit = (cid, date) => [...seenVisit].some(k => k.startsWith(cid + '|') && k.slice(cid.length + 1) < date) || S.appointments.some(a => a.clientId === cid && isVisitSvc(a.service) && a.date < date);
     GI.rows = items.filter(e => e.status !== 'cancelled' && e.start?.dateTime).map(e => {
       const st = new Date(e.start.dateTime), en = new Date(e.end?.dateTime || e.start.dateTime);
       const date = isoOf(st), time = `${pad(st.getHours())}:${pad(st.getMinutes())}`, dur = Math.max(15, Math.round((en - st) / 60000)) || 60;
-      const src = GI.cal + '|' + e.id, clientId = guessClient(e.summary);
-      return { src, title: e.summary || '(senza titolo)', notes: e.description || '', date, time, dur, clientId, service: guessService(e.summary), on: !!clientId && !have.has(src), done: date < today, dup: have.has(src) };
+      const src = GI.cal + '|' + e.id, cl = guessClients(e.summary), clientId = cl[0]?.id || '';
+      const t = normTxt(e.summary), col = COLOR_SVC[e.colorId];
+      let service = /\bprima\b/.test(t) ? 'prima' : col && col !== 'visita' ? col : guessService(e.summary);
+      if (service !== 'prima' && (col === 'visita' || service === 'controllo')) service = /controllo/.test(t) || (clientId && hadVisit(clientId, date)) ? 'controllo' : clientId ? 'prima' : 'controllo';
+      if (clientId && isVisitSvc(service)) seenVisit.add(clientId + '|' + date);
+      const clientId2 = cl[1] && (service === 'pt' || service === 'consulenza') ? cl[1].id : '';
+      const check = !!clientId && (!cl[0].sure || (cl[1] && !clientId2));
+      return { src, title: e.summary || '(senza titolo)', notes: e.description || '', date, time, dur, clientId, clientId2, check, service, on: !!clientId && !have.has(src), done: date < today, dup: have.has(src) };
     });
   } catch (e) { GI.err = e.message; }
   GI.loading = false; gimportRender();
@@ -1907,7 +1929,7 @@ function gimportRender() {
       ${GI.rows.length ? `<div class="pk-row" style="margin:4px 0"><span class="muted">${found} eventi · ${matched} con il cliente riconosciuto${GI.rows.some(r => r.dup) ? ` · ${GI.rows.filter(r => r.dup).length} già importati` : ''}</span><label class="check"><input type="checkbox" id="gi-all" ${n && n === matched ? 'checked' : ''}> Seleziona tutti</label></div>
       <div class="gi-list">${GI.rows.map((r, i) => `<div class="gi-row ${r.dup ? 'dup' : ''}">
         <label class="tx-check"><input type="checkbox" data-gi="${i}" data-k="on" ${r.on && !r.dup ? 'checked' : ''} ${r.dup ? 'disabled' : ''}></label>
-        <div class="gi-main"><b>${esc(r.title)}</b><small class="muted">${dShort(r.date)} · ${esc(r.time)} · ${r.dur} min${r.dup ? ' · già importato' : r.done ? '' : ' · futuro'}</small></div>
+        <div class="gi-main"><b>${esc(r.title)}</b><small class="muted">${dShort(r.date)} · ${esc(r.time)} · ${r.dur} min${r.dup ? ' · già importato' : r.done ? '' : ' · futuro'}${r.clientId2 && !r.dup ? ' · in due con ' + esc(byId('clients', r.clientId2)?.name || '') : ''}</small>${r.check && !r.dup ? '<span class="pill warn" style="align-self:flex-start;font-size:.72rem">Da verificare</span>' : ''}</div>
         <select class="input" data-gi="${i}" data-k="clientId" ${r.dup ? 'disabled' : ''}>${opts.map(o => `<option value="${esc(o.v)}" ${o.v === r.clientId ? 'selected' : ''}>${esc(o.l)}</option>`).join('')}</select>
         <select class="input" data-gi="${i}" data-k="service" ${r.dup ? 'disabled' : ''}>${Object.entries(SERVICES).map(([k, v]) => `<option value="${k}" ${k === r.service ? 'selected' : ''}>${esc(v.l)}</option>`).join('')}</select>
       </div>`).join('')}</div>` : GI.loading ? '' : `<p class="muted" style="margin:0">Scegli il calendario e il periodo, poi “Cerca eventi”.</p>`}
@@ -1926,7 +1948,7 @@ async function gimportDo() {
   if (!list.length) return;
   let i = 0;
   for (const r of list) {
-    await put('appointments', uid(), { clientId: r.clientId, service: r.service, date: r.date, time: r.time, duration: r.dur, notes: r.notes.slice(0, 500), done: r.done, packageId: '', countedYm: '', gSrc: r.src, createdAt: Date.now() + i++ });
+    await put('appointments', uid(), { clientId: r.clientId, ...(r.clientId2 && r.clientId2 !== r.clientId ? { clientId2: r.clientId2 } : {}), service: r.service, date: r.date, time: r.time, duration: r.dur, notes: r.notes.slice(0, 500), done: r.done, packageId: '', countedYm: '', gSrc: r.src, createdAt: Date.now() + i++ });
   }
   closeModal();
   toast(`${list.length} appuntament${list.length === 1 ? 'o importato' : 'i importati'} da Google Calendar`);
@@ -3951,7 +3973,7 @@ document.addEventListener('change', async e => {
   if (el.id === 'f-acc') { S.ui.fAcc = el.value; $('#txlist').innerHTML = txListFiltered(); }
   else if (el.dataset.gi != null) {
     const i = +el.dataset.gi, r = GI.rows[i]; if (!r) return;
-    if (el.dataset.k === 'on') r.on = el.checked; else { r[el.dataset.k] = el.value; if (el.dataset.k === 'clientId') { r.on = !!el.value; const cb = $(`[data-gi="${i}"][data-k="on"]`); if (cb) cb.checked = r.on; } }
+    if (el.dataset.k === 'on') r.on = el.checked; else { r[el.dataset.k] = el.value; if (el.dataset.k === 'clientId') { r.check = false; if (r.clientId2 === el.value) r.clientId2 = ''; r.on = !!el.value; const cb = $(`[data-gi="${i}"][data-k="on"]`); if (cb) cb.checked = r.on; } }
     gimportCounts();
   }
   else if (el.id === 'gi-all') { GI.rows.forEach((r, i) => { if (!r.dup && r.clientId) { r.on = el.checked; const cb = $(`[data-gi="${i}"][data-k="on"]`); if (cb) cb.checked = r.on; } }); gimportCounts(); }
