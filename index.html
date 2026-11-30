@@ -632,7 +632,7 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '78'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '79'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -2166,7 +2166,7 @@ const visitsDue = () => S.visits.filter(v => !isInactive(v.clientId) && visitDue
 let clAlertOpen = false; // riquadro Alert dei clienti: chiuso finché non lo apri
 function sheetActsHTML(c) {
   const subs = clientIsPT(c.id) || clientIsCoach(c.id), ps = clientPkgs(c.id);
-  return `<div class="pk-act sheet-acts">${!ps.length && subs ? `<button class="btn small" data-act="new-pkg" data-client="${esc(c.id)}">+ Pacchetto</button>` : ''}<button class="btn small" data-act="new-visit" data-client="${esc(c.id)}">+ Visita</button><button class="btn small" data-act="new-appt" data-client="${esc(c.id)}">+ Appuntamento</button>${c.inactive ? '' : `<button class="btn small" data-act="client-deactivate" data-id="${esc(c.id)}">Disattiva</button>`}</div>`;
+  return `<div class="pk-act sheet-acts"><button class="btn small" data-act="new-pkg" data-client="${esc(c.id)}">+ Abbonamento</button><button class="btn small" data-act="new-visit" data-client="${esc(c.id)}">+ Visita</button><button class="btn small" data-act="new-appt" data-client="${esc(c.id)}">+ Appuntamento</button>${c.inactive ? '' : `<button class="btn small" data-act="client-deactivate" data-id="${esc(c.id)}">Disattiva</button>`}</div>`;
 }
 function sheetSubsHTML(c) {
   const ps = clientPkgs(c.id), shown = ps.filter(p => pkgOpen(p) || pkgDue(p) > 0 || pkgCanRenew(p)), na = nextAppt(c.id);
