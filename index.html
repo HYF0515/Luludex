@@ -617,7 +617,7 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '74'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '75'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -806,6 +806,7 @@ function balancesNative(upTo) {
     if (t.paidBy) continue;
     if (t.kind === 'entrata') apply(t.accountId, valIn(t.accountId, t), t.date);
     else if (t.kind === 'spesa' || t.kind === 'investimento') apply(t.accountId, -valIn(t.accountId, t), t.date);
+    else if (t.kind === 'rettifica') apply(t.accountId, (t.dir === 'in' ? 1 : -1) * valIn(t.accountId, t), t.date);
     else if (t.kind === 'giroconto' || t.kind === 'accantonamento') { apply(t.accountId, -valIn(t.accountId, t), t.date); apply(t.toAccountId, (t.toAmount != null && txCur(t) !== accCur(t.toAccountId) && t.toCurrency === accCur(t.toAccountId) ? +t.toAmount : valIn(t.toAccountId, t)), t.date); }
   }
   return b;
@@ -1192,6 +1193,7 @@ function monthNav(key) {
 }
 function catBadge(c, kind) {
   if (kind === 'investimento') return `<div class="tx-ic" style="background:#ADC1CF;color:#22344A"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CAT_ICONS.trend}</svg></div>`;
+  if (kind === 'rettifica') return `<div class="tx-ic" style="background:#D9DCE3;color:#22344A;font-weight:700;font-size:1rem" title="Rettifica saldo">±</div>`;
   if (kind === 'giroconto') return `<div class="tx-ic" style="background:#C9D1DA;color:#22344A"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS.movimenti}</svg></div>`;
   const col = c?.color || '#E3E5EC';
   return `<div class="tx-ic" style="background:${esc(col)}" title="${esc(c?.name || 'Senza categoria')}">${catIconSvg(c)}</div>`;
@@ -1201,6 +1203,7 @@ function txRow(t) {
   let title, sub, cls, sign;
   if (t.kind === 'giroconto') { title = t.note || 'Giroconto'; sub = `${a?.name || '?'} → ${acc(t.toAccountId)?.name || '?'}`; cls = 'muted'; sign = ''; }
   else if (t.kind === 'investimento') { title = t.note || 'Acquisto quote'; sub = [`${nf.format(+t.quantity || 0)} quote a ${money(+t.price || 0)}`, a?.name].filter(Boolean).join(' · '); cls = 'muted'; sign = '−'; }
+  else if (t.kind === 'rettifica') { title = t.note || 'Rettifica saldo'; sub = ['Rettifica saldo', a?.name].filter(Boolean).join(' · '); cls = 'muted'; sign = t.dir === 'in' ? '+' : '−'; }
   else if (t.kind === 'accantonamento') { title = t.note || 'Accantonamento ' + (c?.name || ''); sub = ['Accantonato', c?.name, `${a?.name || '?'} → ${acc(t.toAccountId)?.name || '?'}`].filter(Boolean).join(' · '); cls = ''; sign = '−'; }
   else { const fromFund = !t.paidBy && t.kind === 'spesa' && isReserve(t.accountId); title = t.note || c?.name || 'Movimento'; sub = [t.kind !== 'entrata' && txScope(t) === 'lavoro' ? 'Lavoro' : '', t.clientId ? byId('clients', t.clientId)?.name : '', t.paidBy ? 'Pagata da ' + t.paidBy : '', fromFund ? 'Pagato dal fondo' : '', c?.name, t.paidBy ? '' : a?.name].filter(Boolean).join(' · '); cls = t.kind === 'entrata' ? 'pos' : (fromFund || t.paidBy) ? 'muted' : ''; sign = t.kind === 'entrata' ? '+' : '−'; }
   return `<div class="tx" data-act="edit-tx" data-id="${esc(t.id)}" tabindex="0" role="button">${catBadge(c, t.kind)}<div class="tx-main"><b>${esc(title)}</b><small>${esc(sub)}</small></div><div class="tx-amt num ${cls}">${sign}${txCur(t) !== BASE ? moneyC(txOrig(t), txCur(t)) : money(+t.amount)}${txCur(t) !== BASE ? `<small class="muted" style="display:block;font-weight:400;font-size:.75rem">≈ ${money(+t.amount)}</small>` : ''}</div></div>`;
@@ -1446,14 +1449,14 @@ function yearBudgetChart(W, year) {
 
 // Movimenti: niente Tutto/Lavoro/Personale; il filtro "Tipo" sceglie entrate, spese di lavoro o spese personali
 // e il filtro Categoria (scelta multipla) propone solo le categorie di quel tipo.
-const TX_TYPES = [['', 'Tutti'], ['entrata', 'Entrate'], ['lavoro', 'Spese di lavoro'], ['personale', 'Spese personali'], ['giroconto', 'Giroconti']];
+const TX_TYPES = [['', 'Tutti'], ['entrata', 'Entrate'], ['lavoro', 'Spese di lavoro'], ['personale', 'Spese personali'], ['giroconto', 'Giroconti'], ['rettifica', 'Rettifiche']];
 const txSel = new Set();
 window.addEventListener('hashchange', () => { txSel.clear(); document.body.classList.remove('bulk-on'); });
 function fCatChoices() {
   const k = S.ui.fKind;
   if (k === 'entrata') return [['Entrate', catsOf('entrata')]];
   if (k === 'lavoro' || k === 'personale') return [[k === 'lavoro' ? 'Spese di lavoro' : 'Spese personali', catsOf('spesa').filter(c => catScope(c) === k)]];
-  if (k === 'giroconto' || k === 'accantonamento') return [];
+  if (k === 'giroconto' || k === 'accantonamento' || k === 'rettifica') return [];
   return [['Entrate', catsOf('entrata')], ['Spese di lavoro', catsOf('spesa').filter(c => catScope(c) === 'lavoro')], ['Spese personali', catsOf('spesa').filter(c => catScope(c) !== 'lavoro')]];
 }
 function fCatSummary() {
@@ -1546,6 +1549,7 @@ function bulkEditForm() {
     title: `Modifica ${list.length} moviment${list.length === 1 ? 'o' : 'i'}`,
     intro: `<p class="muted" style="margin:0;font-size:.88rem">Cambia solo i campi che scegli: gli altri restano come sono.${catKind ? '' : ' La categoria si può cambiare quando i movimenti selezionati sono tutti spese o tutte entrate.'}</p>`,
     fields: [
+      ...(list.every(t => t.kind === 'spesa' || t.kind === 'entrata') ? [{ id: 'toKind', label: 'Tipo', type: 'select', value: '', options: [keep, { v: 'rettifica', l: 'Trasforma in rettifica del saldo' }] }] : []),
       { id: 'date', label: 'Data', type: 'date', value: '', hint: 'Lascia vuoto per non cambiarla.' },
       ...(catKind ? [{ id: 'categoryId', label: 'Categoria', type: 'select', value: '', options: catOpts }] : []),
       ...(catKind === 'spesa' ? [{ id: 'scope', label: 'Lavoro o personale', type: 'select', value: '', options: [{ v: '', l: '— come la categoria scelta / non cambiare —' }, { v: 'lavoro', l: 'Spesa di lavoro' }, { v: 'personale', l: 'Spesa personale' }] }] : []),
@@ -1558,12 +1562,14 @@ function bulkEditForm() {
       let n = 0;
       for (const t of list) {
         const d = { ...strip(t) };
+        if (v.toKind === 'rettifica') { d.dir = t.kind === 'entrata' ? 'in' : 'out'; d.kind = 'rettifica'; ['categoryId', 'scope', 'clientId', 'packageId', 'visitId', 'paidBy'].forEach(k => delete d[k]); }
         if (v.date) d.date = v.date;
         if (v.accountId) { if (d.toAccountId === v.accountId) continue; d.accountId = v.accountId; }
         if (v.note && v.note.trim()) d.note = v.note.trim();
-        if (catKind && v.categoryId) { d.categoryId = v.categoryId; if (catKind === 'spesa') d.scope = v.scope || catScope(cat(v.categoryId)); }
+        if (d.kind === 'rettifica') { /* niente categoria, ambito o cliente */ }
+        else if (catKind && v.categoryId) { d.categoryId = v.categoryId; if (catKind === 'spesa') d.scope = v.scope || catScope(cat(v.categoryId)); }
         else if (catKind === 'spesa' && v.scope) d.scope = v.scope;
-        if (canClient && v.clientId) {
+        if (canClient && v.clientId && d.kind !== 'rettifica') {
           if (v.clientId === '-') { delete d.clientId; delete d.packageId; delete d.visitId; }
           else if (v.clientId !== d.clientId) { d.clientId = v.clientId; delete d.packageId; delete d.visitId; }
         }
@@ -3007,7 +3013,8 @@ function txForm(t, preset) {
   openForm({
     title: isNew ? 'Nuovo movimento' : 'Modifica movimento',
     fields: [
-      { id: 'kind', type: 'seg', label: 'Tipo', value: t.kind, options: [{ v: 'entrata', l: 'Entrata' }, { v: 'spesa', l: 'Spesa' }, { v: 'giroconto', l: 'Giroconto' }, ...(t.kind === 'accantonamento' ? [{ v: 'accantonamento', l: 'Accantona' }] : [])] },
+      { id: 'kind', type: 'seg', label: 'Tipo', value: t.kind, options: [{ v: 'entrata', l: 'Entrata' }, { v: 'spesa', l: 'Spesa' }, { v: 'giroconto', l: 'Giroconto' }, { v: 'rettifica', l: 'Rettifica' }, ...(t.kind === 'accantonamento' ? [{ v: 'accantonamento', l: 'Accantona' }] : [])] },
+      { id: 'dir', type: 'seg', label: 'Il saldo del conto', value: t.dir || 'out', options: [{ v: 'out', l: '− Diminuisce' }, { v: 'in', l: '+ Aumenta' }] },
       [{ id: 'amount', label: 'Importo', num: true, value: t.amount != null ? txOrig(t) : '', placeholder: '0,00', required: true }, { id: 'currency', label: 'Valuta', type: 'select', value: t.currency || accCur(t.accountId), options: curOptions() }],
       [{ id: 'date', label: 'Data', type: 'date', value: t.date, required: true }, { id: 'rate', label: 'Cambio', num: true, value: t.rate && txCur(t) !== BASE ? +(+t.rate).toFixed(6) : '', hint: '' }],
       { id: 'note', label: 'Descrizione', value: t.note || '', placeholder: 'Es. Spesa Esselunga' },
@@ -3036,7 +3043,8 @@ function txForm(t, preset) {
       } else updHint('');
       const ac = v.kind === 'accantonamento', other = v.kind === 'spesa' && !!v.byOther;
       showField(form, 'byOther', v.kind === 'spesa'); showField(form, 'paidBy', other); showField(form, 'accountId', !other);
-      showField(form, 'toAccountId', g || ac); showField(form, 'categoryId', !g);
+      const rt = v.kind === 'rettifica';
+      showField(form, 'dir', rt); showField(form, 'toAccountId', g || ac); showField(form, 'categoryId', !g && !rt);
       form.querySelector('[data-f="accountId"] label').textContent = g || ac ? 'Dal conto' : 'Conto';
       form.querySelector('[data-f="toAccountId"] label').textContent = ac ? 'Nel fondo' : 'Verso il conto';
       if (ac && ev && ev.target && ev.target.name === 'kind') {
@@ -3054,7 +3062,7 @@ function txForm(t, preset) {
         sel.value = opts.some(o => o.v === keep) ? keep : '';
         sel.dataset.kind = ck;
       }
-      showField(form, 'scope', !g && v.kind !== 'entrata');
+      showField(form, 'scope', !g && !rt && v.kind !== 'entrata');
       // entrate di lavoro: cliente e pacchetto/visita a cui si riferiscono
       const workIn = v.kind === 'entrata', cSel = form.elements.clientId, lSel = form.elements.link, nm = ev?.target?.name;
       showField(form, 'clientId', workIn && S.clients.length > 0); showField(form, 'link', workIn && !!cSel.value);
@@ -3080,7 +3088,7 @@ function txForm(t, preset) {
     async onSubmit(v) {
       const orig = Math.round(parseNum(v.amount) * 100) / 100, rate = v.currency === BASE ? 1 : parseNum(v.rate);
       const doc = { kind: v.kind, amount: Math.round(orig * rate * 100) / 100, date: v.date, note: v.note.trim(), accountId: v.accountId, createdAt: t.createdAt || Date.now() };
-      if (v.kind === 'giroconto') doc.toAccountId = v.toAccountId; else if (v.kind === 'accantonamento') { doc.toAccountId = v.toAccountId; doc.categoryId = v.categoryId || ''; } else { doc.categoryId = v.categoryId || ''; }
+      if (v.kind === 'giroconto') doc.toAccountId = v.toAccountId; else if (v.kind === 'rettifica') doc.dir = v.dir === 'in' ? 'in' : 'out'; else if (v.kind === 'accantonamento') { doc.toAccountId = v.toAccountId; doc.categoryId = v.categoryId || ''; } else { doc.categoryId = v.categoryId || ''; }
       if (v.kind === 'spesa' && v.byOther) doc.paidBy = String(v.paidBy).trim();
       if (v.currency !== BASE) { doc.currency = v.currency; doc.origAmount = orig; doc.rate = rate; }
       if (v.kind === 'spesa' || v.kind === 'accantonamento') doc.scope = v.scope || 'personale';
@@ -3335,12 +3343,12 @@ async function saveFile(filename, data, mime) {
 }
 async function exportXLSX() {
   let X; try { X = await loadXLSX(); } catch (e) { toast('Non riesco a caricare il modulo Excel: controlla la connessione.', true); return; }
-  const K = { spesa: 'Spesa', entrata: 'Entrata', giroconto: 'Giroconto', accantonamento: 'Accantonamento' };
+  const K = { spesa: 'Spesa', entrata: 'Entrata', giroconto: 'Giroconto', accantonamento: 'Accantonamento', rettifica: 'Rettifica saldo' };
   const d = iso => iso ? new Date(iso + 'T12:00:00') : '';
   const r2 = v => Math.round((+v || 0) * 100) / 100;
   const mov = sortTx(S.transactions).reverse().map(t => ({
     'Data': d(t.date), 'Tipo': K[t.kind] || t.kind, 'Descrizione': t.note || '', 'Categoria': cat(t.categoryId)?.name || '',
-    'Importo (€)': r2((t.kind === 'spesa' || t.kind === 'accantonamento') ? -t.amount : +t.amount),
+    'Importo (€)': r2((t.kind === 'spesa' || t.kind === 'accantonamento' || (t.kind === 'rettifica' && t.dir !== 'in')) ? -t.amount : +t.amount),
     'Valuta': txCur(t), 'Importo originale': r2(txOrig(t)), 'Cambio (€ per unità)': t.rate && txCur(t) !== BASE ? +(+t.rate).toFixed(6) : 1,
     'Conto': t.paidBy ? '' : (acc(t.accountId)?.name || ''), 'Verso conto / fondo': acc(t.toAccountId)?.name || '',
     'Pagata da': t.paidBy || '', 'Ambito': t.kind === 'giroconto' || t.kind === 'entrata' ? '' : SCOPES[txScope(t)], 'Cliente': t.clientId ? (byId('clients', t.clientId)?.name || '') : ''
@@ -3533,7 +3541,7 @@ function download(filename, text, mime) {
 function exportCSV() {
   const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
   const lines = [['Data', 'Tipo', 'Importo', 'Conto', 'Verso conto', 'Categoria', 'Descrizione'].join(';')];
-  for (const t of sortTx(S.transactions).reverse()) lines.push([t.date, t.kind, ((t.kind === 'spesa' || t.kind === 'accantonamento') ? -t.amount : +t.amount).toFixed(2).replace('.', ','), q(acc(t.accountId)?.name), q(acc(t.toAccountId)?.name || ''), q(cat(t.categoryId)?.name || ''), q(t.note)].join(';'));
+  for (const t of sortTx(S.transactions).reverse()) lines.push([t.date, t.kind, ((t.kind === 'spesa' || t.kind === 'accantonamento' || (t.kind === 'rettifica' && t.dir !== 'in')) ? -t.amount : +t.amount).toFixed(2).replace('.', ','), q(acc(t.accountId)?.name), q(acc(t.toAccountId)?.name || ''), q(cat(t.categoryId)?.name || ''), q(t.note)].join(';'));
   download(`movimenti-${todayISO()}.csv`, '﻿' + lines.join('\r\n'), 'text/csv;charset=utf-8');
 }
 async function backup() {
