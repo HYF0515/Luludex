@@ -634,7 +634,7 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '88'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '89'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1200,12 +1200,12 @@ function splash(show, msg) {
 function demoBanner() {
   return `<div class="banner"><div><b>Stai vedendo dati di esempio.</b> <span class="muted">Servono a mostrarti come funziona. Eliminali quando vuoi iniziare con i tuoi.</span></div><button class="btn small danger" data-act="del-demo" id="btn-del-demo">Elimina dati di esempio</button></div>`;
 }
-// Anni e mesi selezionabili: dal primo movimento (o 5 anni fa) fino a 3 anni avanti
+// Anni e mesi selezionabili: dal 2025 fino a 3 anni avanti (niente anni prima del 2025 in tutta l'app)
+const MIN_YEAR = 2025, MIN_DATE = MIN_YEAR + '-01-01', MIN_YM = MIN_YEAR + '-01';
+const clampYM = ym => (ym < MIN_YM ? MIN_YM : ym), clampD = d => (d < MIN_DATE ? MIN_DATE : d);
 function navYears(cur) {
   const now = +todayISO().slice(0, 4);
-  let first = now - 5;
-  S.transactions.forEach(t => { const y = +String(t.date).slice(0, 4); if (y && y < first) first = y; });
-  const out = []; for (let y = Math.max(now + 3, +cur); y >= Math.min(first, +cur); y--) out.push(String(y));
+  const out = []; for (let y = Math.max(now + 3, +cur); y >= MIN_YEAR; y--) out.push(String(y));
   return out;
 }
 function yearPick(key) {
@@ -1838,8 +1838,8 @@ function gimportRender() {
     <div class="body gi">
       <div class="filters">
         <div class="field"><label for="gi-cal">Calendario</label><select class="input" id="gi-cal">${GI.cals.map(c => `<option value="${esc(c.id)}" ${c.id === GI.cal ? 'selected' : ''}>${esc(c.summary || c.id)}${c.primary ? ' (principale)' : ''}</option>`).join('')}</select></div>
-        <div class="field"><label for="gi-from">Dal</label><input class="input" type="date" id="gi-from" value="${esc(GI.from)}"></div>
-        <div class="field"><label for="gi-to">Al</label><input class="input" type="date" id="gi-to" value="${esc(GI.to)}"></div>
+        <div class="field"><label for="gi-from">Dal</label><input class="input" type="date" min="2025-01-01" id="gi-from" value="${esc(GI.from)}"></div>
+        <div class="field"><label for="gi-to">Al</label><input class="input" type="date" min="2025-01-01" id="gi-to" value="${esc(GI.to)}"></div>
         <div class="field" style="justify-content:flex-end"><label>&nbsp;</label><button type="button" class="btn" data-act="gi-load" ${GI.loading || !GI.cal ? 'disabled' : ''}>${GI.loading ? 'Cerco…' : 'Cerca eventi'}</button></div>
       </div>
       ${GI.err ? `<div class="form-err">${esc(GI.err)}</div>` : ''}
@@ -3035,7 +3035,7 @@ function fieldHTML(f) {
   else if (f.type === 'checks') return `<div class="field" data-f="${f.id}"><label>${esc(f.label)}</label><div class="checks">${f.options.map((o, i) => `<label class="check"><input type="checkbox" data-multi name="${f.id}" id="${id}-${i}" value="${esc(o.v)}" ${(v || []).includes(o.v) ? 'checked' : ''}> ${esc(o.l)}</label>`).join('')}</div></div>`;
   else if (f.type === 'checkbox') return `<label class="check" data-f="${f.id}"><input type="checkbox" id="${id}" name="${f.id}" ${v ? 'checked' : ''}> ${esc(f.label)}</label>`;
   else if (f.type === 'color') inner = `<div style="display:flex;gap:6px;flex-wrap:wrap">${(f.palette || PALETTE).map(c => `<label style="cursor:pointer"><input type="radio" name="${f.id}" value="${c}" ${c === v ? 'checked' : ''} style="position:absolute;opacity:0" ${c === (f.palette || PALETTE)[0] ? `id="${id}"` : ''}><span class="dot" style="width:24px;height:24px;background:${c};outline:${c === v ? '2px solid var(--fg)' : 'none'};outline-offset:2px" data-swatch></span></label>`).join('')}</div>`;
-  else inner = `<input class="input${f.num ? ' num' : ''}" id="${id}" name="${f.id}" type="${f.type || 'text'}" ${f.num ? 'inputmode="decimal"' : ''} value="${esc(f.num && v !== '' ? String(v).replace('.', ',') : v)}" ${f.placeholder ? `placeholder="${esc(f.placeholder)}"` : ''} ${f.required ? 'required' : ''} autocomplete="off">`;
+  else inner = `<input class="input${f.num ? ' num' : ''}" id="${id}" name="${f.id}" type="${f.type || 'text'}" ${f.type === 'date' ? `min="${MIN_DATE}" max="${MIN_YEAR + 30}-12-31"` : f.type === 'month' ? `min="${MIN_YM}"` : ''} ${f.num ? 'inputmode="decimal"' : ''} value="${esc(f.num && v !== '' ? String(v).replace('.', ',') : v)}" ${f.placeholder ? `placeholder="${esc(f.placeholder)}"` : ''} ${f.required ? 'required' : ''} autocomplete="off">`;
   return `<div class="field" data-f="${f.id}">${lab}${inner}</div>`;
 }
 function openForm(o) {
@@ -3739,7 +3739,7 @@ document.addEventListener('click', e => {
   if (a === 'cal-mode') { S.ui.calMode = t.dataset.v; render(); return; }
   if (a === 'cal-today') { S.ui.calDate = todayISO(); render(); return; }
   if (a === 'cal-day') { S.ui.calDate = t.dataset.d; S.ui.calMode = 'settimana'; render(); return; }
-  if (a === 'cal-move') { const d = S.ui.calDate || todayISO(); S.ui.calDate = (S.ui.calMode || 'settimana') === 'mese' ? addMonths(ymOf(d), +t.dataset.d) + '-01' : addDays(d, 7 * +t.dataset.d); render(); return; }
+  if (a === 'cal-move') { const d = S.ui.calDate || todayISO(); S.ui.calDate = clampD((S.ui.calMode || 'settimana') === 'mese' ? addMonths(ymOf(d), +t.dataset.d) + '-01' : addDays(d, 7 * +t.dataset.d)); render(); return; }
   if (a === 'client-deactivate') {
     if (!t.classList.contains('armed')) { t.classList.add('armed'); t.textContent = 'Conferma: disattiva'; return; }
     const c = byId('clients', id); if (!c) return;
@@ -3776,15 +3776,15 @@ document.addEventListener('click', e => {
   if (a === 'budget-all') return budgetAllForm();
   if (a === 'budget-mode') { S.ui.budgetMode = t.dataset.v; render(); return; }
   if (a === 'ykey') { S.ui[t.dataset.key] = String(+S.ui[t.dataset.key] + +t.dataset.d); render(); return; }
-  if (a === 'year') { S.ui.year = String(+S.ui.year + +t.dataset.d); render(); return; }
-  if (a === 'month') { S.ui[t.dataset.key] = addMonths(S.ui[t.dataset.key], +t.dataset.d); render(); return; }
+  if (a === 'year') { S.ui.year = String(Math.max(MIN_YEAR, +S.ui.year + +t.dataset.d)); render(); return; }
+  if (a === 'month') { S.ui[t.dataset.key] = clampYM(addMonths(S.ui[t.dataset.key], +t.dataset.d)); render(); return; }
   if (a === 'new-tx') return txForm();
   if (a === 'edit-tx') { const tx = byId('transactions', id); return tx && tx.kind === 'investimento' ? pacBuyForm(byId('holdings', tx.holdingId), tx) : txForm(tx); }
   if (a === 'pac-buy') return pacBuyForm(byId('holdings', id), null, true);
   if (a === 'hold-buy') return pacBuyForm(byId('holdings', id));
   if (a === 'new-acc') return accForm();
   if (a === 'acc-stmt') { S.ui.stmtMonth = ymOf(todayISO()); return accStatement(id); }
-  if (a === 'stmt-m') return accStatement(id, addMonths(S.ui.stmtMonth || ymOf(todayISO()), +t.dataset.d));
+  if (a === 'stmt-m') return accStatement(id, clampYM(addMonths(S.ui.stmtMonth || ymOf(todayISO()), +t.dataset.d)));
   if (a === 'edit-acc') return accForm(acc(id));
   if (a === 'card-pay') {
     const card = acc(id), due = Math.round(-(balances()[id] || 0) * 100) / 100;
