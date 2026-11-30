@@ -664,7 +664,7 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '110'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '111'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1834,8 +1834,8 @@ document.addEventListener('click', e => {
 }, true);
 document.addEventListener('focusout', e => {
   const b = e.target.closest && e.target.closest('.cbox'); if (!b || !e.target.classList.contains('cbox-in')) return;
-  setTimeout(() => { if (b.contains(document.activeElement)) return;
-    const sel = document.getElementById(b.dataset.for), inp = b.querySelector('.cbox-in'), all = cbOpts(sel), t = normTxt(inp.value);
+  setTimeout(() => { if (!b.isConnected || b.contains(document.activeElement)) return;
+    const sel = document.getElementById(b.dataset.for); if (!sel) return; const inp = b.querySelector('.cbox-in'), all = cbOpts(sel), t = normTxt(inp.value);
     if (!t) { const ph = all.find(o => o.ph); cbPick(b, ph ? ph.v : sel.value); return; }
     const exact = all.find(o => !o.ph && normTxt(o.l) === t), hits = all.filter(o => !o.ph && normTxt(o.l).includes(t));
     cbPick(b, exact ? exact.v : hits.length === 1 ? hits[0].v : sel.value); }, 150);
@@ -2464,21 +2464,32 @@ function visitForm(v, clientId, preset) {
   const accs = accOptions();
   const prevVisits = clientId ? clientVisits(clientId) : [];
   const apptId = preset?.apptId || '';
-  v = v || { kind: prevVisits.length ? 'controllo' : 'prima', date: todayISO(), clientId: clientId || firstActiveClient().id, price: prevVisits.find(x => x.kind === (preset?.kind || 'controllo'))?.price ?? (preset?.kind === 'prima' ? prevVisits.find(x => x.kind === 'prima')?.price ?? '' : ''), ...(preset ? { kind: preset.kind, date: preset.date } : {}) };
+  const noClient = !v && !clientId; // aperta da + Visita senza cliente: cliente da scegliere
+  v = v || { kind: prevVisits.length || noClient ? 'controllo' : 'prima', date: todayISO(), clientId: clientId || '', price: prevVisits.find(x => x.kind === (preset?.kind || 'controllo'))?.price ?? (preset?.kind === 'prima' ? prevVisits.find(x => x.kind === 'prima')?.price ?? '' : ''), ...(preset ? { kind: preset.kind, date: preset.date } : {}) };
   const linked = !isNew && S.transactions.some(t => t.visitId === v.id);
   openForm({
     title: isNew ? 'Nuova visita' : VISIT[v.kind].l,
     fields: [
-      { id: 'clientId', label: 'Cliente', type: 'select', value: v.clientId, options: clientChoices(v.clientId) },
+      { id: 'clientId', label: 'Cliente', type: 'select', value: v.clientId, options: clientChoices(v.clientId, '— scegli il cliente —') },
       { id: 'kind', type: 'seg', label: 'Tipo', value: v.kind, options: [{ v: 'prima', l: 'Prima visita' }, { v: 'controllo', l: 'Visita di controllo' }] },
       [{ id: 'date', label: 'Data', type: 'date', value: v.date, required: true }, { id: 'price', label: 'Prezzo (€)', num: true, value: v.price ?? '', placeholder: '0,00' }],
-      ...(isNew ? [{ id: 'paidNow', label: 'Pagata subito: registro l\'entrata', type: 'checkbox', value: true }, { id: 'accountId', label: 'Incassata sul conto', type: 'select', value: accs[0]?.v || '', options: accs.length ? accs : [{ v: '', l: 'Nessun conto: creane uno in Impostazioni' }] }] : []),
+      ...(isNew ? [{ id: 'paidNow', label: 'Pagata subito: registro l\'entrata', type: 'checkbox', value: !noClient }, { id: 'accountId', label: 'Incassata sul conto', type: 'select', value: accs[0]?.v || '', options: accs.length ? accs : [{ v: '', l: 'Nessun conto: creane uno in Impostazioni' }] }] : []),
       [{ id: 'nextDate', label: 'Prossimo controllo (facoltativo)', type: 'date', value: v.nextDate || '' }, { id: 'weight', label: 'Peso (kg, facoltativo)', num: true, value: v.weight ?? '' }],
       { id: 'notes', label: 'Note', value: v.notes || '', placeholder: 'Es. piano alimentare aggiornato' }
     ],
     intro: !isNew ? `<p class="muted" style="margin:0;font-size:.88rem">${+v.price ? (visitDue(v) > 0 ? `Pagati ${money0(visitPaid(v))} su ${money0(+v.price)}.` : 'Visita pagata.') : 'Prezzo non indicato.'}${visitDue(v) > 0 ? ' <button type="button" class="btn small" data-act="visit-pay" data-id="' + esc(v.id) + '">Registra pagamento</button>' : ''}</p>` : '',
-    onChange(x, form) { if (isNew) showField(form, 'accountId', !!x.paidNow); },
+    onChange(x, form, ev) {
+      if (isNew) showField(form, 'accountId', !!x.paidNow);
+      // scelto il cliente: prima visita o controllo in base allo storico, e prezzo dell'ultima visita dello stesso tipo
+      if (isNew && ev?.target?.name === 'clientId' && x.clientId) {
+        const pv = clientVisits(x.clientId), kind = pv.length ? 'controllo' : 'prima';
+        const seg = form.querySelector(`[data-f="kind"] [data-v="${kind}"], [data-f="kind"] input[value="${kind}"]`); if (seg) seg.click();
+        const pr = pv.find(y => y.kind === kind)?.price, pe = form.elements.price;
+        if (!pe.value || pe.value === form.dataset.autoPrice) { pe.value = pr != null ? String(pr).replace('.', ',') : ''; form.dataset.autoPrice = pe.value; }
+      }
+    },
     validate(x) {
+      if (!x.clientId) return 'Scegli il cliente.';
       if (!x.date) return 'Indica la data della visita.';
       if (x.price && !(parseNum(x.price) >= 0)) return 'Il prezzo non è un numero valido.';
       if (isNew && x.paidNow && parseNum(x.price) > 0 && !x.accountId) return 'Crea prima un conto in Impostazioni per registrare l\'incasso.';
