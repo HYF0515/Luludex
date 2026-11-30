@@ -659,7 +659,7 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '108'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '109'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1820,7 +1820,7 @@ function cbPick(box, v) {
   box.querySelector('.cbox-list').hidden = true; inp.setAttribute('aria-expanded', 'false');
   if (sel.value !== prev) sel.dispatchEvent(new Event('change', { bubbles: true }));
 }
-document.addEventListener('focusin', e => { const b = e.target.closest && e.target.closest('.cbox'); if (b && e.target.classList.contains('cbox-in')) { cbRender(b, true); e.target.select(); } });
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.cbox'); if (b && e.target.classList.contains('cbox-in') && b.querySelector('.cbox-list').hidden) { cbRender(b, true); e.target.select(); } });
 document.addEventListener('input', e => { const b = e.target.closest && e.target.closest('.cbox'); if (b && e.target.classList.contains('cbox-in')) cbRender(b); });
 document.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('.cbox-opt,.cbox-x')) e.preventDefault(); });
 document.addEventListener('click', e => {
@@ -2165,21 +2165,23 @@ function apptForm(a, preset) {
   const isNew = !a;
   if (!S.clients.length) { toast('Aggiungi prima un cliente nella sezione Clienti.', true); return; }
   const now = new Date(), nextH = pad(Math.min(21, now.getHours() + 1)) + ':00';
-  a = a || { service: 'pt', date: S.ui.calDate || todayISO(), time: nextH, duration: 60, ...preset };
+  a = a || { service: '', date: S.ui.calDate || todayISO(), time: nextH, duration: '', ...preset };
   openForm({
     title: isNew ? 'Nuovo appuntamento' : 'Appuntamento',
     intro: !isNew && a.done ? `<p class="muted" style="margin:0;font-size:.88rem">Già segnato come fatto${a.packageId && byId('packages', a.packageId) ? ': lezione contata in ' + esc(pkgLabel(byId('packages', a.packageId))) : ''}. Per toglierlo usa “Annulla” nel calendario.</p>` : '',
     fields: [
       { id: 'clientId', label: 'Cliente', type: 'select', value: a.clientId || '', options: clientChoices(a.clientId, '— scegli il cliente —') },
-      { id: 'service', type: 'select', label: 'Servizio', value: a.service, options: [{ v: 'pt', l: 'PT' }, { v: 'coaching', l: 'Coaching / Schede' }, { v: 'consulenza', l: 'Consulenza PT' }, { v: 'prima', l: 'Prima visita' }, { v: 'controllo', l: 'Visita di controllo' }] },
+      { id: 'service', type: 'select', label: 'Servizio', value: a.service, options: [...(a.service ? [] : [{ v: '', l: 'Scegli un servizio' }]), { v: 'pt', l: 'PT' }, { v: 'coaching', l: 'Coaching / Schede' }, { v: 'consulenza', l: 'Consulenza PT' }, { v: 'prima', l: 'Prima visita' }, { v: 'controllo', l: 'Visita di controllo' }] },
       { id: 'clientId2', label: 'Vengono in due? Secondo cliente', type: 'select', value: a.clientId2 || '', options: clientChoices(a.clientId2, '— no, solo uno —') },
       [{ id: 'date', label: 'Data', type: 'date', value: a.date, required: true }, { id: 'time', label: 'Ora', type: 'time', value: a.time || '', required: true }],
-      { id: 'duration', label: 'Durata', type: 'select', value: String(a.duration || 60), options: [30, 45, 60, 75, 90, 120].map(m => ({ v: String(m), l: m + ' minuti' })) },
+      { id: 'duration', label: 'Durata', type: 'select', value: a.duration ? String(a.duration) : '', options: [...(a.duration ? [] : [{ v: '', l: 'Scegli la durata' }]), ...[30, 45, 60, 75, 90, 120].map(m => ({ v: String(m), l: m + ' minuti' }))] },
       { id: 'notes', label: 'Note', value: a.notes || '', placeholder: 'Es. gambe e core, portare il diario alimentare' }
     ],
-    onChange(v, form, ev) { showField(form, 'clientId2', v.service === 'pt'); if (ev?.target?.name === 'service' && v.service !== 'pt' && form.elements.duration.value === '60') form.elements.duration.value = v.service === 'controllo' ? '45' : '60'; },
+    onChange(v, form, ev) { showField(form, 'clientId2', v.service === 'pt'); if (ev?.target?.name === 'service' && v.service && (form.elements.duration.value === '' || form.elements.duration.value === '60' || form.elements.duration.value === '45')) form.elements.duration.value = v.service === 'controllo' ? '45' : '60'; },
     validate(v) {
       if (!v.clientId) return 'Scegli il cliente.';
+      if (!v.service) return 'Scegli il servizio.';
+      if (!v.duration) return 'Scegli la durata.';
       if (v.service === 'pt' && v.clientId2 && v.clientId2 === v.clientId) return 'Il secondo cliente deve essere diverso dal primo.';
       if (!v.date) return 'Indica la data.';
       if (!v.time) return 'Indica l\'ora.';
@@ -3200,7 +3202,7 @@ function openForm(o) {
     d.disabled = true; if (await o.onDelete() !== false) closeModal(); else d.disabled = false;
   });
   o.onChange && o.onChange(formValues(form), form);
-  const first = form.querySelector('input:not([type=hidden]):not([type=radio]),select'); first && setTimeout(() => first.focus(), 30);
+  const first = form.querySelector('input:not([type=hidden]):not([type=radio]),select'); first && !first.classList.contains('cbox-in') && setTimeout(() => first.focus(), 30);
 }
 function formValues(form) { const o = {}; for (const el of form.elements) { if (!el.name) continue; if (el.type === 'checkbox' && el.dataset.multi !== undefined) { (o[el.name] = o[el.name] || []); if (el.checked) o[el.name].push(el.value); } else if (el.type === 'checkbox') o[el.name] = el.checked; else if (el.type === 'radio') { if (el.checked) o[el.name] = el.value; } else o[el.name] = el.value; } return o; }
 function keepModalScroll(sameView) {
