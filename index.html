@@ -170,6 +170,20 @@ input.input[type="date"]::-webkit-calendar-picker-indicator{opacity:.6}
 @media (max-width:760px){.st-sum{grid-template-columns:1fr 1fr}.st-row{grid-template-columns:44px minmax(0,1fr) auto;row-gap:2px}.st-row .st-b{grid-column:3;font-size:.8rem;color:var(--muted)}.st-h .st-b{display:none}}
 tr.grp{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .tbl-wrap input[data-budget],.tbl-wrap input[data-budget-year]{min-width:88px}
+td .todo{display:inline-flex;flex-direction:column;align-items:flex-end;line-height:1.1}
+td .todo b{font-size:1rem}td .todo small{font-size:.7rem;color:var(--muted);font-weight:500}
+td .todo small::first-letter{text-transform:none}
+@media (max-width:600px){
+  .tbl-wrap:has(input[data-budget]),.tbl-wrap:has(input[data-budget-year]){overflow-x:visible;margin:0}
+  table:has(input[data-budget]),table:has(input[data-budget-year]){table-layout:fixed;font-size:.8rem}
+  table:has(input[data-budget]) th,table:has(input[data-budget-year]) th{white-space:normal;font-size:.6rem;letter-spacing:.03em;padding:6px 3px;vertical-align:bottom}
+  table:has(input[data-budget]) td,table:has(input[data-budget-year]) td{padding:7px 3px;overflow-wrap:break-word}
+  table:has(input[data-budget]) td.r,table:has(input[data-budget-year]) td.r{width:auto!important}
+  table:has(input[data-budget]) th:first-child,table:has(input[data-budget]) td:first-child{width:44%}
+  table:has(input[data-budget-year]) th:first-child,table:has(input[data-budget-year]) td:first-child{width:34%}
+  .tbl-wrap input[data-budget],.tbl-wrap input[data-budget-year]{min-width:0;width:100%;padding:6px 5px}
+  table:has(input[data-budget]) td:first-child *,table:has(input[data-budget-year]) td:first-child *{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
+}
 @media (max-width:760px){.tbl-wrap input[data-budget],.tbl-wrap input[data-budget-year]{min-width:74px;padding-left:8px;padding-right:8px}.tbl-wrap td,.tbl-wrap th{padding-left:4px;padding-right:4px}}
 .grp-h{display:flex;justify-content:space-between;align-items:center;gap:10px}.grp-r{display:inline-flex;align-items:center;gap:8px}.grp-r b{color:var(--fg);letter-spacing:0;font-size:.85rem;text-transform:none}
 tr.grp td svg{transition:transform .2s ease}
@@ -803,7 +817,7 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '116'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '117'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -2481,7 +2495,7 @@ function clientCards() {
   { const vis = new Set(list.map(c => c.id)); [...clSel].forEach(id => { if (!vis.has(id)) clSel.delete(id); }); }
   if (!list.length) return `<div class="empty"><p>${q ? 'Nessun cliente trovato.' : f === 'attivi' ? 'Nessun cliente con un pacchetto in corso o una visita negli ultimi 3 mesi.' : f === 'da-saldare' ? 'Tutti i pacchetti sono saldati.' : f === 'disattivati' ? 'Nessun cliente disattivato.' : 'Nessun cliente.'}</p></div>`;
   return list.map(c => { const ps = clientPkgs(c.id), open = openClients.has(c.id) || (q && list.length <= 3), sm = clientSummary(c);
-    return `<article class="cl ${open ? 'open' : ''} ${clSel.has(c.id) ? 'sel' : ''}"><div class="cl-sum" data-act="cl-toggle" data-id="${esc(c.id)}"><label class="cl-check" aria-label="Seleziona ${esc(c.name)}"><input type="checkbox" data-clsel="${esc(c.id)}" ${clSel.has(c.id) ? 'checked' : ''}></label><div class="t"><span class="cl-nm-row"><button type="button" class="cl-name" data-act="client-pays" data-id="${esc(c.id)}" title="Apri la scheda: dati, pagamenti e fatture">${esc(c.name)}</button><span class="ctags">${clientTags(c.id)}</span></span><small>${sm.lineHtml}</small></div>${sm.pills ? `<div class="pills">${sm.pills}</div>` : ''}${sm.left}<button type="button" class="cl-chev" data-act="cl-toggle" data-id="${esc(c.id)}" aria-expanded="${open}" aria-label="${open ? 'Chiudi' : 'Apri'} ${esc(c.name)}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
+    return `<article class="cl ${open ? 'open' : ''} ${clSel.has(c.id) ? 'sel' : ''}"><div class="cl-sum" data-act="cl-toggle" data-id="${esc(c.id)}"><label class="cl-check" aria-label="Seleziona ${esc(c.name)}"><input type="checkbox" data-clsel="${esc(c.id)}" ${clSel.has(c.id) ? 'checked' : ''}></label><div class="t"><span class="cl-nm-row"><button type="button" class="cl-name" data-act="client-pays" data-id="${esc(c.id)}" title="Apri la scheda: dati, pagamenti e fatture">${esc(c.name)}</button><span class="ctags">${clientTags(c.id)}</span></span><small>${sm.lineHtml}</small></div>${sm.pills ? `<div class="pills">${sm.pills}</div>` : ''}<button type="button" class="cl-chev" data-act="cl-toggle" data-id="${esc(c.id)}" aria-expanded="${open}" aria-label="${open ? 'Chiudi' : 'Apri'} ${esc(c.name)}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
       <div class="cl-body" ${open ? '' : 'hidden'}>
 ${clientBodyHTML(c)}</div></article>`; }).join('');
 }
@@ -2905,7 +2919,7 @@ function activityPanel(ym) {
       ${goal ? `<div class="bar ${cls}" style="margin-top:8px"><i style="width:${Math.min(100, r * 100).toFixed(1)}%"></i></div>` : ''}</td>
       <td class="r" style="width:130px"><input class="input num" style="text-align:right" id="tg-${t.k}" data-target="${t.k}" data-ym="${ym}" inputmode="numeric" placeholder="—" value="${goal || ''}" aria-label="Obiettivo ${t.l}"></td>
       <td class="r num"><b>${done}</b></td>
-      <td class="r num ${goal && done >= goal ? 'pos' : ''}">${goal ? (done >= goal ? 'Raggiunto' + (done > goal ? ` (+${done - goal})` : '') : `${goal - done} da fare`) : '<span class="muted">—</span>'}</td></tr>`;
+      <td class="r num ${goal && done >= goal ? 'pos' : ''}">${goal ? (done >= goal ? 'Raggiunto' + (done > goal ? ` (+${done - goal})` : '') : `<span class="todo"><b>${goal - done}</b><small>da fare</small></span>`) : '<span class="muted">—</span>'}</td></tr>`;
   }).join('');
   return `<section class="panel"><div class="panel-h"><h2>Obiettivi di attività</h2></div>
     <div class="tbl-wrap"><table><thead><tr><th>Attività</th><th class="r">Obiettivo</th><th class="r">Fatte</th><th class="r">Stato</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
@@ -3104,7 +3118,7 @@ VIEWS.patrimonio = () => {
       : `<div class="empty"><p>Aggiungi il tuo primo conto: conto corrente, carta, contanti o conto titoli.</p><button class="btn primary" data-act="new-acc">+ Conto</button></div>`}
   </section>
   <section class="panel"><div class="panel-h"><h2>Portafoglio investimenti</h2>
-    <div style="display:flex;gap:8px;flex-wrap:wrap">${pacMonthly() ? `<span class="pill num">PAC ${money0(pacMonthly())}/mese</span>` : ''}<span class="pill num">Valore ${money(inv)}</span><span class="pill num ${inv - cost >= 0 ? 'pos' : 'neg'}">${inv - cost >= 0 ? '+' : '−'}${money(Math.abs(inv - cost))} (${pct(cost ? (inv - cost) / cost : NaN)})</span></div></div>
+    <span class="pill num">${money(inv)}</span></div>
     ${pacDueHTML()}
     ${hs.length ? `<div class="tbl-wrap"><table><thead><tr><th>Titolo</th><th>Classe</th><th class="r">Quantità</th><th class="r">Prezzo medio</th><th class="r">Valore</th><th class="r">P/L</th><th class="r">Peso</th></tr></thead><tbody>
       ${hs.map(h => { const v = holdingValue(h), c = holdingCost(h), pl = v - c; return `<tr class="click" data-act="edit-hold" data-id="${esc(h.id)}"><td><b>${esc(h.name)}</b>${pacOn(h) ? `<br><span class="muted" style="font-size:.78rem;white-space:nowrap">PAC ${money0(+h.pac.amount)}/mese</span>` : ''}<br><button type="button" class="btn small" style="margin-top:6px;white-space:nowrap" data-act="hold-buy" data-id="${esc(h.id)}">+ Acquisto</button></td><td>${esc(h.assetClass || '')}</td><td class="r num">${nf.format(+h.quantity || 0)}</td><td class="r num">${money(+h.avgCost)}</td><td class="r num"><b>${money(v)}</b></td><td class="r num ${pl >= 0 ? 'pos' : 'neg'}">${pl >= 0 ? '+' : '−'}${money(Math.abs(pl))}<br><span style="font-size:.78rem">${pct(c ? pl / c : NaN)}</span></td><td class="r num">${pct(inv ? v / inv : NaN)}</td></tr>`; }).join('')}
