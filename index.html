@@ -960,7 +960,13 @@ body:not(.txsel-on) #txlist .tx-selrow{grid-template-columns:minmax(0,1fr)}
 .acc b{font-size:.84rem;font-weight:600}
 .acc .pill{font-size:.6rem;padding:1px 6px}
 .acc-top .bank-logo{width:22px!important;height:22px!important;font-size:.6rem!important}.acc-top img{width:22px!important;height:22px!important}
-@media (max-width:760px){.acc-list{grid-template-columns:1fr 1fr!important}}
+@media (max-width:760px){.acc-list{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+.acc{min-width:0;overflow:hidden}
+.acc>*{min-width:0;max-width:100%}
+.acc b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acc .v{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acc-top{min-width:0}.acc-top .pill{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:420px){.acc-top .pill{display:none}.acc .v{font-size:.92rem!important}}
 </style>
 
 <div class="app">
@@ -983,7 +989,7 @@ body:not(.txsel-on) #txlist .tx-selrow{grid-template-columns:minmax(0,1fr)}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '123'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '124'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
