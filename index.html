@@ -732,7 +732,7 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
   :root[data-palette="inter"] .head .eye-btn{width:26px}
   :root[data-palette="inter"] .head.with-nav .head-actions{gap:4px}
   :root[data-palette="inter"] .head+.hero,:root[data-palette="inter"] .head+.kpis,:root[data-palette="inter"] .head+.panel,:root[data-palette="inter"] .head+.cl-tools{margin-top:-40px}
-  :root[data-palette="inter"] .banner+.head{margin-top:0;border-radius:16px;margin-left:0;margin-right:0}
+  :root[data-palette="inter"] .banner:not([hidden])+.head{margin-top:0}
 }
 
 /* riepilogo bianco sovrapposto */
@@ -836,6 +836,14 @@ body:not(.txsel-on) #txlist .tx-selrow{grid-template-columns:minmax(0,1fr)}
 #view section.panel.boxed .fold-btn{top:-6px;right:0}
 #view section.panel.plain{background:none;border:0;padding:0;box-shadow:none}
 .head+.hero,.head+.kpis{margin-bottom:2px}
+:root[data-palette="inter"] .head+.hero,:root[data-palette="inter"] .head+.kpis{margin-left:18px;margin-right:18px}
+/* computer e iPad: intestazione larga quanto tutta l'area della pagina, attaccata in alto */
+@media (min-width:761px){
+  :root[data-palette="inter"] .head{margin-top:-28px;margin-left:calc(-1 * max(28px, env(safe-area-inset-left,0px)));margin-right:calc(-1 * max(28px, env(safe-area-inset-right,0px)));border-radius:0 0 18px 18px;padding-left:max(28px, env(safe-area-inset-left,0px));padding-right:max(28px, env(safe-area-inset-right,0px))}
+  :root[data-palette="inter"] .head.with-nav>div:first-child>.eyebrow:only-child{font-family:var(--f-cond);font-weight:800;font-size:2.2rem;letter-spacing:.01em;color:var(--nz-head-fg);text-transform:uppercase;line-height:1}
+}
+@media (min-width:761px) and (max-width:1100px){:root[data-palette="inter"] .head{margin-left:calc(-1 * max(24px, env(safe-area-inset-left,0px)));margin-right:calc(-1 * max(24px, env(safe-area-inset-right,0px)))}}
+@media (max-width:760px){:root[data-palette="inter"] .head+.hero,:root[data-palette="inter"] .head+.kpis{margin-left:6px;margin-right:6px}:root[data-palette="inter"] .hero .tag,:root[data-palette="inter"] .kpi .eyebrow{letter-spacing:.04em;font-size:.6rem}}
 /* caselle del riepilogo: numero sopra, etichetta sotto, allineate a sinistra */
 :root[data-palette="inter"] .hero{padding:12px 4px}
 :root[data-palette="inter"] .hero-tile{align-items:flex-start;padding:4px 12px}
@@ -934,7 +942,7 @@ body:not(.txsel-on) #txlist .tx-selrow{grid-template-columns:minmax(0,1fr)}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '119'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '120'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1483,7 +1491,7 @@ function render() {
   }
   const r = route();
   const sx = window.scrollY;
-  v.innerHTML = `<div class="banner" id="offline-banner" ${netDown && pendingWrites ? '' : 'hidden'}><div><b>Sei offline.</b> <span class="muted">Le modifiche sono salvate sul telefono e verranno inviate appena torna la connessione.</span></div></div>` + (isDemo() ? demoBanner() : '') + VIEWS[r]();
+  v.innerHTML = `<div class="banner" id="offline-banner" ${netDown && pendingWrites ? '' : 'hidden'}><div><b>Sei offline.</b> <span class="muted">Le modifiche sono salvate sul telefono e verranno inviate appena torna la connessione.</span></div></div>` + VIEWS[r]() + (isDemo() ? demoBanner() : '');
   { const h = v.querySelector('.head'), ctx = headCtx(r); if (h && ctx && h.firstElementChild) h.firstElementChild.insertAdjacentHTML('afterbegin', `<small class="head-ctx">${esc(ctx)}</small>`); }
   if (SCOPED_VIEWS.includes(r)) { const h = v.querySelector('.head'); if (h) h.insertAdjacentHTML('afterend', scopeBar()); else v.insertAdjacentHTML('afterbegin', scopeBar()); }
   document.body.classList.toggle('txsel-on', r === 'movimenti' && !!(S.ui.txFlt || txSel.size));
@@ -1644,7 +1652,7 @@ function monthBudgetBars(ym, st) {
   if (!ids.length) return '';
   const rows = ids.map(id => { const B = monthBudget(id, ym), sp = st.byCat[id] || 0, r = B ? sp / B : 0;
     return `<div class="bb-row"><div class="bb-top"><span>${esc(cat(id)?.name || '')}</span><span class="num ${r > 1 ? 'neg' : ''}">${money0(sp)} / ${money0(B)}</span></div><div class="bar ${r > 1 ? 'over' : r >= .9 ? 'near' : ''}"><i style="width:${Math.min(100, r * 100).toFixed(1)}%"></i></div></div>`; }).join('');
-  return `<section class="panel privacy"><div class="panel-h"><h2>Budget del mese</h2><a class="muted" href="#budget" style="font-size:.8rem;text-decoration:none">Spese ›</a></div>${rows}</section>`;
+  return `<section class="panel privacy"><div class="panel-h"><h2>Budget del mese</h2></div>${rows}</section>`;
 }
 function monthBudgetCard(ym, st) {
   const ids = S.categories.filter(c => c.kind === 'spesa' && catInScope(c) && monthBudget(c.id, ym) > 0).map(c => c.id);
