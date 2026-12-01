@@ -826,6 +826,92 @@ body:not(.txsel-on) #txlist .tx-selrow{grid-template-columns:minmax(0,1fr)}
   .fab{bottom:calc(78px + env(safe-area-inset-bottom,0px))!important;border-radius:12px!important}
   .toast{bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
 }
+
+/* ================= Variante B: dettagli ================= */
+/* riquadri: etichetta dorata fuori, contenuto in un riquadro bianco */
+#view section.panel.boxed{background:none;border:0;padding:0;box-shadow:none;border-radius:0}
+#view section.panel.boxed>.panel-h{margin:0 0 8px;padding:0 4px}
+#view section.panel.boxed>.panel-h h2{font-size:.68rem}
+#view section.panel.boxed>.panel-b{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+#view section.panel.boxed .fold-btn{top:-6px;right:0}
+#view section.panel.plain{background:none;border:0;padding:0;box-shadow:none}
+.head+.hero,.head+.kpis{margin-bottom:2px}
+/* caselle del riepilogo: numero sopra, etichetta sotto, allineate a sinistra */
+:root[data-palette="inter"] .hero{padding:12px 4px}
+:root[data-palette="inter"] .hero-tile{align-items:flex-start;padding:4px 12px}
+:root[data-palette="inter"] .hero-tile .v{font-size:1.45rem}
+:root[data-palette="inter"] .kpi{padding:12px 14px}
+/* elenco categorie: pallino, nome, importo */
+.catrow{grid-template-columns:minmax(0,1fr) auto;padding:10px 0;border-top:1px solid var(--line)}
+.panel-b>.catrow:first-child{border-top:0;padding-top:2px}
+.catrow .catname span{font-weight:600}
+.catrow .bar{display:none}
+.panel-b:has(> .catrow){padding-top:8px;padding-bottom:8px}
+/* budget del mese a barre */
+.bb-row{display:flex;flex-direction:column;gap:5px}
+.bb-top{display:flex;justify-content:space-between;gap:10px;font-size:.88rem}
+.bb-top .neg{color:var(--neg)}
+.bar.near i{background:linear-gradient(90deg,#B8963E,#E0C27A)!important}
+.bar.over i{background:linear-gradient(90deg,#C0705F,#E5A493)!important}
+/* torte piccole con la legenda accanto */
+.donut-wrap.stack{grid-template-columns:96px minmax(0,1fr)!important;justify-items:stretch!important;gap:14px!important;align-items:center}
+.donut-wrap.stack .donut{width:96px!important}
+.donut-wrap.stack .donut-c{display:none}
+.donut-wrap.stack .donut-leg .muted{display:none}
+.donut-wrap.stack .donut-leg .list-row{padding:3px 0;border:0;font-size:.84rem}
+.pie-grid{display:flex!important;flex-direction:column;gap:18px}
+/* movimenti */
+.tx-seg{width:100%}
+#txlist .txday{display:flex;justify-content:space-between;align-items:baseline;padding:10px 4px 8px;border:0;background:none;font-size:.68rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--nz-gold-txt,var(--warn))}
+#txlist .txday .num{letter-spacing:0;text-transform:none;font-size:.8rem;font-weight:600;color:var(--muted)}
+.tx-box{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.tx-box .tx{padding:10px 14px;border-bottom:1px solid var(--line)}
+.tx-box>:last-child .tx,.tx-box>.tx:last-child{border-bottom:0}
+.tx-box .tx-ic{display:none}
+.tx-box .tx{grid-template-columns:minmax(0,1fr) auto;border-radius:0}
+.tx-box .tx-selrow{border-bottom:1px solid var(--line)}.tx-box .tx-selrow .tx{border-bottom:0}.tx-box .tx-selrow:last-child{border-bottom:0}
+.tx-box .tx-check{border-bottom:0;padding-left:8px}
+.tx-box .tx-amt{font-weight:500}
+.tx-box .tx-main b{font-weight:600}
+.flt-btn.on{background:rgba(255,255,255,.18)!important;color:#fff!important}
+/* calendario */
+.wk-strip{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.wk-d{border:0;background:none;font:inherit;color:var(--muted);border-radius:10px;padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer}
+.wk-d span{font-size:.72rem}.wk-d b{font-family:var(--f-cond,var(--f-display));font-size:1.15rem;color:var(--fg)}
+.wk-d i{width:5px;height:5px;border-radius:50%;background:transparent}.wk-d i.has{background:var(--nz-blue,var(--accent))}
+.wk-d.on{background:var(--nz-navy,var(--accent));color:#cfd6e2;box-shadow:inset 0 -3px 0 var(--nz-blue,var(--accent))}.wk-d.on b{color:#fff}
+.wk-d.today:not(.on) b{color:var(--nz-blue,var(--accent))}
+#view section.cal-day.boxed>.panel-h h2{font-family:var(--f-cond,var(--f-display));font-size:1rem;letter-spacing:.02em;color:var(--fg)}
+#view section.cal-day.boxed>.panel-b{padding:0 14px;gap:0}
+#view section.cal-day.today.boxed{outline:0}
+.ap-row{flex-wrap:nowrap;padding:10px 0}
+.cal-day .panel-b>.ap-row:first-child{border-top:0}
+.ap-main .l small{display:block;color:var(--muted);font-size:.78rem}
+.ap-side{flex:none}
+.ap-mark{border:0;cursor:pointer;font:inherit}
+.cal-tools{display:flex;gap:8px}.cal-tools .seg{flex:1}
+/* scheda cliente: intestazione scura */
+.sheet[data-sheet-client]>header.sh-dark{background:linear-gradient(155deg,#07090C 0%,#0B1428 55%,#14284F 100%);border-bottom:3px solid #1F6FC5;padding:18px 18px 44px;color:#F3EEE5}
+.sh-t{display:flex;flex-direction:column;gap:4px;min-width:0}
+.sh-ctx{color:#D9C27E;font-size:.66rem;font-weight:600;letter-spacing:.13em;text-transform:uppercase}
+.sheet[data-sheet-client]>header.sh-dark h2{font-family:var(--f-cond,var(--f-display));font-weight:800;font-size:1.9rem;text-transform:uppercase;line-height:1;color:#F3EEE5;letter-spacing:.01em}
+.sheet[data-sheet-client]>header.sh-dark .icon-btn{color:rgba(255,255,255,.85)}
+.sheet[data-sheet-client] .body>.sh-kpis{margin-top:-46px;position:relative;z-index:1}
+/* scheda cliente: titoli delle sezioni come etichette dorate */
+.sheet[data-sheet-client] details.sec>summary b,.sheet[data-sheet-client] .body>.vs>.pk-row:first-child>b,.sheet[data-sheet-client] .pay-status>b{font-size:.68rem!important;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--nz-gold-txt,#94762C)}
+.sheet[data-sheet-client] .pk-row.pay-status>b.num{font-size:1.05rem!important;letter-spacing:0;text-transform:none;color:var(--neg)}
+/* menù in basso: Calendario, Clienti, Panoramica, Movimenti, Altro */
+.nav a.more-tab{display:none}
+@media (max-width:760px){
+  .nav a.more{display:none!important}
+  .nav a.more-tab{display:flex!important}
+  .nav{overflow:visible!important}
+  .nav a{flex:1 1 0!important;width:auto!important;min-width:0}
+  :root[data-palette="inter"] .head .eye-btn{display:none}
+  #view section.panel.boxed>.panel-h .chart-legend{display:none}
+  /* Patrimonio: il valore come titolo */
+  :root[data-palette="inter"] .head.nw-head .eyebrow{font-size:2rem!important}
+}
 </style>
 
 <div class="app">
@@ -848,7 +934,7 @@ body:not(.txsel-on) #txlist .tx-selrow{grid-template-columns:minmax(0,1fr)}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '118'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '119'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1278,7 +1364,7 @@ const ROUTES = { calendario: 'Calendario', clienti: 'Clienti', panoramica: 'Pano
 const route = () => { const h = location.hash.slice(1); return ROUTES[h] ? h : 'calendario'; };
 // all'apertura dell'app si parte sempre dal Calendario (ricaricare la pagina invece resta dove sei)
 try { const nav = performance.getEntriesByType('navigation')[0]; if (location.hash && (!nav || nav.type !== 'reload')) history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
-const MORE_ROUTES = ['budget', 'patrimonio', 'obiettivi', 'impostazioni'];
+const MORE_ROUTES = ['mensile', 'budget', 'patrimonio', 'obiettivi', 'impostazioni'];
 const routeLabel = k => ROUTES[k];
 const navIcon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`;
 // Il menù viene creato una volta sola: cambiando sezione la "pillola" grigia scorre fino alla nuova icona
@@ -1286,7 +1372,8 @@ function renderNav() {
   const r = route(), nav = $('#nav');
   if (!nav.querySelector('.nav-ind')) {
     nav.innerHTML = '<i class="nav-ind" aria-hidden="true"></i>' + Object.keys(ROUTES).map(k =>
-      `<a href="#${k}" data-r="${k}" class="${MORE_ROUTES.includes(k) ? 'more' : ''}" title="${esc(routeLabel(k))}">${navIcon(k)}<span>${esc(routeLabel(k))}</span></a>`).join('');
+      `<a href="#${k}" data-r="${k}" class="${MORE_ROUTES.includes(k) ? 'more' : ''}" title="${esc(routeLabel(k))}">${navIcon(k)}<span>${esc(routeLabel(k))}</span></a>`).join('')
+      + `<a href="#altro" class="more-tab" data-act="more" title="Altro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>Altro</span></a>`;
   }
   const alert = nearEndPkgs().length || S.packages.some(p => !isInactive(p.clientId) && toRenew(p)) || visitsDue().length || checksDue().length;
   nav.querySelectorAll('a[data-r]').forEach(a => {
@@ -1296,6 +1383,7 @@ function renderNav() {
     const b = a.querySelector('.nav-badge');
     if (n && !b) a.insertAdjacentHTML('beforeend', '<b class="nav-badge" aria-hidden="true"></b>'); else if (!n && b) b.remove();
   });
+  { const mt = nav.querySelector('.more-tab'); if (mt) { if (MORE_ROUTES.includes(r)) mt.setAttribute('aria-current', 'page'); else mt.removeAttribute('aria-current'); } }
   moveNavInd();
   // sul telefono la barra scorre: porto al centro la voce attiva
   const cur = nav.querySelector('a[aria-current="page"]');
@@ -1375,7 +1463,7 @@ function headCtx(r) {
     : r === 'panoramica' ? 'Anno ' + S.ui.year
     : r === 'mensile' || r === 'movimenti' ? ymLabel(S.ui.month)
     : r === 'budget' ? (S.ui.budgetMode === 'anno' ? 'Anno ' + S.ui.budgetYear : ymLabel(S.ui.month))
-    : r === 'patrimonio' ? 'Conti e investimenti'
+    : r === 'patrimonio' ? 'Patrimonio netto'
     : r === 'obiettivi' ? 'Risparmio e ricorrenze'
     : r === 'impostazioni' ? 'Luludex' : '';
 }
@@ -1400,12 +1488,23 @@ function render() {
   if (SCOPED_VIEWS.includes(r)) { const h = v.querySelector('.head'); if (h) h.insertAdjacentHTML('afterend', scopeBar()); else v.insertAdjacentHTML('afterbegin', scopeBar()); }
   document.body.classList.toggle('txsel-on', r === 'movimenti' && !!(S.ui.txFlt || txSel.size));
   addFolds(r);
+  boxPanels();
   drawCharts();
   window.scrollTo(0, sx);
 }
 // Ogni riquadro ha una freccia nell'angolo per chiuderlo/aprirlo (ricordato su questo dispositivo)
 let folded = {}; try { folded = JSON.parse(localStorage.getItem('luludex.folded') || '{}') || {}; } catch (e) {}
 const CHEV = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+// Ogni riquadro: titolo (etichetta dorata) sopra e contenuto in un riquadro bianco, come nella Variante B
+function boxPanels() {
+  $$('#view section.panel').forEach(sec => {
+    if (sec.classList.contains('plain') || sec.querySelector(':scope > .panel-b')) return;
+    const kids = [...sec.children].filter(k => !k.classList.contains('panel-h'));
+    if (!kids.length) return;
+    const b = document.createElement('div'); b.className = 'panel-b';
+    kids.forEach(k => b.appendChild(k)); sec.appendChild(b); sec.classList.add('boxed');
+  });
+}
 function addFolds(r) {
   $$('#view section.panel').forEach(sec => {
     if (sec.hasAttribute('data-nofold')) return; // es. i giorni del calendario
@@ -1480,13 +1579,14 @@ function txList(list, { group = true, select = false } = {}) {
   let out = '', cur = '';
   for (const t of list) {
     if (t.date !== cur) {
+      if (cur) out += '</div>';
       cur = t.date;
       const day = list.filter(x => x.date === cur).reduce((s, x) => s + (x.kind === 'entrata' ? +x.amount : isOut(x) ? -x.amount : 0), 0);
-      out += `<div class="txday"><span>${dayLabel(cur)}</span><span class="num">${day ? (day > 0 ? '+' : '−') + money(Math.abs(day)) : ''}</span></div>`;
+      out += `<div class="txday"><span>${dayLabel(cur)}</span><span class="num">${day ? (day > 0 ? '+' : '−') + money0(Math.abs(day)) : ''}</span></div><div class="tx-box">`;
     }
     out += row(t);
   }
-  return out;
+  return out + (cur ? '</div>' : '');
 }
 const sortTx = l => [...l].sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt || 0) - (a.createdAt || 0));
 
@@ -1499,8 +1599,11 @@ const scopeBar = () => `<div class="scope-bar"><div class="seg" role="group" ari
 // tiles: [etichetta, stile etichetta (in|out|sav|neu), valore già formattato, classe del valore]
 function heroCard(label, big, tiles, extra = '', bigCls = '') {
   return `<section class="hero privacy">
-    <div class="hero-top"><span class="eyebrow">${label}</span><span class="v num hero-nw ${bigCls}">${big}</span></div>
+    ${label ? `<div class="hero-top"><span class="eyebrow">${label}</span><span class="v num hero-nw ${bigCls}">${big}</span></div>` : ''}
     <div class="hero-tiles ${tiles.length === 4 ? 't4' : tiles.length === 2 ? 't2' : ''}">${tiles.map(([l, c, v, vc]) => `<div class="hero-tile"><span class="tag ${c}">${l}</span><span class="v num ${vc || ''}">${v}</span></div>`).join('')}</div>${extra}</section>`;
+}
+function heroTiles(tiles) {
+  return `<section class="hero privacy"><div class="hero-tiles ${tiles.length === 2 ? 't2' : tiles.length === 4 ? 't4' : ''}">${tiles.map(([l, c, v, vc]) => `<div class="hero-tile"><span class="tag ${c}">${l}</span><span class="v num ${vc || ''}">${v}</span></div>`).join('')}</div></section>`;
 }
 function heroSummary(nw, inc, out, net) {
   return heroCard('Patrimonio netto', money0(nw), [['Entrate', 'in', money0(inc), 'pos'], ['Uscite', 'out', money0(out), 'neg'], ['Risparmio', 'sav', money0(net), net < 0 ? 'neg' : '']]);
@@ -1510,7 +1613,7 @@ function catBars(byCat, emptyMsg) {
   const tot = sumObj(byCat), rows = Object.entries(byCat).filter(([, v]) => v > 0).sort((a, b) => otherLast(cat(a[0]), cat(b[0])) || b[1] - a[1]);
   if (!rows.length) return `<div class="empty"><p>${emptyMsg}</p></div>`;
   return rows.map(([cid, v]) => { const c = cat(cid), w = tot ? v / tot * 100 : 0;
-    return `<div class="catrow"><div class="catname"><i class="dot" style="background:${esc(c?.color || '#999')}"></i><span>${esc(c?.name || 'Senza categoria')}</span></div><div class="num">${money(v)} <span class="muted">· ${pct(v / tot)}</span></div><div class="bar"><i style="width:${w.toFixed(1)}%;background:${esc(c?.color || 'var(--accent)')}"></i></div></div>`; }).join('');
+    return `<div class="catrow"><div class="catname"><i class="dot" style="background:var(--pie-${Math.min(rows.findIndex(r => r[0] === cid), 7) + 1})"></i><span>${esc(c?.name || 'Senza categoria')}</span></div><div class="num">${money0(v)}</div></div>`; }).join('');
 }
 // Budget del mese: speso, rimanente, quanto puoi spendere al giorno
 // Riquadro compatto "Entrate previste" per Mensile (mese) e Panoramica (anno)
@@ -1534,6 +1637,14 @@ function incomeForecastBlock(prefix) {
     </div>
     <div class="bcard-foot"><span class="muted">${pct(ratio)}</span><span class="muted">${year ? (Ftd && Ftd !== F ? `Previste fino a oggi ${money0(Ftd)}` : '') : ''}</span></div>
     <div class="bar ${ratio >= 1 ? 'done' : ''}" style="height:8px"><i style="width:${Math.min(100, ratio * 100).toFixed(1)}%"></i></div>`;
+}
+// Budget del mese a barre, una per categoria: speso / budget (azzurro, oro al limite, corallo oltre)
+function monthBudgetBars(ym, st) {
+  const ids = S.categories.filter(c => c.kind === 'spesa' && monthBudget(c.id, ym) > 0).sort((a, b) => otherLast(a, b) || String(a.name).localeCompare(String(b.name), 'it')).map(c => c.id);
+  if (!ids.length) return '';
+  const rows = ids.map(id => { const B = monthBudget(id, ym), sp = st.byCat[id] || 0, r = B ? sp / B : 0;
+    return `<div class="bb-row"><div class="bb-top"><span>${esc(cat(id)?.name || '')}</span><span class="num ${r > 1 ? 'neg' : ''}">${money0(sp)} / ${money0(B)}</span></div><div class="bar ${r > 1 ? 'over' : r >= .9 ? 'near' : ''}"><i style="width:${Math.min(100, r * 100).toFixed(1)}%"></i></div></div>`; }).join('');
+  return `<section class="panel privacy"><div class="panel-h"><h2>Budget del mese</h2><a class="muted" href="#budget" style="font-size:.8rem;text-decoration:none">Spese ›</a></div>${rows}</section>`;
 }
 function monthBudgetCard(ym, st) {
   const ids = S.categories.filter(c => c.kind === 'spesa' && catInScope(c) && monthBudget(c.id, ym) > 0).map(c => c.id);
@@ -1566,13 +1677,11 @@ function mensileHTML() {
   return `
   <div class="head with-nav"><div><div class="eyebrow"><span class="lbl-long">Situazione mensile</span><span class="lbl-short">Mensile</span></div><h1>${ymLabel(ym)}</h1></div>
     <div class="head-actions">${eyeBtn()}${monthNav('month')}<button class="btn primary hide-m" data-act="new-tx">+ Movimento</button></div></div>
-  ${heroCard('Risparmio del mese', money0(st.net), [['Entrate', 'in', money0(st.inc), 'pos'], ['Uscite', 'out', money0(st.exp), 'neg']], '', st.net < 0 ? 'neg' : '')}
-  ${monthBudgetCard(ym, st)}
-  <div class="pie-grid">
-    ${box('Entrate', sp.inc, `Nessuna entrata in ${ml}.`)}
-    ${box('Spese di lavoro', sp.work, `Nessuna spesa di lavoro in ${ml}.`)}
-    ${box('Spese personali', sp.pers, `Nessuna spesa personale in ${ml}.`)}
-  </div>`;
+  ${heroTiles([['Entrate', 'in', money0(st.inc), 'pos'], ['Spese', 'out', money0(st.exp), 'neg'], ['Risparmio', 'sav', money0(st.net), st.net < 0 ? 'neg' : '']])}
+  ${box('Entrate', sp.inc, `Nessuna entrata in ${ml}.`)}
+  ${monthBudgetBars(ym, st)}
+  ${box('Spese di lavoro', sp.work, `Nessuna spesa di lavoro in ${ml}.`)}
+  ${box('Spese personali', sp.pers, `Nessuna spesa personale in ${ml}.`)}`;
 }
 function yearByCat(year) {
   const o = {};
@@ -1608,7 +1717,7 @@ function panoramicaHTML() {
   return `
   <div class="head with-nav"><div><div class="eyebrow">Panoramica</div><h1>Anno ${y}</h1></div>
     <div class="head-actions">${eyeBtn()}<div class="month-nav"><button class="icon-btn" data-act="year" data-d="-1" aria-label="Anno precedente">‹</button>${yearPick('year')}<button class="icon-btn" data-act="year" data-d="1" aria-label="Anno successivo">›</button></div><button class="btn primary hide-m" data-act="new-tx">+ Movimento</button></div></div>
-  ${heroSummary(nw, yt.inc, yt.out, yt.net)}
+  ${heroTiles([['Entrate', 'in', money0(yt.inc), 'pos'], ['Spese', 'out', money0(yt.out), 'neg'], ['Risparmio', 'sav', money0(yt.net), yt.net < 0 ? 'neg' : '']])}
   ${splitPanels(y)}
   ${yearBudgetPanel(y)}`;
 }
@@ -1742,11 +1851,13 @@ VIEWS.movimenti = () => {
   const types = [...TX_TYPES, ...(S.transactions.some(t => t.kind === 'accantonamento') ? [['accantonamento', 'Accantonamenti']] : [])];
   return `
   <div class="head with-nav"><div><div class="eyebrow">Movimenti</div><h1>${ymLabel(S.ui.month)}</h1></div>
-    <div class="head-actions">${eyeBtn()}${monthNav('month')}<button class="btn primary hide-m" data-act="new-tx">+ Movimento</button></div></div>
-  <section class="panel flt-panel" data-nofold>
+    <div class="head-actions">${eyeBtn()}${monthNav('month')}<button type="button" class="icon-btn flt-btn ${S.ui.txFlt ? 'on' : ''}" data-act="tx-flt" aria-label="Cerca e filtri" title="Cerca e filtri"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18l-7 8v5l-4 2v-7z"/></svg></button><button class="btn primary hide-m" data-act="new-tx">+ Movimento</button></div></div>
+  ${(() => { const st = monthStats(S.ui.month); return heroTiles([['Entrate', 'in', '+' + money0(st.inc), 'pos'], ['Spese', 'out', '−' + money0(st.exp), 'neg']]); })()}
+  <div class="seg tx-seg" role="group" aria-label="Tipo di movimento">${[['', 'Tutti'], ['entrata', 'Entrate'], ['spese', 'Spese'], ['giroconto', 'Giroconti']].map(([v, l]) => `<button type="button" data-act="tx-kind" data-v="${v}" aria-pressed="${(S.ui.fKind || '') === v}">${l}</button>`).join('')}</div>
+  <section class="panel flt-panel" data-nofold ${S.ui.txFlt ? '' : 'hidden'}>
     ${(() => { const n = (S.ui.fKind ? 1 : 0) + (S.ui.fCats.length ? 1 : 0) + (S.ui.fAcc ? 1 : 0) + (S.ui.allMonths ? 1 : 0);
-      return `<div class="srch-row"><input class="input" id="f-q" type="search" placeholder="Cerca movimenti…" aria-label="Cerca movimenti" value="${esc(S.ui.q)}"><button type="button" class="btn small ${S.ui.txFlt ? 'on' : ''}" data-act="tx-flt" aria-expanded="${!!S.ui.txFlt}">Filtri${n ? ' · ' + n : ''}</button></div>`; })()}
-    <div class="flt-box" ${S.ui.txFlt ? '' : 'hidden'}>
+      return `<div class="srch-row"><input class="input" id="f-q" type="search" placeholder="Cerca movimenti…" aria-label="Cerca movimenti" value="${esc(S.ui.q)}"></div>`; })()}
+    <div class="flt-box">
     <div class="filters">
       <div class="field"><label for="f-kind">Tipo</label><select class="input" id="f-kind">${types.map(([v, l]) => `<option value="${v}" ${S.ui.fKind === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
       <div id="f-cat-wrap">${fCatPicker()}</div>
@@ -1755,13 +1866,14 @@ VIEWS.movimenti = () => {
     <label class="check" style="margin-top:10px"><input type="checkbox" id="f-all" ${S.ui.allMonths ? 'checked' : ''}> Cerca in tutti i mesi</label>
     </div>
   </section>
-  <section class="panel privacy" id="txlist">${txListFiltered()}</section>
+  <section class="panel plain privacy" id="txlist">${txListFiltered()}</section>
   <div class="bulk-bar" id="bulk-bar" hidden></div>`;
 };
 const txKindOk = t => {
   const k = S.ui.fKind;
   if (!k) return true;
   if (k === 'lavoro' || k === 'personale') return (t.kind === 'spesa' || t.kind === 'accantonamento') && txScope(t) === k;
+  if (k === 'spese') return t.kind === 'spesa' || t.kind === 'accantonamento';
   return t.kind === k;
 };
 function txFilteredList() {
@@ -1781,7 +1893,7 @@ function txListFiltered() {
   const inc = l.filter(t => t.kind === 'entrata').reduce((s, t) => s + +t.amount, 0), exp = l.filter(isOut).reduce((s, t) => s + +t.amount, 0);
   const all = shown.length && shown.every(t => txSel.has(t.id));
   txTot = { inc, exp };
-  return `<div class="panel-h"><h2>${l.length} moviment${l.length === 1 ? 'o' : 'i'}</h2><div id="tx-tot" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${txTotHTML()}</div></div>
+  return `<div id="tx-tot" hidden>${txTotHTML()}</div>
     ${shown.length ? `<label class="check tx-all"><input type="checkbox" id="tx-all" ${all ? 'checked' : ''}> Seleziona tutti</label>` : ''}
     ${txList(shown, { select: true })}${l.length > 400 ? `<p class="muted">Mostrati i primi 400. Restringi i filtri per vedere gli altri.</p>` : ''}`;
 }
@@ -2335,11 +2447,12 @@ function ptPkgFor(clientId, date) {
 function apptRow(a) {
   const c = byId('clients', a.clientId), sv = SERVICES[a.service] || SERVICES.pt, late = !a.done && apptPast(a);
   const p = a.packageId ? byId('packages', a.packageId) : null;
+  const sub = `${sv.l}${apptClients(a).length > 1 ? ' · in due' : ''}${a.duration ? ' · ' + a.duration + ' min' : ''}`;
   return `<div class="ap-row ${a.done ? 'done' : ''} ${late ? 'late' : ''}" data-svc="${esc(a.service || 'pt')}">
-    <button type="button" class="ap-main" data-act="edit-appt" data-id="${esc(a.id)}"><span class="ap-time">${esc(a.time || '—')}</span><span class="l"><b>${esc(apptNames(a))}</b></span></button>
-    <span class="ap-side"><span class="pill ${sv.c === 'acc' ? 'work' : sv.c}">${esc(sv.l)}</span>${a.done
-      ? `<span class="pill pos">✓ ${(SERVICES[a.service] || SERVICES.pt).done}</span><button type="button" class="btn small ghost" data-act="appt-undo" data-id="${esc(a.id)}">Annulla</button>`
-      : `${late ? '<span class="pill warn">Da segnare</span>' : ''}<button type="button" class="btn small ${late ? 'primary' : ''}" data-act="appt-done" data-id="${esc(a.id)}">${sv.done}</button>`}</span>
+    <button type="button" class="ap-main" data-act="edit-appt" data-id="${esc(a.id)}"><span class="ap-time">${esc(a.time || '—')}</span><span class="l"><b>${esc(apptNames(a))}</b><small>${esc(sub)}</small></span></button>
+    <span class="ap-side">${a.done ? '<span class="pill pos">Fatto</span>'
+      : late ? `<button type="button" class="pill warn ap-mark" data-act="appt-done" data-id="${esc(a.id)}" title="Segna come fatto">Da segnare</button>`
+      : `<span class="pill nv">In programma</span>`}</span>
   </div>`;
 }
 VIEWS.calendario = () => {
@@ -2361,15 +2474,20 @@ VIEWS.calendario = () => {
   } else {
     const ws = weekStart(anchor), we = addDays(ws, 6);
     range = `${+ws.slice(8)} ${MESI_B[+ws.slice(5, 7) - 1]} – ${+we.slice(8)} ${MESI_B[+we.slice(5, 7) - 1]} ${we.slice(0, 4)}`;
-    body = Array.from({ length: 7 }, (_, i) => addDays(ws, i)).map(d => {
+    const sel = S.ui.calSel && S.ui.calSel >= ws && S.ui.calSel <= we ? S.ui.calSel : (today >= ws && today <= we ? today : ws);
+    const strip = `<div class="wk-strip">${Array.from({ length: 7 }, (_, i) => addDays(ws, i)).map((d, i) => { const n = S.appointments.filter(a => a.date === d).length;
+      return `<button type="button" class="wk-d ${d === sel ? 'on' : ''} ${d === today ? 'today' : ''}" data-act="cal-sel" data-d="${d}" aria-label="${dayLabel(d)}: ${n} appuntament${n === 1 ? 'o' : 'i'}"><span>${['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'][i]}</span><b>${+d.slice(8)}</b><i class="${n ? 'has' : ''}"></i></button>`; }).join('')}</div>`;
+    body = strip + Array.from({ length: 7 }, (_, i) => addDays(ws, i)).filter(d => d === sel || S.appointments.some(a => a.date === d)).map(d => {
       const list = apptsSorted(S.appointments.filter(a => a.date === d));
-      return `<section class="panel cal-day ${d === today ? 'today' : ''} ${list.length ? '' : 'empty'}" data-nofold><div class="panel-h"><h2>${dayLabel(d)}${d === today ? ' · oggi' : ''}</h2><div style="display:flex;gap:6px;align-items:center">${list.length ? `<span class="muted">${list.length}</span>` : '<span class="muted" style="font-size:.85rem">Nessun appuntamento</span>'}<button type="button" class="btn small ghost" data-act="new-appt" data-d="${d}" aria-label="Nuovo appuntamento ${dayLabel(d)}">+</button></div></div>${list.map(apptRow).join('')}</section>`;
+      return `<section class="panel cal-day ${d === today ? 'today' : ''} ${list.length ? '' : 'empty'}" id="cd-${d}" data-nofold><div class="panel-h"><h2>${dayLabel(d)}${d === today ? ' · oggi' : ''}</h2><div style="display:flex;gap:6px;align-items:center">${list.length ? `<span class="muted">${list.length}</span>` : '<span class="muted" style="font-size:.85rem">Nessun appuntamento</span>'}<button type="button" class="btn small ghost" data-act="new-appt" data-d="${d}" aria-label="Nuovo appuntamento ${dayLabel(d)}">+</button></div></div>${list.map(apptRow).join('')}</section>`;
     }).join('');
   }
   return `
-  <div class="head title-only"><div><div class="eyebrow">Calendario</div></div><div class="head-actions"><button class="btn primary" data-act="new-appt">+ Appuntamento</button></div></div>
-  <div id="gcal-bar">${gcalBarHTML()}</div>
-  <section class="kpis">
+  <div class="head with-nav"><div><div class="eyebrow">Calendario</div></div><div class="head-actions"><div class="month-nav"><button class="icon-btn" data-act="cal-move" data-d="-1" aria-label="Precedente">‹</button><span class="cal-range nav-pick" style="background-image:none">${range}</span><button class="icon-btn" data-act="cal-move" data-d="1" aria-label="Successivo">›</button></div><button class="btn primary hide-m" data-act="new-appt">+ Appuntamento</button></div></div>
+  ${(() => { const ws1 = mode === 'mese' ? ymOf(anchor) + '-01' : weekStart(anchor), we1 = mode === 'mese' ? lastDayOf(ymOf(anchor)) : addDays(ws1, 6);
+    const l = S.appointments.filter(a => a.date >= ws1 && a.date <= we1);
+    return heroTiles([['Appuntamenti', 'neu', String(l.length)], ['PT', 'neu', String(l.filter(a => a.service === 'pt' || a.service === 'consulenza').length)], ['Visite', 'neu', String(l.filter(a => isVisitSvc(a.service)).length)]]); })()}
+  <section class="kpis" hidden>
     <div class="kpi"><span class="eyebrow">Oggi</span><span class="v num">${todayList.length}</span><span class="s">${todayList.filter(a => a.done).length} già fatt${todayList.filter(a => a.done).length === 1 ? 'o' : 'i'}</span></div>
     <div class="kpi"><span class="eyebrow">Questa settimana</span><span class="v num">${weekN}</span><span class="s">Appuntamenti in agenda</span></div>
     <div class="kpi"><span class="eyebrow">Da segnare</span><span class="v num ${pending.length ? 'warn' : ''}">${pending.length}</span><span class="s">${pending.length ? 'Appuntamenti passati non segnati' : 'Tutto segnato'}</span></div>
@@ -2378,9 +2496,10 @@ VIEWS.calendario = () => {
   ${pending.length ? `<div class="banner"><div><b>${pending.length === 1 ? '1 appuntamento passato da segnare' : pending.length + ' appuntamenti passati da segnare'}.</b></div>${mode === 'settimana' && weekStart(apptsSorted(pending)[0].date) !== weekStart(anchor) ? `<button class="btn small" data-act="cal-day" data-d="${apptsSorted(pending)[0].date}">Vai al primo</button>` : ''}</div>` : ''}
   <div class="cal-tools">
     <div class="seg" role="group" aria-label="Vista" style="min-width:min(100%,240px)">${[['settimana', 'Settimana'], ['mese', 'Mese']].map(([v, l]) => `<button type="button" data-act="cal-mode" data-v="${v}" aria-pressed="${mode === v}">${l}</button>`).join('')}</div>
-    <div class="grp"><div class="month-nav"><button class="icon-btn" data-act="cal-move" data-d="-1" aria-label="Precedente">‹</button><span class="cal-range">${range}</span><button class="icon-btn" data-act="cal-move" data-d="1" aria-label="Successivo">›</button></div><button class="btn small" data-act="cal-today">Oggi</button></div>
+    <div class="grp" hidden><div class="month-nav"><button class="icon-btn" data-act="cal-move" data-d="-1" aria-label="Precedente">‹</button><span class="cal-range">${range}</span><button class="icon-btn" data-act="cal-move" data-d="1" aria-label="Successivo">›</button></div><button class="btn small" data-act="cal-today">Oggi</button></div>
   </div>
-  ${S.clients.length ? body : `<section class="panel"><div class="empty"><p>Per fissare un appuntamento aggiungi prima un cliente nella sezione Clienti.</p><a class="btn primary" href="#clienti">Vai ai clienti</a></div></section>`}`;
+  ${S.clients.length ? body : `<section class="panel"><div class="empty"><p>Per fissare un appuntamento aggiungi prima un cliente nella sezione Clienti.</p><a class="btn primary" href="#clienti">Vai ai clienti</a></div></section>`}
+  <div id="gcal-bar">${gcalBarHTML()}</div>`;
 };
 function apptForm(a, preset) {
   const isNew = !a;
@@ -2389,7 +2508,8 @@ function apptForm(a, preset) {
   a = a || { service: '', date: S.ui.calDate || todayISO(), time: nextH, duration: '', ...preset };
   openForm({
     title: isNew ? 'Nuovo appuntamento' : 'Appuntamento',
-    intro: !isNew && a.done ? `<p class="muted" style="margin:0;font-size:.88rem">Già segnato come fatto${a.packageId && byId('packages', a.packageId) ? ': lezione contata in ' + esc(pkgLabel(byId('packages', a.packageId))) : ''}. Per toglierlo usa “Annulla” nel calendario.</p>` : '',
+    intro: !isNew && a.done ? `<p class="muted" style="margin:0;font-size:.88rem">Già segnato come fatto${a.packageId && byId('packages', a.packageId) ? ': lezione contata in ' + esc(pkgLabel(byId('packages', a.packageId))) : ''}.</p><button type="button" class="btn small pk-mini" data-act="appt-undo" data-id="${esc(a.id)}" style="align-self:flex-start">Togli "fatto"</button>`
+      : !isNew ? `<button type="button" class="btn small primary pk-mini" data-act="appt-done" data-id="${esc(a.id)}" style="align-self:flex-start">Segna come fatto</button>` : '',
     fields: [
       { id: 'clientId', label: 'Cliente', type: 'select', value: a.clientId || '', options: clientChoices(a.clientId, '— Scegli il cliente —') },
       { id: 'service', type: 'select', label: 'Servizio', value: a.service, options: [...(a.service ? [] : [{ v: '', l: 'Scegli un servizio' }]), { v: 'pt', l: 'PT' }, { v: 'coaching', l: 'Coaching / Schede' }, { v: 'consulenza', l: 'Consulenza PT' }, { v: 'prima', l: 'Prima visita' }, { v: 'controllo', l: 'Visita di controllo' }] },
@@ -2762,7 +2882,11 @@ function paymentsSheet(id) {
   const invs = clientInvoices(id);
   const info = [['Telefono', c.phone], ['Email', c.email], ['Indirizzo', c.address], ['Codice Fiscale', c.cf], ['Partita IVA', c.vat], ['Note', c.notes]].filter(([, v]) => v);
   const m = $('#modal');
-  m.innerHTML = `<div class="sheet wide" role="dialog" aria-modal="true" aria-labelledby="m-title" data-sheet-client="${esc(id)}"><header><h2 id="m-title">${esc(c.name)}</h2><button class="icon-btn" type="button" data-act="close" aria-label="Chiudi">×</button></header><div class="body">
+  const curP = clientPkgs(id).find(pkgOpen), tags = [clientIsPTNow(id) ? 'PT' : '', clientIsCoachNow(id) ? 'Coaching' : '', clientIsNutri(id) ? 'Nutrizione' : ''].filter(Boolean);
+  const dueTot = dues.reduce((x, d) => x + d.due, 0);
+  const k1 = curP && curP.kind === 'pt' && +curP.lessons ? [`${pkgDone(curP)}/${+curP.lessons}`, 'Lezioni'] : curP ? [String(Math.max(0, Math.ceil((new Date(pkgEnd(curP) + 'T12:00') - new Date(todayISO() + 'T12:00')) / (30.44 * 864e5)))), 'Mesi rimasti'] : [String(clientVisits(id).length), 'Visite'];
+  m.innerHTML = `<div class="sheet wide" role="dialog" aria-modal="true" aria-labelledby="m-title" data-sheet-client="${esc(id)}"><header class="sh-dark"><div class="sh-t"><small class="sh-ctx">${esc(['Cliente', ...tags].join(' · '))}</small><h2 id="m-title">${esc(c.name)}</h2></div><button class="icon-btn" type="button" data-act="close" aria-label="Chiudi">×</button></header><div class="body">
+    <section class="kpis k3 sh-kpis privacy"><div class="kpi"><span class="eyebrow">${k1[1]}</span><span class="v num">${k1[0]}</span></div><div class="kpi"><span class="eyebrow">Pagato</span><span class="v num pos">${money0(tot)}</span></div><div class="kpi"><span class="eyebrow">Da saldare</span><span class="v num ${dueTot > 0 ? 'neg' : ''}">${money0(dueTot)}</span></div></section>
     ${sheetActsHTML(c)}
     ${c.inactive ? `<div class="pk-row" style="padding:10px 12px;border-radius:var(--r);background:var(--surface-2)"><span><b>Cliente disattivato</b>${c.inactiveSince ? ` <span class="muted">dal ${dShort(c.inactiveSince)}</span>` : ''}</span><button type="button" class="btn small primary" data-act="client-reactivate" data-id="${esc(id)}">Riattiva</button></div>` : ''}
     <div class="vs" style="border:0;padding:0"><div class="pk-row"><b>Dati personali</b><button type="button" class="btn small ghost" data-act="edit-client" data-id="${esc(id)}">Modifica dati</button></div>
@@ -3144,8 +3268,8 @@ VIEWS.patrimonio = () => {
   const allocT = alloc.reduce((s, x) => s + x.v, 0) || 1;
   const hs = [...S.holdings].sort((a, b) => holdingValue(b) - holdingValue(a));
   return `
-  <div class="head with-nav"><div><div class="eyebrow">Patrimonio</div><h1>Patrimonio</h1></div><div class="head-actions">${eyeBtn()}</div></div>
-  ${heroCard('Patrimonio netto', money0(liquid + inv), [['Liquidità', 'sav', money0(liquid), liquid < 0 ? 'neg' : ''], ['Investimenti', 'neu', money0(inv)], ['Guadagno', inv - cost >= 0 ? 'in' : 'out', (inv - cost >= 0 ? '+' : '−') + money0(Math.abs(inv - cost)), inv - cost >= 0 ? 'pos' : 'neg']])}
+  <div class="head with-nav nw-head"><div><div class="eyebrow privacy"><span class="num v">${money0(liquid + inv)}</span></div><h1 class="privacy"><span class="num v">${money0(liquid + inv)}</span></h1></div><div class="head-actions">${eyeBtn()}</div></div>
+  ${heroCard('', '', [['Liquidità', 'sav', money0(liquid), liquid < 0 ? 'neg' : ''], ['Investimenti', 'neu', money0(inv)], ['Guadagno', inv - cost >= 0 ? 'in' : 'out', (inv - cost >= 0 ? '+' : '−') + money0(Math.abs(inv - cost)), inv - cost >= 0 ? 'pos' : 'neg']])}
   <div class="prop-actions"><button class="btn small" data-act="new-acc">+ Conto</button><button class="btn small primary" data-act="new-hold">+ Investimento</button></div>
   <section class="panel"><div class="panel-h"><h2>Andamento del patrimonio netto</h2><div class="chart-legend"><span><i class="dot" style="background:var(--bar)"></i>Patrimonio netto</span><span><i class="dot" style="background:var(--chart-in)"></i>Liquidità</span></div></div><div class="chart" data-chart="networth"></div><div class="nw-detail privacy" id="nw-detail">${nwDetailHTML(S.ui.nwSel || ymOf(todayISO()))}</div></section>
   <section class="panel"><div class="panel-h"><h2>Asset allocation</h2></div>
@@ -4123,6 +4247,7 @@ document.addEventListener('click', e => {
   if (a === 'appt-undo') return apptUndo(byId('appointments', id));
   if (a === 'cal-mode') { S.ui.calMode = t.dataset.v; render(); return; }
   if (a === 'cal-today') { S.ui.calDate = todayISO(); render(); return; }
+  if (a === 'cal-sel') { S.ui.calSel = t.dataset.d; render(); setTimeout(() => document.getElementById('cd-' + t.dataset.d)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30); return; }
   if (a === 'cal-day') { S.ui.calDate = t.dataset.d; S.ui.calMode = 'settimana'; render(); return; }
   if (a === 'cal-move') { const d = S.ui.calDate || todayISO(); S.ui.calDate = clampD((S.ui.calMode || 'settimana') === 'mese' ? addMonths(ymOf(d), +t.dataset.d) + '-01' : addDays(d, 7 * +t.dataset.d)); render(); return; }
   if (a === 'client-deactivate') {
@@ -4159,6 +4284,7 @@ document.addEventListener('click', e => {
   if (a === 'cfilter') { S.ui.cFilter = t.dataset.v; render(); return; }
   if (a === 'cl-flt') { S.ui.clFlt = !S.ui.clFlt; render(); return; }
   if (a === 'tx-flt') { S.ui.txFlt = !S.ui.txFlt; render(); return; }
+  if (a === 'tx-kind') { S.ui.fKind = t.dataset.v; const ok = new Set(fCatChoices().flatMap(([, cs]) => cs.map(c => c.id))); S.ui.fCats = S.ui.fCats.filter(id => ok.has(id)); render(); return; }
   if (a === 'ctype') { S.ui.cType = t.dataset.v; render(); return; }
   if (a === 'budget-all') return budgetAllForm();
   if (a === 'budget-mode') { S.ui.budgetMode = t.dataset.v; render(); return; }
