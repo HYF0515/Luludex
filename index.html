@@ -929,10 +929,8 @@ body:not(.txsel-on) #txlist .tx-selrow{grid-template-columns:minmax(0,1fr)}
 @media (max-width:760px){
   .nav a.more-tab{display:none!important}
   .nav a{flex:0 0 auto!important;width:76px!important}
-  :root[data-palette="inter"] .head .eye-btn{display:none}
   #view section.panel.boxed>.panel-h .chart-legend{display:none}
   /* Patrimonio: il valore come titolo */
-  :root[data-palette="inter"] .head.nw-head .eyebrow{font-size:2rem!important}
 }
 
 /* ================= senza banda scura ================= */
@@ -1002,7 +1000,7 @@ body:not(.txsel-on) #txlist .tx-selrow{grid-template-columns:minmax(0,1fr)}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '126'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '127'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1532,7 +1530,7 @@ function headCtx(r) {
     : r === 'panoramica' ? 'Anno ' + S.ui.year
     : r === 'mensile' || r === 'movimenti' ? ymLabel(S.ui.month)
     : r === 'budget' ? (S.ui.budgetMode === 'anno' ? 'Anno ' + S.ui.budgetYear : ymLabel(S.ui.month))
-    : r === 'patrimonio' ? 'Patrimonio netto'
+    : r === 'patrimonio' ? 'Conti e investimenti'
     : r === 'obiettivi' ? 'Risparmio e ricorrenze'
     : r === 'impostazioni' ? 'Luludex' : '';
 }
@@ -3337,8 +3335,8 @@ VIEWS.patrimonio = () => {
   const allocT = alloc.reduce((s, x) => s + x.v, 0) || 1;
   const hs = [...S.holdings].sort((a, b) => holdingValue(b) - holdingValue(a));
   return `
-  <div class="head with-nav nw-head"><div><div class="eyebrow privacy"><span class="lbl-long">Patrimonio netto</span><span class="lbl-short num v">${money0(liquid + inv)}</span></div><h1 class="privacy"><span class="num v">${money0(liquid + inv)}</span></h1></div><div class="head-actions">${eyeBtn()}</div></div>
-  ${heroCard('', '', [['Liquidità', 'sav', money0(liquid), liquid < 0 ? 'neg' : ''], ['Investimenti', 'neu', money0(inv)], ['Guadagno', inv - cost >= 0 ? 'in' : 'out', (inv - cost >= 0 ? '+' : '−') + money0(Math.abs(inv - cost)), inv - cost >= 0 ? 'pos' : 'neg']])}
+  <div class="head with-nav nw-head"><div><div class="eyebrow"><span class="lbl-long">Conti e investimenti</span><span class="lbl-short">Patrimonio</span></div><h1>Patrimonio</h1></div><div class="head-actions">${eyeBtn()}</div></div>
+  ${heroCard('Patrimonio netto', money0(liquid + inv), [['Liquidità', 'sav', money0(liquid), liquid < 0 ? 'neg' : ''], ['Investimenti', 'neu', money0(inv)], ['Guadagno', inv - cost >= 0 ? 'in' : 'out', (inv - cost >= 0 ? '+' : '−') + money0(Math.abs(inv - cost)), inv - cost >= 0 ? 'pos' : 'neg']])}
   <div class="prop-actions"><button class="btn small" data-act="new-acc">+ Conto</button><button class="btn small primary" data-act="new-hold">+ Investimento</button></div>
   <section class="panel"><div class="panel-h"><h2>Andamento del patrimonio netto</h2><div class="chart-legend"><span><i class="dot" style="background:var(--bar)"></i>Patrimonio netto</span><span><i class="dot" style="background:var(--chart-in)"></i>Liquidità</span></div></div><div class="chart" data-chart="networth"></div><div class="nw-detail privacy" id="nw-detail">${nwDetailHTML(S.ui.nwSel || ymOf(todayISO()))}</div></section>
   <section class="panel"><div class="panel-h"><h2>Asset allocation</h2></div>
