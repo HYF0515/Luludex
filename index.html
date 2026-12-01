@@ -665,7 +665,7 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '113'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '114'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -884,12 +884,30 @@ const sumObj = o => Object.values(o).reduce((a, b) => a + b, 0);
 const holdingValue = h => (+h.quantity || 0) * (+h.price || 0);
 const holdingCost = h => (+h.quantity || 0) * (+h.avgCost || 0);
 const investTotal = () => S.holdings.reduce((a, h) => a + holdingValue(h), 0);
+// Spese anticipate per altri: conta come mia solo la parte che non mi verrà rimborsata.
+// I rimborsi ricevuti (entrate con reimb) non sono entrate: chiudono il credito verso quella persona.
+const foEUR = t => t.kind === 'spesa' && !t.paidBy ? Math.min(+t.amount || 0, Math.max(0, +t.forOthers || 0)) : 0;
+const myAmt = t => (+t.amount || 0) - foEUR(t);
+const isInc = t => t.kind === 'entrata' && !t.reimb;
+const personKey = n => String(n || '').trim().toLowerCase();
+function receivables(upTo) {
+  const o = {};
+  for (const t of S.transactions) {
+    if (upTo && t.date > upTo) continue;
+    const k = personKey(t.owedBy); if (!k) continue;
+    const e = o[k] || (o[k] = { name: String(t.owedBy).trim(), due: 0, adv: 0, back: 0 });
+    if (foEUR(t)) { e.adv += foEUR(t); e.due += foEUR(t); }
+    else if (t.kind === 'entrata' && t.reimb) { e.back += +t.amount || 0; e.due -= +t.amount || 0; }
+  }
+  return o;
+}
+const receivTotal = upTo => Object.values(receivables(upTo)).reduce((x, e) => x + e.due, 0);
 function yearTotals(year, upToMD) {
   let inc = 0, out = 0;
   for (const t of S.transactions) {
     if (!inScope(t) || !String(t.date).startsWith(year)) continue;
     if (upToMD && String(t.date).slice(5) > upToMD) continue;
-    if (t.kind === 'entrata') inc += +t.amount || 0; else if (isOut(t)) out += +t.amount || 0;
+    if (isInc(t)) inc += +t.amount || 0; else if (isOut(t)) out += myAmt(t);
   }
   return { inc, out, net: inc - out, rate: inc > 0 ? (inc - out) / inc : NaN };
 }
@@ -898,8 +916,8 @@ function monthStats(ym) {
   for (const t of S.transactions) {
     if (ymOf(t.date) !== ym || !inScope(t)) continue;
     const v = +t.amount || 0;
-    if (t.kind === 'entrata') inc += v;
-    else if (isOut(t)) { exp += v; byCat[t.categoryId] = (byCat[t.categoryId] || 0) + v; }
+    if (isInc(t)) inc += v;
+    else if (isOut(t)) { const m = myAmt(t); exp += m; byCat[t.categoryId] = (byCat[t.categoryId] || 0) + m; }
   }
   return { inc, exp, net: inc - exp, rate: inc > 0 ? (inc - exp) / inc : NaN, byCat };
 }
@@ -1273,7 +1291,7 @@ function txRow(t) {
   else if (t.kind === 'investimento') { title = t.note || 'Acquisto quote'; sub = [`${nf.format(+t.quantity || 0)} quote a ${money(+t.price || 0)}`, a?.name].filter(Boolean).join(' · '); cls = 'muted'; sign = '−'; }
   else if (t.kind === 'rettifica') { title = t.note || 'Rettifica saldo'; sub = ['Rettifica saldo', a?.name].filter(Boolean).join(' · '); cls = 'muted'; sign = t.dir === 'in' ? '+' : '−'; }
   else if (t.kind === 'accantonamento') { title = t.note || 'Accantonamento ' + (c?.name || ''); sub = ['Accantonato', c?.name, `${a?.name || '?'} → ${acc(t.toAccountId)?.name || '?'}`].filter(Boolean).join(' · '); cls = ''; sign = '−'; }
-  else { const fromFund = !t.paidBy && t.kind === 'spesa' && isReserve(t.accountId); title = t.note || c?.name || 'Movimento'; sub = [t.kind !== 'entrata' && txScope(t) === 'lavoro' ? 'Lavoro' : '', t.clientId ? byId('clients', t.clientId)?.name : '', t.paidBy ? 'Pagata da ' + t.paidBy : '', fromFund ? 'Pagato dal fondo' : '', c?.name, t.paidBy ? '' : a?.name].filter(Boolean).join(' · '); cls = t.kind === 'entrata' ? 'pos' : (fromFund || t.paidBy) ? 'muted' : ''; sign = t.kind === 'entrata' ? '+' : '−'; }
+  else { const fromFund = !t.paidBy && t.kind === 'spesa' && isReserve(t.accountId); title = t.note || c?.name || 'Movimento'; sub = [t.kind !== 'entrata' && txScope(t) === 'lavoro' ? 'Lavoro' : '', t.clientId ? byId('clients', t.clientId)?.name : '', t.paidBy ? 'Pagata da ' + t.paidBy : '', foEUR(t) ? `Anticipati ${money0(foEUR(t))} per ${t.owedBy || 'altri'}` : '', t.reimb ? 'Rimborso da ' + (t.owedBy || '?') : '', fromFund ? 'Pagato dal fondo' : '', c?.name, t.paidBy ? '' : a?.name].filter(Boolean).join(' · '); cls = t.reimb ? 'muted' : t.kind === 'entrata' ? 'pos' : (fromFund || t.paidBy) ? 'muted' : ''; sign = t.kind === 'entrata' ? '+' : '−'; }
   return `<div class="tx" data-act="edit-tx" data-id="${esc(t.id)}" tabindex="0" role="button">${catBadge(c, t.kind)}<div class="tx-main"><b>${esc(title)}</b><small>${esc(sub)}</small></div><div class="tx-amt num ${cls}">${sign}${txCur(t) !== BASE ? moneyC(txOrig(t), txCur(t)) : money(+t.amount)}${txCur(t) !== BASE ? `<small class="muted" style="display:block;font-weight:400;font-size:.75rem">≈ ${money(+t.amount)}</small>` : ''}</div></div>`;
 }
 function txList(list, { group = true, select = false } = {}) {
@@ -1284,7 +1302,7 @@ function txList(list, { group = true, select = false } = {}) {
   for (const t of list) {
     if (t.date !== cur) {
       cur = t.date;
-      const day = list.filter(x => x.date === cur).reduce((s, x) => s + (x.kind === 'entrata' ? +x.amount : isOut(x) ? -x.amount : 0), 0);
+      const day = list.filter(x => x.date === cur).reduce((s, x) => s + (isInc(x) ? +x.amount : isOut(x) ? -myAmt(x) : 0), 0);
       out += `<div class="txday"><span>${dayLabel(cur)}</span><span class="num">${day ? (day > 0 ? '+' : '−') + money(Math.abs(day)) : ''}</span></div>`;
     }
     out += row(t);
@@ -1379,7 +1397,7 @@ function mensileHTML() {
 }
 function yearByCat(year) {
   const o = {};
-  for (const t of S.transactions) if (isOut(t) && inScope(t) && String(t.date).startsWith(year)) o[t.categoryId] = (o[t.categoryId] || 0) + (+t.amount || 0);
+  for (const t of S.transactions) if (isOut(t) && inScope(t) && String(t.date).startsWith(year)) o[t.categoryId] = (o[t.categoryId] || 0) + myAmt(t);
   return o;
 }
 // Panoramica: sempre su tutto (lavoro + personale), senza il selettore Tutto / Lavoro / Personale
@@ -1392,8 +1410,8 @@ function yearSplit(year) { // anche per un mese: 'AAAA-MM'
   for (const t of S.transactions) {
     if (!String(t.date).startsWith(year)) continue;
     const v = +t.amount || 0;
-    if (t.kind === 'entrata') o.inc[t.categoryId] = (o.inc[t.categoryId] || 0) + v;
-    else if (isOut(t)) { const b = txScope(t) === 'lavoro' ? o.work : o.pers; b[t.categoryId] = (b[t.categoryId] || 0) + v; }
+    if (isInc(t)) o.inc[t.categoryId] = (o.inc[t.categoryId] || 0) + v;
+    else if (isOut(t)) { const b = txScope(t) === 'lavoro' ? o.work : o.pers; b[t.categoryId] = (b[t.categoryId] || 0) + myAmt(t); }
   }
   return o;
 }
@@ -1407,7 +1425,7 @@ function splitPanels(year) {
   </div>`;
 }
 function panoramicaHTML() {
-  const y = S.ui.year, yt = yearTotals(y), nw = sumObj(balances()) + investTotal();
+  const y = S.ui.year, yt = yearTotals(y), nw = sumObj(balances()) + investTotal() + receivTotal();
   return `
   <div class="head with-nav"><div><div class="eyebrow">Panoramica</div><h1>Anno ${y}</h1></div>
     <div class="head-actions">${eyeBtn()}<div class="month-nav"><button class="icon-btn" data-act="year" data-d="-1" aria-label="Anno precedente">‹</button>${yearPick('year')}<button class="icon-btn" data-act="year" data-d="1" aria-label="Anno successivo">›</button></div><button class="btn primary hide-m" data-act="new-tx">+ Movimento</button></div></div>
@@ -1439,7 +1457,7 @@ function yearBudget(year) {
   let other = 0;
   for (const t of S.transactions) {
     if (!isOut(t) || !inScope(t) || !String(t.date).startsWith(year)) continue;
-    const v = +t.amount || 0, m = +t.date.slice(5, 7) - 1;
+    const v = myAmt(t), m = +t.date.slice(5, 7) - 1;
     if (bIds.includes(t.categoryId)) { byCat[t.categoryId] = (byCat[t.categoryId] || 0) + v; byMonth[m] += v; }
     else other += v;
   }
@@ -1576,7 +1594,7 @@ function txListFiltered() {
   // la selezione resta solo sui movimenti visibili
   const vis = new Set(shown.map(t => t.id)); [...txSel].forEach(id => { if (!vis.has(id)) txSel.delete(id); });
   setTimeout(bulkBar, 0);
-  const inc = l.filter(t => t.kind === 'entrata').reduce((s, t) => s + +t.amount, 0), exp = l.filter(isOut).reduce((s, t) => s + +t.amount, 0);
+  const inc = l.filter(isInc).reduce((s, t) => s + +t.amount, 0), exp = l.filter(isOut).reduce((s, t) => s + myAmt(t), 0);
   const all = shown.length && shown.every(t => txSel.has(t.id));
   txTot = { inc, exp };
   return `<div class="panel-h"><h2>${l.length} moviment${l.length === 1 ? 'o' : 'i'}</h2><div id="tx-tot" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${txTotHTML()}</div></div>
@@ -1589,7 +1607,7 @@ function txTotHTML() {
   let { inc, exp } = txTot, lbl = '';
   if (txSel.size) {
     const sel = [...txSel].map(id => byId('transactions', id)).filter(Boolean);
-    inc = sel.filter(t => t.kind === 'entrata').reduce((a, t) => a + +t.amount, 0); exp = sel.filter(isOut).reduce((a, t) => a + +t.amount, 0);
+    inc = sel.filter(isInc).reduce((a, t) => a + +t.amount, 0); exp = sel.filter(isOut).reduce((a, t) => a + myAmt(t), 0);
     lbl = `<span class="muted" style="font-size:.85rem">${sel.length} selezionat${sel.length === 1 ? 'o' : 'i'}</span>`;
   }
   return `${lbl}<span class="pill pos num">+${money(inc)}</span><span class="pill num">−${money(exp)}</span>`;
@@ -2782,7 +2800,7 @@ function pastYearBudget(id, year) {
 }
 function spentIn(id, prefix) {
   let any = false, t = 0;
-  for (const tx of S.transactions) { if (!String(tx.date).startsWith(prefix)) continue; any = true; if (isOut(tx) && tx.categoryId === id) t += +tx.amount || 0; }
+  for (const tx of S.transactions) { if (!String(tx.date).startsWith(prefix)) continue; any = true; if (isOut(tx) && tx.categoryId === id) t += myAmt(tx); }
   return any ? t : null;
 }
 const prevHint = (label, v) => `<small class="muted money" style="display:block;font-size:.75rem;margin-top:3px;white-space:nowrap">${label}: ${v == null ? '—' : money0(v)}</small>`;
@@ -2795,7 +2813,7 @@ function annualBudget(id, year = S.ui.budgetYear) {
 }
 const budgetModeSeg = () => `<div class="seg" role="group" aria-label="Tipo di budget" style="min-width:210px"><button type="button" data-act="budget-mode" data-v="mese" aria-pressed="${S.ui.budgetMode !== 'anno'}">Mensile</button><button type="button" data-act="budget-mode" data-v="anno" aria-pressed="${S.ui.budgetMode === 'anno'}">Annuale</button></div>`;
 // Entrate incassate per categoria in un periodo ('AAAA' o 'AAAA-MM')
-const incomeIn = (prefix) => { const o = {}; for (const t of S.transactions) if (t.kind === 'entrata' && String(t.date).startsWith(prefix)) o[t.categoryId] = (o[t.categoryId] || 0) + (+t.amount || 0); return o; };
+const incomeIn = (prefix) => { const o = {}; for (const t of S.transactions) if (isInc(t) && String(t.date).startsWith(prefix)) o[t.categoryId] = (o[t.categoryId] || 0) + (+t.amount || 0); return o; };
 // ---------- Budget (come Bubudex): entrate previste, spese, PAC e risparmio previsto in un'unica tabella ----------
 function planValue(id, ym) {
   if (String(id).startsWith('pac:') && !hasMonthOverride(id, ym) && !(+(S.settings.budgets || {})[id])) { const h = S.holdings.find(x => 'pac:' + x.id === id); return pacOn(h) ? +h.pac.amount : 0; }
@@ -2806,7 +2824,7 @@ function actualIn(id, prefix) {
   for (const tx of S.transactions) {
     if (!String(tx.date).startsWith(prefix)) continue; any = true;
     if (String(id).startsWith('pac:')) { if (tx.kind === 'investimento' && 'pac:' + tx.holdingId === id) t += +tx.amount || 0; }
-    else if (tx.kind === 'entrata' && tx.categoryId === id) t += +tx.amount || 0;
+    else if (isInc(tx) && tx.categoryId === id) t += +tx.amount || 0;
   }
   return any ? t : null;
 }
@@ -2862,7 +2880,7 @@ function budgetYearView() {
   const year = S.ui.budgetYear, y = yearBudget(year), yb = S.settings.budgetsYear || {}, mb = S.settings.budgets || {};
   const groups = budgetExpGroups(), cats = groups.flatMap(([, cs]) => cs);
   const spentAll = {};
-  for (const t of S.transactions) if (isOut(t) && inScope(t) && String(t.date).startsWith(year)) spentAll[t.categoryId] = (spentAll[t.categoryId] || 0) + (+t.amount || 0);
+  for (const t of S.transactions) if (isOut(t) && inScope(t) && String(t.date).startsWith(year)) spentAll[t.categoryId] = (spentAll[t.categoryId] || 0) + myAmt(t);
   const totB = cats.reduce((a, c) => a + annualBudget(c.id, year), 0);
   const expRow = c => {
     const own = +yb[c.id] > 0, b = annualBudget(c.id, year), sp = spentAll[c.id] || 0, r = b ? sp / b : 0;
@@ -2919,6 +2937,7 @@ function budgetAllForm() {
 }
 
 VIEWS.patrimonio = () => {
+  const rcvAll = Object.values(receivables()).filter(e => Math.abs(e.due) > 0.005).sort((a, b) => b.due - a.due), rcv = rcvAll.reduce((x, e) => x + e.due, 0);
   const bal = balances(), balN = balancesNative(), liquid = sumObj(bal), inv = investTotal(), cost = S.holdings.reduce((a, h) => a + holdingCost(h), 0);
   const accs = activeAccounts();
   const byClass = {};
@@ -2929,7 +2948,7 @@ VIEWS.patrimonio = () => {
   const hs = [...S.holdings].sort((a, b) => holdingValue(b) - holdingValue(a));
   return `
   <div class="head with-nav"><div><div class="eyebrow">Patrimonio</div><h1>Patrimonio</h1></div><div class="head-actions">${eyeBtn()}</div></div>
-  ${heroCard('Patrimonio netto', money0(liquid + inv), [['Liquidità', 'sav', money0(liquid), liquid < 0 ? 'neg' : ''], ['Investimenti', 'neu', money0(inv)], ['Guadagno', inv - cost >= 0 ? 'in' : 'out', (inv - cost >= 0 ? '+' : '−') + money0(Math.abs(inv - cost)), inv - cost >= 0 ? 'pos' : 'neg']])}
+  ${heroCard('Patrimonio netto', money0(liquid + inv + rcv), [['Liquidità', 'sav', money0(liquid), liquid < 0 ? 'neg' : ''], ['Investimenti', 'neu', money0(inv)], ...(Math.abs(rcv) > 0.005 ? [['Da ricevere', 'in', money0(rcv)]] : []), ['Guadagno', inv - cost >= 0 ? 'in' : 'out', (inv - cost >= 0 ? '+' : '−') + money0(Math.abs(inv - cost)), inv - cost >= 0 ? 'pos' : 'neg']])}
   <div class="prop-actions"><button class="btn small" data-act="new-acc">+ Conto</button><button class="btn small primary" data-act="new-hold">+ Investimento</button></div>
   <section class="panel"><div class="panel-h"><h2>Andamento del patrimonio netto</h2><div class="chart-legend"><span><i class="dot" style="background:var(--bar)"></i>Patrimonio netto</span><span><i class="dot" style="background:var(--chart-in)"></i>Liquidità</span></div></div><div class="chart" data-chart="networth"></div></section>
   <section class="panel"><div class="panel-h"><h2>Asset allocation</h2></div>
@@ -2947,6 +2966,9 @@ VIEWS.patrimonio = () => {
       return `<div class="list-row" style="flex-wrap:wrap"><div class="l" style="align-items:flex-start">${bankLogo(a, 30)}<div style="min-width:0"><b>${esc(a.name)}</b><small class="muted money" style="display:block">${from ? 'Addebito su ' + esc(from.name) : 'Conto di addebito non impostato'} · ${lastPay ? 'ultimo addebito ' + dShort(lastPay.date) + ' (' + money(+lastPay.amount) + ')' : 'nessun addebito registrato'}${since ? ' · speso da allora ' + money(spent) : ''}</small></div></div>
         <div style="display:flex;gap:8px;align-items:center;margin-left:auto"><span class="num ${due > 0.005 ? 'neg' : due < -0.005 ? 'pos' : 'muted'}" style="font-weight:600">${due > 0.005 ? 'Da pagare ' + money(due) : due < -0.005 ? 'A credito ' + money(-due) : 'Saldata'}</span>${due > 0.005 ? `<button class="btn small primary" data-act="card-pay" data-id="${esc(a.id)}">Registra addebito</button>` : ''}</div></div>`;
     }).join('')}</section>`; })()}
+  ${rcvAll.length ? `<section class="panel"><div class="panel-h"><h2>Soldi da ricevere</h2><span class="muted num">${money(rcv)}</span></div>
+    ${rcvAll.map(e => `<div class="list-row"><div class="l"><div style="min-width:0"><b>${esc(e.name)}</b><small class="muted money" style="display:block">Anticipati ${money0(e.adv)}${e.back ? ' · rimborsati ' + money0(e.back) : ''}</small></div></div><div style="display:flex;gap:8px;align-items:center"><span class="num ${e.due < 0 ? 'neg' : ''}" style="font-weight:600">${e.due < 0 ? 'Ti ha dato in più ' + money(-e.due) : money(e.due)}</span>${e.due > 0.005 ? `<button class="btn small primary" data-act="reimb" data-name="${esc(e.name)}" data-amt="${e.due.toFixed(2)}">Rimborso</button>` : ''}</div></div>`).join('')}
+  </section>` : ''}
   <section class="panel"><div class="panel-h"><h2>Conti</h2><span class="muted num">Totale ${money(accs.filter(a => a.type !== 'credito').reduce((s, a) => s + (bal[a.id] || 0), 0))}</span></div>
     ${accs.filter(a => a.type !== 'credito').length ? `<div class="acc-list">${accs.filter(a => a.type !== 'credito').map(a => `<button class="acc" data-act="acc-stmt" data-id="${esc(a.id)}"><div class="acc-top">${bankLogo(a)}<span class="pill">${esc(ACC_TYPES[a.type] || a.type)}</span></div><b>${esc(a.name)}</b><span class="v num ${bal[a.id] < 0 ? 'neg' : ''}">${accCur(a.id) !== BASE ? moneyC(balN[a.id] || 0, accCur(a.id)) : money(bal[a.id] || 0)}</span>${accCur(a.id) !== BASE ? `<span class="muted num" style="font-size:.8rem">${rateOf(accCur(a.id)) ? '≈ ' + money(bal[a.id] || 0) : 'Cambio ' + accCur(a.id) + ' mancante'}</span>` : ''}</button>`).join('')}</div>`
       : `<div class="empty"><p>Aggiungi il tuo primo conto: conto corrente, carta, contanti o conto titoli.</p><button class="btn primary" data-act="new-acc">+ Conto</button></div>`}
@@ -3147,7 +3169,7 @@ function networthChart(W) {
     let inv;
     if (m === cur) inv = investTotal();
     else { const s = snaps.filter(x => x.date <= endD).pop(); inv = s ? +s.invest || 0 : 0; }
-    return { m, liq, nw: liq + inv };
+    return { m, liq, nw: liq + inv + receivTotal(endD) };
   });
   const H = 240, pl = 52, pr = 18, pt = 30, pb = 24, iw = W - pl - pr, ih = H - pt - pb;
   const lo0 = Math.min(0, ...pts.map(p => Math.min(p.liq, p.nw)));
@@ -3183,7 +3205,7 @@ function fieldHTML(f) {
   else if (f.type === 'checks') return `<div class="field" data-f="${f.id}"><label>${esc(f.label)}</label><div class="checks">${f.options.map((o, i) => `<label class="check"><input type="checkbox" data-multi name="${f.id}" id="${id}-${i}" value="${esc(o.v)}" ${(v || []).includes(o.v) ? 'checked' : ''}> ${esc(o.l)}</label>`).join('')}</div></div>`;
   else if (f.type === 'checkbox') return `<label class="check" data-f="${f.id}"><input type="checkbox" id="${id}" name="${f.id}" ${v ? 'checked' : ''}> ${esc(f.label)}</label>`;
   else if (f.type === 'color') inner = `<div style="display:flex;gap:6px;flex-wrap:wrap">${(f.palette || PALETTE).map(c => `<label style="cursor:pointer"><input type="radio" name="${f.id}" value="${c}" ${c === v ? 'checked' : ''} style="position:absolute;opacity:0" ${c === (f.palette || PALETTE)[0] ? `id="${id}"` : ''}><span class="dot" style="width:24px;height:24px;background:${c};outline:${c === v ? '2px solid var(--fg)' : 'none'};outline-offset:2px" data-swatch></span></label>`).join('')}</div>`;
-  else inner = `<input class="input${f.num ? ' num' : ''}" id="${id}" name="${f.id}" type="${f.type || 'text'}" ${f.type === 'date' ? `min="${MIN_DATE}" max="${MAX_DATE()}"` : f.type === 'month' ? `min="${MIN_YM}" max="${MAX_YM()}"` : ''} ${f.num ? 'inputmode="decimal"' : ''} value="${esc(f.num && v !== '' ? String(v).replace('.', ',') : v)}" ${f.placeholder ? `placeholder="${esc(f.placeholder)}"` : ''} ${f.required ? 'required' : ''} autocomplete="off">`;
+  else inner = `<input class="input${f.num ? ' num' : ''}" id="${id}" name="${f.id}" type="${f.type || 'text'}" ${f.list ? `list="${f.list}" autocomplete="off"` : ''} ${f.type === 'date' ? `min="${MIN_DATE}" max="${MAX_DATE()}"` : f.type === 'month' ? `min="${MIN_YM}" max="${MAX_YM()}"` : ''} ${f.num ? 'inputmode="decimal"' : ''} value="${esc(f.num && v !== '' ? String(v).replace('.', ',') : v)}" ${f.placeholder ? `placeholder="${esc(f.placeholder)}"` : ''} ${f.required ? 'required' : ''} autocomplete="off">`;
   return `<div class="field" data-f="${f.id}">${lab}${inner}</div>`;
 }
 function openForm(o) {
@@ -3259,7 +3281,10 @@ function txForm(t, preset) {
       [{ id: 'clientId', label: 'Cliente', type: 'select', value: t.clientId || '', options: clientChoices(t.clientId, '— Nessun cliente —') },
        { id: 'link', label: 'Riferito a', type: 'select', value: t.packageId ? 'p:' + t.packageId : t.visitId ? 'v:' + t.visitId : '', options: [{ v: '', l: '—' }] }],
       ...(t.paidBy ? [{ id: 'byOther', label: 'Pagata da un\'altra persona', type: 'checkbox', value: true },
-      { id: 'paidBy', label: 'Chi ha pagato', value: t.paidBy }] : [])
+      { id: 'paidBy', label: 'Chi ha pagato', value: t.paidBy }] : []),
+      { id: 'advance', label: 'Anticipata per un\'altra persona', type: 'checkbox', value: !!(+t.forOthers > 0) },
+      { id: 'isReimb', label: 'Rimborso di soldi anticipati', type: 'checkbox', value: !!t.reimb },
+      [{ id: 'othersAmt', label: 'Da farti rimborsare', num: true, value: +t.forOthers > 0 ? +(+t.forOthers / (txCur(t) !== BASE && +t.rate ? +t.rate : 1)).toFixed(2) : '', placeholder: 'Tutto l\'importo' }, { id: 'owedBy', label: 'Da chi', value: t.owedBy || '', placeholder: 'Es. Marco', list: 'people-list' }]
     ],
     onChange(v, form, ev) {
       const g = v.kind === 'giroconto';
@@ -3277,7 +3302,11 @@ function txForm(t, preset) {
         if (FX_ONLINE) { const cur = v.currency, d = v.date; fxFetch(cur, d).then(r => { if (r && form.isConnected && form.elements.currency.value === cur) fill(r.rate, 'cambio BCE del ' + dShort(r.date)); }); }
       } else updHint('');
       const ac = v.kind === 'accantonamento', other = v.kind === 'spesa' && !!v.byOther;
-      showField(form, 'byOther', v.kind === 'spesa'); showField(form, 'paidBy', other); showField(form, 'accountId', !other);
+      const adv = v.kind === 'spesa' && !other && !!v.advance, rb = v.kind === 'entrata' && !!v.isReimb;
+      showField(form, 'advance', v.kind === 'spesa' && !other); showField(form, 'isReimb', v.kind === 'entrata');
+      showField(form, 'othersAmt', adv); showField(form, 'owedBy', adv || rb);
+      if (!form.querySelector('#people-list')) form.insertAdjacentHTML('beforeend', `<datalist id="people-list">${Object.values(receivables()).map(e => `<option value="${esc(e.name)}">`).join('')}</datalist>`);
+      showField(form, 'byOther', v.kind === 'spesa' && !adv); showField(form, 'paidBy', other); showField(form, 'accountId', !other);
       const rt = v.kind === 'rettifica';
       showField(form, 'dir', rt); showField(form, 'toAccountId', g || ac); showField(form, 'categoryId', !g && !rt);
       form.querySelector('[data-f="accountId"] label').textContent = g || ac ? 'Dal conto' : 'Conto';
@@ -3318,12 +3347,16 @@ function txForm(t, preset) {
       if (v.kind === 'accantonamento' && !v.categoryId) return 'Scegli la categoria della spesa futura (es. Tasse).';
       if ((v.kind === 'spesa' || v.kind === 'entrata') && !v.categoryId) return 'Scegli la categoria del movimento.';
       if (v.kind === 'spesa' && v.byOther && !String(v.paidBy || '').trim()) return 'Scrivi chi ha pagato la spesa.';
+      if (((v.kind === 'spesa' && v.advance && !v.byOther) || (v.kind === 'entrata' && v.isReimb)) && !String(v.owedBy || '').trim()) return v.kind === 'spesa' ? 'Scrivi per chi hai anticipato la spesa.' : 'Scrivi chi ti ha rimborsato.';
+      if (v.kind === 'spesa' && v.advance && v.othersAmt && !(parseNum(v.othersAmt) > 0 && parseNum(v.othersAmt) <= parseNum(v.amount))) return 'La parte da farti rimborsare deve essere tra zero e l\'importo della spesa.';
     },
     async onSubmit(v) {
       const orig = Math.round(parseNum(v.amount) * 100) / 100, rate = v.currency === BASE ? 1 : parseNum(v.rate);
       const doc = { kind: v.kind, amount: Math.round(orig * rate * 100) / 100, date: v.date, note: v.note.trim(), accountId: v.accountId, createdAt: t.createdAt || Date.now() };
       if (v.kind === 'giroconto') doc.toAccountId = v.toAccountId; else if (v.kind === 'rettifica') doc.dir = v.dir === 'in' ? 'in' : 'out'; else if (v.kind === 'accantonamento') { doc.toAccountId = v.toAccountId; doc.categoryId = v.categoryId || ''; } else { doc.categoryId = v.categoryId || ''; }
       if (v.kind === 'spesa' && v.byOther) doc.paidBy = String(v.paidBy).trim();
+      if (v.kind === 'spesa' && !v.byOther && v.advance) { doc.forOthers = Math.round((v.othersAmt ? parseNum(v.othersAmt) : orig) * rate * 100) / 100; doc.owedBy = String(v.owedBy).trim(); }
+      if (v.kind === 'entrata' && v.isReimb) { doc.reimb = true; doc.owedBy = String(v.owedBy).trim(); }
       if (v.currency !== BASE) { doc.currency = v.currency; doc.origAmount = orig; doc.rate = rate; }
       if (v.kind === 'spesa' || v.kind === 'accantonamento') doc.scope = v.scope || 'personale';
       if (v.kind === 'entrata' && v.clientId) {
@@ -3929,6 +3962,7 @@ document.addEventListener('click', e => {
   if (a === 'year') { S.ui.year = String(Math.min(MAX_YEAR(), Math.max(MIN_YEAR, +S.ui.year + +t.dataset.d))); render(); return; }
   if (a === 'month') { S.ui[t.dataset.key] = clampYM(addMonths(S.ui[t.dataset.key], +t.dataset.d)); render(); return; }
   if (a === 'new-tx') return txForm();
+  if (a === 'reimb') return txForm(null, { kind: 'entrata', reimb: true, owedBy: t.dataset.name, amount: +t.dataset.amt, note: 'Rimborso da ' + t.dataset.name, accountId: S.accounts.find(x => !x.archived && x.type === 'conto')?.id || undefined });
   if (a === 'edit-tx') { const tx = byId('transactions', id); return tx && tx.kind === 'investimento' ? pacBuyForm(byId('holdings', tx.holdingId), tx) : txForm(tx); }
   if (a === 'pac-buy') return pacBuyForm(byId('holdings', id), null, true);
   if (a === 'hold-buy') return pacBuyForm(byId('holdings', id));
