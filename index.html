@@ -28,7 +28,7 @@
 <link rel="apple-touch-startup-image" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/splash/splash-640x1136.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 /* Layout: sidebar a sinistra su desktop, barra di navigazione in basso su telefono; contenuto a griglia di pannelli sobri. */
 :root{
@@ -253,6 +253,17 @@ details.sec .sec-body{display:flex;flex-direction:column;gap:8px;padding-bottom:
 .cbox-opt{border:0;background:none;text-align:left;font:inherit;color:inherit;padding:10px 12px;cursor:pointer}.cbox-opt+.cbox-opt{border-top:1px solid var(--line)}
 .cbox-opt:hover,.cbox-opt.on{background:var(--surface-2)}.cbox-opt.on{font-weight:600}.cbox-opt.ph{color:var(--muted)}.cbox-none{padding:10px 12px;color:var(--muted)}
 .pill::first-letter,small::first-letter,label::first-letter,.muted::first-letter,.cbox-opt::first-letter,.ck-txt b::first-letter,.form-err::first-letter,.toast::first-letter{text-transform:uppercase}
+.cl-left{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:52px;padding:5px 7px;border-radius:9px;background:rgba(31,111,197,.12);color:#1F6FC5;line-height:1}
+.cl-left b{font-family:var(--f-cond,var(--f-display));font-size:1.4rem;font-weight:700}
+.cl-left small{font-size:.62rem;margin-top:2px;opacity:.9}
+.cl-left.mo{background:var(--surface-2);color:var(--fg)}
+.cl-left.low{background:rgba(184,150,62,.18);color:#8A6A22}
+.cl-left.none{background:none;color:var(--muted);font-size:1rem;min-width:40px}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .cl-left{color:#8EC2F5;background:rgba(95,164,236,.16)}:root:not([data-theme="light"]) .cl-left.mo{color:var(--fg);background:var(--surface-2)}:root:not([data-theme="light"]) .cl-left.low{background:rgba(207,180,106,.16);color:#D9C27E}}
+:root[data-theme="dark"] .cl-left{color:#8EC2F5;background:rgba(95,164,236,.16)}:root[data-theme="dark"] .cl-left.mo{color:var(--fg);background:var(--surface-2)}:root[data-theme="dark"] .cl-left.low{background:rgba(207,180,106,.16);color:#D9C27E}
+.cl-sum .t small .pos{color:var(--pos);white-space:nowrap}.cl-sum .t small .neg{color:var(--neg);white-space:nowrap}
+.cl .cl-sum .t small{white-space:normal;overflow:visible}
+.cl-left small::first-letter{text-transform:none}
 .ck-group{display:flex;flex-direction:column;gap:6px;min-width:0}.ck-h{font-weight:600;font-size:.88rem}
 .ck-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px}
 .ck-row+.ck-row{border-top:1px solid var(--line)}
@@ -643,6 +654,133 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
   .nav a{flex:0 0 auto!important;width:62px;scroll-snap-align:center}
   .nav a svg{width:27px!important;height:27px!important}
 }
+
+/* ================= Stile "Nerazzurro" (Variante B) =================
+   Intestazione nero → blu notte con riga azzurra, riepilogo bianco che vi si sovrappone,
+   titoli condensati maiuscoli, etichette dorate, azzurro per le azioni, oro al limite, corallo oltre. */
+:root[data-palette="inter"]{
+  --nz-black:#07090C; --nz-navy:#0F1F3D; --nz-blue:#1F6FC5; --nz-blue-2:#5FA4EC; --nz-gold:#B8963E; --nz-gold-txt:#94762C; --nz-gold-2:#E0C27A;
+  --nz-band:linear-gradient(155deg,#07090C 0%,#0B1428 55%,#14284F 100%);
+  --nz-head-fg:#F3EEE5; --nz-head-mute:#D9C27E; --nz-kp:rgba(15,31,61,.82);
+  --f-cond:"Barlow Condensed","Arial Narrow","Inter",system-ui,sans-serif;
+  --bg:#F0F2F5; --surface:#FFFFFF; --surface-2:#E8EBEF; --line:#DADEE4; --fg:#10141B; --muted:#5B6470;
+  --accent:#0F1F3D; --accent-soft:#E1ECF8; --on-accent:#FFFFFF;
+  --pos:rgba(78,130,104,.92); --neg:rgba(178,94,78,.92); --warn:#9A7A2E; --pos-soft:rgba(78,130,104,.12); --neg-soft:rgba(178,94,78,.12); --warn-soft:#F4EEDC;
+  --bar:#1F6FC5; --bar-ok:#1F6FC5; --bar-near:#B8963E; --bar-over:#C0705F;
+  --hero:var(--surface);--hero-fg:var(--fg);--hero-tile:transparent;--hero-muted:var(--muted);--hero-pos:var(--pos);--hero-neg:var(--neg);--hero-neu:transparent;
+  --tag-in:transparent;--tag-in-fg:var(--muted);--tag-out:transparent;--tag-out-fg:var(--muted);--tag-sav:transparent;--tag-sav-fg:var(--muted);
+  --shadow:0 1px 2px rgba(16,20,27,.05), 0 6px 18px rgba(16,20,27,.06);
+}
+@media (prefers-color-scheme: dark){:root[data-palette="inter"]:not([data-theme="light"]){
+  --bg:#1D232B; --surface:#28303A; --surface-2:#323B47; --line:#3A4450; --fg:#EEF1F4; --muted:#AEB7C1;
+  --accent:#5FA4EC; --accent-soft:rgba(95,164,236,.16); --on-accent:#0B1220;
+  --pos:#ADD8C2; --neg:#F4B3A4; --warn:#D9C27E; --pos-soft:rgba(173,216,194,.12); --neg-soft:rgba(244,179,164,.12); --warn-soft:rgba(207,180,106,.16);
+  --bar:#5FA4EC; --bar-ok:#5FA4EC; --bar-near:#D2AE60; --bar-over:#E08C7A;
+  --nz-kp:rgba(238,241,244,.9); --nz-gold-txt:#CFB46A;
+  --hero:var(--surface);--hero-fg:var(--fg);--hero-muted:var(--muted);--hero-pos:var(--pos);--hero-neg:var(--neg);
+  --shadow:0 1px 2px rgba(0,0,0,.25), 0 8px 20px rgba(0,0,0,.22); color-scheme:dark}}
+:root[data-palette="inter"][data-theme="dark"]{
+  --bg:#1D232B; --surface:#28303A; --surface-2:#323B47; --line:#3A4450; --fg:#EEF1F4; --muted:#AEB7C1;
+  --accent:#5FA4EC; --accent-soft:rgba(95,164,236,.16); --on-accent:#0B1220;
+  --pos:#ADD8C2; --neg:#F4B3A4; --warn:#D9C27E; --pos-soft:rgba(173,216,194,.12); --neg-soft:rgba(244,179,164,.12); --warn-soft:rgba(207,180,106,.16);
+  --bar:#5FA4EC; --bar-ok:#5FA4EC; --bar-near:#D2AE60; --bar-over:#E08C7A;
+  --nz-kp:rgba(238,241,244,.9); --nz-gold-txt:#CFB46A;
+  --hero:var(--surface);--hero-fg:var(--fg);--hero-muted:var(--muted);--hero-pos:var(--pos);--hero-neg:var(--neg);
+  --shadow:0 1px 2px rgba(0,0,0,.25), 0 8px 20px rgba(0,0,0,.22); color-scheme:dark}
+
+/* intestazione delle sezioni */
+:root[data-palette="inter"] .head{background:var(--nz-band);color:var(--nz-head-fg);border-bottom:3px solid var(--nz-blue);border-radius:16px;padding:20px 22px 22px;align-items:center;position:relative}
+:root[data-palette="inter"] .head:has(+ .hero, + .kpis, + .panel, + .cl-tools){padding-bottom:46px}
+:root[data-palette="inter"] .head .eyebrow{color:var(--nz-head-mute);letter-spacing:.12em}
+:root[data-palette="inter"] .head h1{font-family:var(--f-cond);font-weight:800;text-transform:uppercase;font-size:2.2rem;line-height:1;letter-spacing:.01em;color:var(--nz-head-fg)}
+:root[data-palette="inter"] .head.title-only .eyebrow{font-family:var(--f-cond);font-weight:800;font-size:2.1rem;letter-spacing:.01em;color:var(--nz-head-fg);line-height:1}
+:root[data-palette="inter"] .head .btn{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.28);color:#fff}
+:root[data-palette="inter"] .head .btn.primary{background:var(--nz-blue);border-color:var(--nz-blue);color:#fff}
+:root[data-palette="inter"] .head .icon-btn,:root[data-palette="inter"] .head .eye-btn{color:rgba(255,255,255,.85)}
+:root[data-palette="inter"] .head .icon-btn:hover{background:rgba(255,255,255,.12);color:#fff}
+:root[data-palette="inter"] .head .month-nav{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#fff}
+:root[data-palette="inter"] .head .nav-pick{color:#fff;background-image:none;padding-right:8px}
+:root[data-palette="inter"] .head .nav-pick option,:root[data-palette="inter"] .head .nav-pick optgroup{color:#10141B}
+/* ciò che segue l'intestazione le si sovrappone */
+:root[data-palette="inter"] .head+.hero,:root[data-palette="inter"] .head+.kpis,:root[data-palette="inter"] .head+.panel,:root[data-palette="inter"] .head+.cl-tools{margin-top:-46px;position:relative;z-index:1}
+@media (max-width:760px){
+  :root[data-palette="inter"] .head{border-radius:0 0 16px 16px;margin-top:-18px;margin-left:calc(-1 * max(16px, env(safe-area-inset-left,0px)));margin-right:calc(-1 * max(16px, env(safe-area-inset-right,0px)));padding:18px max(16px, env(safe-area-inset-right,0px)) 18px max(16px, env(safe-area-inset-left,0px))}
+  :root[data-palette="inter"] .head:has(+ .hero, + .kpis, + .panel, + .cl-tools){padding-bottom:44px}
+  :root[data-palette="inter"] .head.with-nav .eyebrow{font-family:var(--f-cond);font-weight:800;font-size:1.75rem;letter-spacing:.01em;color:var(--nz-head-fg);text-transform:uppercase;line-height:1}
+  :root[data-palette="inter"] .head.title-only .eyebrow{font-size:1.95rem}
+  /* titolo intero: se non c'è spazio, i pulsanti vanno sulla riga sotto */
+  :root[data-palette="inter"] .head.with-nav{flex-wrap:wrap;row-gap:10px}
+  :root[data-palette="inter"] .head.with-nav>div:first-child{flex:1 0 auto}
+  :root[data-palette="inter"] .head.with-nav .eyebrow{overflow:visible;text-overflow:clip}
+  :root[data-palette="inter"] .head.with-nav .head-actions{margin-left:auto}
+  :root[data-palette="inter"] .head .month-nav .nav-pick{font-size:.84rem;padding-left:0;padding-right:2px}
+  :root[data-palette="inter"] .head .month-nav .icon-btn{width:24px}
+  :root[data-palette="inter"] .head .eye-btn{width:26px}
+  :root[data-palette="inter"] .head.with-nav .head-actions{gap:4px}
+  :root[data-palette="inter"] .head+.hero,:root[data-palette="inter"] .head+.kpis,:root[data-palette="inter"] .head+.panel,:root[data-palette="inter"] .head+.cl-tools{margin-top:-40px}
+  :root[data-palette="inter"] .banner+.head{margin-top:0;border-radius:16px;margin-left:0;margin-right:0}
+}
+
+/* riepilogo bianco sovrapposto */
+:root[data-palette="inter"] .hero{background:var(--surface);color:var(--fg);border-radius:12px;box-shadow:0 10px 24px rgba(10,14,20,.14);padding:14px 12px;gap:10px;border:1px solid var(--line)}
+:root[data-palette="inter"] .hero .v,:root[data-palette="inter"] .kpi .v{font-family:var(--f-cond);font-weight:700;letter-spacing:.01em;color:var(--nz-kp)}
+:root[data-palette="inter"] .hero-top .v{font-size:2.3rem}
+:root[data-palette="inter"] .hero-tiles{gap:0}
+:root[data-palette="inter"] .hero-tile{border-radius:0;padding:6px 4px;gap:2px}
+:root[data-palette="inter"] .hero-tile+.hero-tile{border-left:1px solid var(--line)}
+:root[data-palette="inter"] .hero-tile .v{font-size:1.4rem}
+:root[data-palette="inter"] .hero .tag{background:transparent!important;color:var(--muted)!important;font-size:.64rem;text-transform:uppercase;letter-spacing:.07em;padding:0;order:2}
+:root[data-palette="inter"] .hero .v.pos,:root[data-palette="inter"] .kpi .v.pos{color:var(--pos)!important}
+:root[data-palette="inter"] .hero .v.neg,:root[data-palette="inter"] .kpi .v.neg{color:var(--neg)!important}
+:root[data-palette="inter"] .kpis{border-radius:12px;box-shadow:0 10px 24px rgba(10,14,20,.12)}
+:root[data-palette="inter"] .kpi .eyebrow{order:2;font-size:.64rem}
+:root[data-palette="inter"] .kpi .s{order:3;font-size:.74rem}
+:root[data-palette="inter"] .kpi .v{font-size:1.6rem}
+:root[data-palette="inter"] .kpi .v.warn{color:var(--warn)!important}
+
+/* pannelli: titolo come etichetta dorata */
+:root[data-palette="inter"] .panel{border-radius:12px}
+:root[data-palette="inter"] .panel-h h2{font-family:var(--f-body);font-size:.74rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--nz-gold-txt)}
+:root[data-palette="inter"] .cl{border-radius:12px}
+
+/* avvisi: grigio con bordo oro */
+:root[data-palette="inter"] .banner{background:var(--surface-2);border:0;border-left:3px solid var(--nz-gold);border-radius:10px}
+:root[data-palette="inter"] .alert-ic{background:var(--nz-gold);color:#fff}
+
+/* barre: azzurro, oro al limite, corallo oltre */
+:root[data-palette="inter"] .bar{height:7px;background:var(--surface-2)}
+:root[data-palette="inter"] .bar i{background:linear-gradient(90deg,#1F6FC5,#5FA4EC)}
+
+/* pulsanti, pillole, menù e tasto + */
+:root[data-palette="inter"] .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+:root[data-palette="inter"] .fab{background:var(--nz-blue)!important;color:#fff!important;border-radius:12px!important;box-shadow:0 8px 18px rgba(31,111,197,.35)!important}
+:root[data-palette="inter"] .ctag.pt{background:rgba(31,111,197,.12);color:var(--nz-blue)}
+:root[data-palette="inter"] .ctag.co{background:rgba(15,31,61,.10);color:var(--nz-navy)}
+:root[data-palette="inter"] .ctag.nu{background:rgba(184,150,62,.16);color:var(--nz-gold-txt)}
+@media (prefers-color-scheme: dark){:root[data-palette="inter"]:not([data-theme="light"]) .ctag.pt{background:rgba(95,164,236,.18);color:#8EC2F5}:root[data-palette="inter"]:not([data-theme="light"]) .ctag.co{background:rgba(157,179,211,.18);color:#C8D3E3}:root[data-palette="inter"]:not([data-theme="light"]) .hero{--hero-tile:transparent}:root[data-palette="inter"]:not([data-theme="light"]) .cl-left.none{background:none;color:var(--muted)}}
+:root[data-palette="inter"][data-theme="dark"] .ctag.pt{background:rgba(95,164,236,.18);color:#8EC2F5}:root[data-palette="inter"][data-theme="dark"] .ctag.co{background:rgba(157,179,211,.18);color:#C8D3E3}:root[data-palette="inter"][data-theme="dark"] .hero{--hero-tile:transparent}:root[data-palette="inter"][data-theme="dark"] .cl-left.none{background:none;color:var(--muted)}
+@media (max-width:760px){
+  :root[data-palette="inter"] .nav a[aria-current="page"]{color:var(--nz-blue)!important}
+  :root[data-palette="inter"] .nav-ind{background:rgba(31,111,197,.14)!important}
+}
+:root[data-palette="inter"] .nav a[aria-current="page"]{color:var(--nz-blue)}
+/* appuntamenti: striscia del colore del servizio (PT azzurro, coaching blu notte, consulenza azzurro chiaro, visite oro) e ora in evidenza */
+:root[data-palette="inter"] .ap-main{border-left:3px solid var(--svc,var(--nz-blue));padding-left:10px}
+:root[data-palette="inter"] .ap-row[data-svc="pt"]{--svc:#1F6FC5}
+:root[data-palette="inter"] .ap-row[data-svc="coaching"]{--svc:#0F1F3D}
+:root[data-palette="inter"] .ap-row[data-svc="consulenza"]{--svc:#5FA4EC}
+:root[data-palette="inter"] .ap-row[data-svc="prima"],:root[data-palette="inter"] .ap-row[data-svc="controllo"]{--svc:#B8963E}
+@media (prefers-color-scheme: dark){:root[data-palette="inter"]:not([data-theme="light"]) .ap-row[data-svc="coaching"]{--svc:#9DB3D3}}
+:root[data-palette="inter"][data-theme="dark"] .ap-row[data-svc="coaching"]{--svc:#9DB3D3}
+.nw-detail{border-top:1px solid var(--line);margin-top:10px;padding-top:10px;display:flex;flex-direction:column;gap:5px;font-size:.88rem}
+.nw-d-h{display:flex;justify-content:space-between;align-items:baseline}.nw-d-h b.num{font-family:var(--f-cond,var(--f-display));font-size:1.25rem}
+.nw-d-r{display:flex;justify-content:space-between;color:var(--muted)}.nw-d-r .num{color:var(--fg)}.nw-d-r .num.pos{color:var(--pos)}.nw-d-r .num.neg{color:var(--neg)}
+.nw-dot.on{fill:#B8963E;stroke:#B8963E;stroke-width:2}
+:root[data-palette="inter"] .ap-time{font-family:var(--f-cond);font-weight:700;font-size:1.15rem;letter-spacing:.01em}
+/* torte: azzurro, blu notte, oro, poi le loro varianti; Altro in grigio acciaio */
+:root{--pie-1:#1F6FC5;--pie-2:#0F1F3D;--pie-3:#B8963E;--pie-4:#5FA4EC;--pie-5:#3A5683;--pie-6:#D9C27E;--pie-7:#9DB3D3;--pie-8:#6B7480;--pie-other:#A3ABB6}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--pie-1:#5FA4EC;--pie-2:#9DB3D3;--pie-3:#D2AE60;--pie-4:#2E7AD0;--pie-5:#E6D29A;--pie-6:#6C89B8;--pie-7:#C8D3E3;--pie-8:#8A94A3;--pie-other:#6B7480}}
+:root[data-theme="dark"]{--pie-1:#5FA4EC;--pie-2:#9DB3D3;--pie-3:#D2AE60;--pie-4:#2E7AD0;--pie-5:#E6D29A;--pie-6:#6C89B8;--pie-7:#C8D3E3;--pie-8:#8A94A3;--pie-other:#6B7480}
 </style>
 
 <div class="app">
@@ -665,7 +803,7 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '113'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '116'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1452,15 +1590,17 @@ function catDonut(byCat, o = {}) {
   let rows = Object.entries(byCat).filter(([, v]) => v > 0).sort((a, b) => otherLast(cat(a[0]), cat(b[0])) || b[1] - a[1]).map(([id, v]) => ({ c: cat(id), v }));
   if (!rows.length || !(tot > 0)) return '';
   if (!o.all && rows.length > 7) { const rest = rows.slice(6).reduce((x, r) => x + r.v, 0); rows = [...rows.slice(0, 6), { c: { name: 'Altre categorie', color: '#DCD8C7' }, v: rest }]; }
+  // colori della palette nerazzurra, in ordine; "Altro" sempre grigio acciaio
+  rows.forEach((r, i) => { r.col = /^altr/i.test(r.c?.name || '') ? 'var(--pie-other)' : `var(--pie-${Math.min(i, 7) + 1})`; });
   const R = 80, C = 2 * Math.PI * R, gap = rows.length > 1 ? 1.6 : 0;
   let off = 0, arcs = '';
   for (const r of rows) {
     const len = r.v / tot * C;
-    arcs += `<circle r="${R}" cx="100" cy="100" fill="none" stroke="${esc(r.c?.color || '#C9CDD6')}" stroke-width="30" stroke-dasharray="${Math.max(0.01, len - gap).toFixed(2)} ${(C - Math.max(0.01, len - gap)).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 100 100)"><title>${esc(r.c?.name || 'Senza categoria')} · ${money(r.v)} (${pctT(r.v / tot)})</title></circle>`;
+    arcs += `<circle r="${R}" cx="100" cy="100" fill="none" style="stroke:${r.col}" stroke-width="30" stroke-dasharray="${Math.max(0.01, len - gap).toFixed(2)} ${(C - Math.max(0.01, len - gap)).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 100 100)"><title>${esc(r.c?.name || 'Senza categoria')} · ${money(r.v)} (${pctT(r.v / tot)})</title></circle>`;
     off += len;
   }
   return `<div class="donut-wrap ${o.stack ? 'stack' : ''}"><div class="donut"><svg viewBox="0 0 200 200" role="img" aria-label="${esc(o.label || 'Ripartizione delle spese per categoria')}">${arcs}</svg><div class="donut-c"><span class="lbl">Totale</span><span class="v num">${money0(tot)}</span></div></div>
-    <div class="donut-leg">${rows.map(r => `<div class="list-row"><div class="l"><i class="dot" style="background:${esc(r.c?.color || '#C9CDD6')}"></i><span>${esc(r.c?.name || 'Senza categoria')}</span></div><span class="num"><span class="muted">${pct(r.v / tot)}</span>&nbsp; ${money0(r.v)}</span></div>`).join('')}</div></div>`;
+    <div class="donut-leg">${rows.map(r => `<div class="list-row"><div class="l"><i class="dot" style="background:${r.col}"></i><span>${esc(r.c?.name || 'Senza categoria')}</span></div><span class="num"><span class="muted">${pct(r.v / tot)}</span>&nbsp; ${money0(r.v)}</span></div>`).join('')}</div></div>`;
 }
 function yearBudgetPanel(year) {
   const y = yearBudget(year);
@@ -2087,16 +2227,29 @@ const saveOpenClients = () => { try { localStorage.setItem('luludex.openClients'
 // riassunto mostrato con la scheda chiusa
 function clientSummary(c) {
   const ps = clientPkgs(c.id), cur = ps.find(pkgOpen), vs = clientVisits(c.id);
-  let line;
-  if (cur) line = cur.kind === 'pt' ? `${isLessonPack(cur) ? 'PT' : `PT ${cur.months} mesi ·`} ${pkgDone(cur)}/${+cur.lessons || 0} lezioni` : `Coaching ${cur.months} mesi · fino al ${dShort(pkgEnd(cur))}`;
+  let line, left = '';
+  // a destra: lezioni rimaste (PT) o mesi rimasti (coaching), in evidenza
+  if (cur) {
+    if (cur.kind === 'pt') {
+      const tot = +cur.lessons || 0, rest = Math.max(0, tot - pkgDone(cur));
+      line = isLessonPack(cur) ? `PT ${tot} lezioni` : `PT ${cur.months} mesi`;
+      if (tot) left = `<span class="cl-left ${rest <= 2 ? 'low' : ''}" title="Lezioni rimaste"><b class="num">${rest}</b><small>${rest === 1 ? 'lezione' : 'lezioni'}</small></span>`;
+    } else {
+      line = `Coaching ${cur.months} mesi`;
+      const end = pkgEnd(cur), today = todayISO();
+      if (end) { const m = Math.max(0, Math.ceil((new Date(end + 'T12:00') - new Date(today + 'T12:00')) / (30.44 * 864e5))); left = `<span class="cl-left mo ${m <= 1 ? 'low' : ''}" title="Mesi rimasti"><b class="num">${m}</b><small>${m === 1 ? 'mese' : 'mesi'}</small></span>`; }
+    }
+  }
   else if (vs.length) line = `${VISIT[vs[0].kind]?.l || 'Visita'} del ${dShort(vs[0].date)}`;
   else line = ps.length ? 'Nessun abbonamento in corso' : 'Nessun abbonamento';
+  if (!left) left = '<span class="cl-left none" aria-hidden="true">—</span>';
+  const due = clientDue(c.id);
+  // sotto il nome: abbonamento e stato del pagamento
+  const lineHtml = esc(line) + (due > 0 ? ` · <span class="neg">Da saldare ${money0(due)}</span>` : cur || ps.length || vs.length ? ' · <span class="pos">In regola</span>' : '');
   const pills = [];
   if (c.inactive) pills.push('<span class="pill">Disattivato</span>');
-  if (!c.inactive && ps.some(p => pkgNearEnd(p))) pills.push('<span class="pill warn">Quasi al termine</span>');
   if (!c.inactive && ps.some(toRenew)) pills.push('<span class="pill warn">Da rinnovare</span>');
-  const due = clientDue(c.id); if (due > 0) pills.push(`<span class="pill neg num">Da saldare ${money0(due)}</span>`);
-  return { line, pills: pills.join('') };
+  return { line, lineHtml, left, pills: pills.join('') };
 }
 /* ---------- calendario e appuntamenti ---------- */
 const SERVICES = { pt: { l: 'PT', c: 'acc', done: 'Lezione fatta', g: '11' }, coaching: { l: 'Coaching / Schede', c: 'acc', done: 'Fatto', g: '4' }, consulenza: { l: 'Consulenza PT', c: 'acc', done: 'Fatta', g: '10' }, prima: { l: 'Prima visita', c: 'pos', done: 'Visita fatta', g: '9' }, controllo: { l: 'Visita di controllo', c: 'warn', done: 'Visita fatta', g: '9' } };
@@ -2120,7 +2273,7 @@ function ptPkgFor(clientId, date) {
 function apptRow(a) {
   const c = byId('clients', a.clientId), sv = SERVICES[a.service] || SERVICES.pt, late = !a.done && apptPast(a);
   const p = a.packageId ? byId('packages', a.packageId) : null;
-  return `<div class="ap-row ${a.done ? 'done' : ''} ${late ? 'late' : ''}">
+  return `<div class="ap-row ${a.done ? 'done' : ''} ${late ? 'late' : ''}" data-svc="${esc(a.service || 'pt')}">
     <button type="button" class="ap-main" data-act="edit-appt" data-id="${esc(a.id)}"><span class="ap-time">${esc(a.time || '—')}</span><span class="l"><b>${esc(apptNames(a))}</b></span></button>
     <span class="ap-side"><span class="pill ${sv.c === 'acc' ? 'work' : sv.c}">${esc(sv.l)}</span>${a.done
       ? `<span class="pill pos">✓ ${(SERVICES[a.service] || SERVICES.pt).done}</span><button type="button" class="btn small ghost" data-act="appt-undo" data-id="${esc(a.id)}">Annulla</button>`
@@ -2328,7 +2481,7 @@ function clientCards() {
   { const vis = new Set(list.map(c => c.id)); [...clSel].forEach(id => { if (!vis.has(id)) clSel.delete(id); }); }
   if (!list.length) return `<div class="empty"><p>${q ? 'Nessun cliente trovato.' : f === 'attivi' ? 'Nessun cliente con un pacchetto in corso o una visita negli ultimi 3 mesi.' : f === 'da-saldare' ? 'Tutti i pacchetti sono saldati.' : f === 'disattivati' ? 'Nessun cliente disattivato.' : 'Nessun cliente.'}</p></div>`;
   return list.map(c => { const ps = clientPkgs(c.id), open = openClients.has(c.id) || (q && list.length <= 3), sm = clientSummary(c);
-    return `<article class="cl ${open ? 'open' : ''} ${clSel.has(c.id) ? 'sel' : ''}"><div class="cl-sum" data-act="cl-toggle" data-id="${esc(c.id)}"><label class="cl-check" aria-label="Seleziona ${esc(c.name)}"><input type="checkbox" data-clsel="${esc(c.id)}" ${clSel.has(c.id) ? 'checked' : ''}></label><div class="t"><span class="cl-nm-row"><button type="button" class="cl-name" data-act="client-pays" data-id="${esc(c.id)}" title="Apri la scheda: dati, pagamenti e fatture">${esc(c.name)}</button><span class="ctags">${clientTags(c.id)}</span></span><small>${esc(sm.line)}</small></div>${sm.pills ? `<div class="pills">${sm.pills}</div>` : ''}<button type="button" class="cl-chev" data-act="cl-toggle" data-id="${esc(c.id)}" aria-expanded="${open}" aria-label="${open ? 'Chiudi' : 'Apri'} ${esc(c.name)}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
+    return `<article class="cl ${open ? 'open' : ''} ${clSel.has(c.id) ? 'sel' : ''}"><div class="cl-sum" data-act="cl-toggle" data-id="${esc(c.id)}"><label class="cl-check" aria-label="Seleziona ${esc(c.name)}"><input type="checkbox" data-clsel="${esc(c.id)}" ${clSel.has(c.id) ? 'checked' : ''}></label><div class="t"><span class="cl-nm-row"><button type="button" class="cl-name" data-act="client-pays" data-id="${esc(c.id)}" title="Apri la scheda: dati, pagamenti e fatture">${esc(c.name)}</button><span class="ctags">${clientTags(c.id)}</span></span><small>${sm.lineHtml}</small></div>${sm.pills ? `<div class="pills">${sm.pills}</div>` : ''}${sm.left}<button type="button" class="cl-chev" data-act="cl-toggle" data-id="${esc(c.id)}" aria-expanded="${open}" aria-label="${open ? 'Chiudi' : 'Apri'} ${esc(c.name)}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
       <div class="cl-body" ${open ? '' : 'hidden'}>
 ${clientBodyHTML(c)}</div></article>`; }).join('');
 }
@@ -2345,11 +2498,10 @@ VIEWS.clienti = () => {
   return `
   <div class="head title-only"><div><div class="eyebrow">Clienti</div></div>
     <div class="head-actions"><button class="btn" data-act="new-visit">+ Visita</button><button class="btn primary" data-act="new-client">+ Cliente</button></div></div>
-  <section class="kpis">
-    <div class="kpi"><span class="eyebrow">Clienti attivi</span><span class="v num">${nActiveAll}</span><span class="s">${open.length} pacchett${open.length === 1 ? 'o' : 'i'} in corso</span></div>
-    <div class="kpi"><span class="eyebrow">Da incassare</span><span class="v num ${due > 0 ? 'neg' : ''}">${money0(due)}</span></div>
-    <div class="kpi"><span class="eyebrow">Lezioni a ${MESI[+ym.slice(5) - 1]}</span><span class="v num">${lessonsM}</span><span class="s">Lezioni PT · ${visitsM} visit${visitsM === 1 ? 'a' : 'e'} nel mese</span></div>
-    <div class="kpi"><span class="eyebrow">Da rinnovare</span><span class="v num ${expiring.length ? 'warn' : ''}">${expiring.length}</span></div>
+  <section class="kpis k3">
+    <div class="kpi"><span class="eyebrow">Attivi</span><span class="v num">${nActiveAll}</span></div>
+    <div class="kpi"><span class="eyebrow">Lezioni ${MESI_B[+ym.slice(5) - 1]}</span><span class="v num">${lessonsM}</span></div>
+    <div class="kpi"><span class="eyebrow">Da incassare</span><span class="v num ${due > 0 ? 'pos' : ''}">${money0(due)}</span></div>
   </section>
   ${(() => {
     const ne = nearEndPkgs(), rn = expiring, vd = visitsDue(), ck = checksDue();
@@ -2814,8 +2966,8 @@ function budgetHero(inP, inA, outP, outA, pacP, pacA) {
   const savP = inP - outP - pacP, savA = inA - outA - pacA;
   const tile = (label, tag, plan, act, kind) => {
     const r = plan > 0 ? act / plan : 0, over = kind === 'out' ? r > 1 : false;
-    const color = kind === 'in' ? 'var(--pos)' : kind === 'out' ? (r > 1 ? 'var(--bar-over)' : r >= .9 ? 'var(--bar-near)' : 'var(--bar)') : (act < 0 ? 'var(--bar-over)' : 'var(--accent)');
-    return `<div class="hero-tile bh-tile"><span class="tag ${tag}">${label}</span><span class="v num ${plan < 0 ? 'neg' : ''}">${money0(plan)}</span>
+    const color = kind === 'in' ? 'var(--bar)' : kind === 'out' ? (r > 1 ? 'var(--bar-over)' : r >= .9 ? 'var(--bar-near)' : 'var(--bar)') : (act < 0 ? 'var(--bar-over)' : 'var(--accent)');
+    return `<div class="hero-tile bh-tile"><span class="tag ${tag}">${label}</span><span class="v num ${kind === 'in' ? 'pos' : kind === 'out' ? 'neg' : plan < 0 ? 'neg' : ''}">${money0(plan)}</span>
       <div class="bar bh-bar"><i style="width:${Math.max(0, Math.min(100, r * 100)).toFixed(1)}%;background:${color}"></i></div>
       <span class="s bh-s">Effettivo <b class="num ${over || (kind === 'sav' && act < 0) ? 'neg' : ''}">${money0(act)}</b>${plan > 0 ? ` · ${pct(r)}` : ''}</span></div>`;
   };
@@ -2931,7 +3083,7 @@ VIEWS.patrimonio = () => {
   <div class="head with-nav"><div><div class="eyebrow">Patrimonio</div><h1>Patrimonio</h1></div><div class="head-actions">${eyeBtn()}</div></div>
   ${heroCard('Patrimonio netto', money0(liquid + inv), [['Liquidità', 'sav', money0(liquid), liquid < 0 ? 'neg' : ''], ['Investimenti', 'neu', money0(inv)], ['Guadagno', inv - cost >= 0 ? 'in' : 'out', (inv - cost >= 0 ? '+' : '−') + money0(Math.abs(inv - cost)), inv - cost >= 0 ? 'pos' : 'neg']])}
   <div class="prop-actions"><button class="btn small" data-act="new-acc">+ Conto</button><button class="btn small primary" data-act="new-hold">+ Investimento</button></div>
-  <section class="panel"><div class="panel-h"><h2>Andamento del patrimonio netto</h2><div class="chart-legend"><span><i class="dot" style="background:var(--bar)"></i>Patrimonio netto</span><span><i class="dot" style="background:var(--chart-in)"></i>Liquidità</span></div></div><div class="chart" data-chart="networth"></div></section>
+  <section class="panel"><div class="panel-h"><h2>Andamento del patrimonio netto</h2><div class="chart-legend"><span><i class="dot" style="background:var(--bar)"></i>Patrimonio netto</span><span><i class="dot" style="background:var(--chart-in)"></i>Liquidità</span></div></div><div class="chart" data-chart="networth"></div><div class="nw-detail privacy" id="nw-detail">${nwDetailHTML(S.ui.nwSel || ymOf(todayISO()))}</div></section>
   <section class="panel"><div class="panel-h"><h2>Asset allocation</h2></div>
     <div class="alloc">${alloc.map(x => `<i style="flex:${x.v};background:${x.c}" title="${esc(x.k)}"></i>`).join('') || '<i style="flex:1;background:var(--surface-2)"></i>'}</div>
     <div class="legend">${alloc.map(x => `<span><i class="dot" style="background:${x.c}"></i>${esc(x.k)} <b class="num">${pct(x.v / allocT)}</b> <span class="muted num">${money0(x.v)}</span></span>`).join('')}</div></section>
@@ -3068,6 +3220,24 @@ function cashflowChart(W) {
   });
   return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Entrate e uscite degli ultimi 12 mesi">${g}</svg>`;
 }
+// Totali del patrimonio a fine mese (o oggi per il mese in corso)
+function nwTotals(ym) {
+  const cur = ymOf(todayISO()), endD = ym === cur ? todayISO() : lastDayOf(ym);
+  const liq = sumObj(balances(endD));
+  let inv = 0;
+  if (ym === cur) inv = investTotal();
+  else { const sn = [...S.snapshots].sort((a, b) => a.date.localeCompare(b.date)).filter(x => x.date <= endD).pop(); inv = sn ? +sn.invest || 0 : 0; }
+  return { liq, inv, tot: liq + inv };
+}
+// Dettaglio del mese scelto sul grafico, sotto il grafico stesso
+function nwDetailHTML(ym) {
+  const t = nwTotals(ym), p = nwTotals(addMonths(ym, -1)), d = t.tot - p.tot;
+  return `<div class="nw-d-h"><b>${esc(ymLabel(ym))}</b><b class="num">${money0(t.tot)}</b></div>
+    <div class="nw-d-r"><span>Liquidità</span><span class="num">${money0(t.liq)}</span></div>
+    <div class="nw-d-r"><span>Investimenti</span><span class="num">${money0(t.inv)}</span></div>
+    <div class="nw-d-r"><span>Variazione</span><span class="num ${d < 0 ? 'neg' : d > 0 ? 'pos' : ''}">${d >= 0 ? '+' : '−'}${money0(Math.abs(d))} sul mese prima</span></div>
+    <button type="button" class="btn small pk-mini" data-act="nw-more" data-m="${esc(ym)}" style="align-self:flex-start">Dettaglio dei conti</button>`;
+}
 function nwBreakdown(ym) {
   const cur = ymOf(todayISO()), endD = ym === cur ? todayISO() : lastDayOf(ym);
   const bal = balances(endD);
@@ -3159,7 +3329,7 @@ function networthChart(W) {
   g += `<path d="${line('nw')}L${x(pts.length - 1)},${y(lo0)}L${x(0)},${y(lo0)}Z" fill="var(--chart-out)" fill-opacity=".28"/>`;
   g += `<path d="${line('liq')}" fill="none" stroke="var(--chart-in)" stroke-width="2.5" stroke-dasharray="5 4" stroke-linecap="round"/>`;
   g += `<path d="${line('nw')}" fill="none" stroke="var(--bar)" stroke-width="2.5" stroke-linejoin="round"/>`;
-  pts.forEach((p, i) => { if (W > 420 || i % 2 === 1) g += `<text x="${x(i)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === pts.length - 1 ? 'end' : 'middle'}">${ymShort(p.m)}</text>`; g += `<circle cx="${x(i)}" cy="${y(p.nw)}" r="${i === pts.length - 1 ? 4.5 : 3}" fill="var(--bar)"><title>${ymLabel(p.m)} · ${money(p.nw)}</title></circle>`;
+  pts.forEach((p, i) => { if (W > 420 || i % 2 === 1) g += `<text x="${x(i)}" y="${H - 6}" text-anchor="${i === 0 ? 'start' : i === pts.length - 1 ? 'end' : 'middle'}">${ymShort(p.m)}</text>`; g += `<circle class="nw-dot ${p.m === (S.ui.nwSel || ymOf(todayISO())) ? 'on' : ''}" data-m="${p.m}" cx="${x(i)}" cy="${y(p.nw)}" r="${i === pts.length - 1 ? 4.5 : 3.5}" fill="var(--bar)"><title>${ymLabel(p.m)} · ${money(p.nw)}</title></circle>`;
     // cifra di ogni mese sopra il punto (compatta sui telefoni)
     const lbl = W < 700 ? kfmt(p.nw) : money0(p.nw), last = i === pts.length - 1;
     g += `<circle class="nw-hit" data-act="nw-point" data-m="${p.m}" cx="${x(i)}" cy="${y(p.nw)}" r="16" fill="transparent" style="cursor:pointer"><title>${ymLabel(p.m)}: tocca per il dettaglio</title></circle>`;
@@ -3868,7 +4038,8 @@ document.addEventListener('click', e => {
   if (a === 'gcal-off') { if (!t.classList.contains('armed')) { t.classList.add('armed'); t.textContent = 'Conferma: scollega'; return; } return gcalDisconnect(); }
   if (a === 'theme') { try { localStorage.setItem('luludex.theme', t.dataset.v); } catch (e) {} applyTheme(); render(); return; }
   if (a === 'fold-grp') { const k = t.dataset.k; if (folded[k]) delete folded[k]; else folded[k] = 1; try { localStorage.setItem('luludex.folded', JSON.stringify(folded)); } catch (e) {} render(); return; }
-  if (a === 'nw-point') return nwBreakdown(t.dataset.m);
+  if (a === 'nw-point') { const box = document.getElementById('nw-detail'); if (!box) return nwBreakdown(t.dataset.m); S.ui.nwSel = t.dataset.m; box.innerHTML = nwDetailHTML(t.dataset.m); document.querySelectorAll('.nw-dot').forEach(c => c.classList.toggle('on', c.dataset.m === t.dataset.m)); return; }
+  if (a === 'nw-more') return nwBreakdown(t.dataset.m);
   if (a === 'scope') { S.ui.scope = t.dataset.v; try { localStorage.setItem('luludex.scope', S.ui.scope); } catch (e) {} render(); return; }
   if (a === 'new-client') return clientForm();
   if (a === 'edit-client') return clientForm(byId('clients', id));
