@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Luludex</title>
-<meta name="theme-color" content="#07090C" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#07090C" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F0F2F5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1D232B" media="(prefers-color-scheme: dark)">
 <script>document.documentElement.dataset.palette='inter';try{var t=localStorage.getItem('luludex.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Luludex">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
@@ -869,7 +869,7 @@ body:not(.txsel-on) #txlist .tx-selrow{grid-template-columns:minmax(0,1fr)}
 .donut-wrap.stack{grid-template-columns:96px minmax(0,1fr)!important;justify-items:stretch!important;gap:14px!important;align-items:center}
 .donut-wrap.stack .donut{width:96px!important}
 .donut-wrap.stack .donut-c{display:none}
-.donut-wrap.stack .donut-leg .muted{display:none}
+.donut-wrap.stack .donut-leg .muted{font-size:.74rem}
 .donut-wrap.stack .donut-leg .list-row{padding:3px 0;border:0;font-size:.84rem}
 .pie-grid{display:flex!important;flex-direction:column;gap:18px}
 .pie-grid>.panel,.pie-grid>.panel.folded{align-self:stretch!important;width:100%}
@@ -916,15 +916,51 @@ body:not(.txsel-on) #txlist .tx-selrow{grid-template-columns:minmax(0,1fr)}
 /* menù in basso: Calendario, Clienti, Panoramica, Movimenti, Altro */
 .nav a.more-tab{display:none}
 @media (max-width:760px){
-  .nav a.more{display:none!important}
-  .nav a.more-tab{display:flex!important}
-  .nav{overflow:visible!important}
-  .nav a{flex:1 1 0!important;width:auto!important;min-width:0}
+  .nav a.more-tab{display:none!important}
+  .nav a{flex:0 0 auto!important;width:76px!important}
   :root[data-palette="inter"] .head .eye-btn{display:none}
   #view section.panel.boxed>.panel-h .chart-legend{display:none}
   /* Patrimonio: il valore come titolo */
   :root[data-palette="inter"] .head.nw-head .eyebrow{font-size:2rem!important}
 }
+
+/* ================= senza banda scura ================= */
+:root[data-palette="inter"] .head{background:none!important;color:var(--fg)!important;border:0!important;border-radius:0!important;margin:0!important;padding:4px 0 0!important;box-shadow:none!important}
+:root[data-palette="inter"] .head .eyebrow{color:var(--nz-gold-txt)!important}
+:root[data-palette="inter"] .head h1,:root[data-palette="inter"] .head.title-only .eyebrow,
+:root[data-palette="inter"] .head.with-nav>div:first-child>.eyebrow:only-child{color:var(--fg)!important;font-family:var(--f-cond)!important;font-weight:800!important;font-size:1.9rem!important;letter-spacing:.01em!important;text-transform:uppercase;line-height:1!important}
+:root[data-palette="inter"] .head .head-ctx{position:static!important;display:block;color:var(--nz-gold-txt)!important;font-size:.66rem;font-weight:600;letter-spacing:.13em;text-transform:uppercase;margin-bottom:4px}
+:root[data-palette="inter"] .head .btn{background:var(--surface)!important;border-color:var(--line)!important;color:var(--fg)!important}
+:root[data-palette="inter"] .head .btn.primary{background:var(--nz-blue)!important;border-color:var(--nz-blue)!important;color:#fff!important}
+:root[data-palette="inter"] .head .icon-btn,:root[data-palette="inter"] .head .eye-btn{color:var(--muted)!important}
+:root[data-palette="inter"] .head .month-nav{background:var(--surface)!important;border:1px solid var(--line)!important;color:var(--fg)!important}
+:root[data-palette="inter"] .head .nav-pick,:root[data-palette="inter"] .head .cal-range{color:var(--fg)!important}
+:root[data-palette="inter"] .head .flt-btn.on{background:var(--accent-soft)!important;color:var(--accent)!important}
+:root[data-palette="inter"] .head+.hero,:root[data-palette="inter"] .head+.kpis{margin:0!important}
+:root[data-palette="inter"] .hero,:root[data-palette="inter"] .kpis{box-shadow:var(--shadow)!important}
+@media (max-width:760px){
+  :root[data-palette="inter"] .head.with-nav .eyebrow{font-size:1.6rem!important}
+  :root[data-palette="inter"] .head .head-ctx{font-size:.62rem}
+  :root[data-palette="inter"] .head.with-nav h1{display:none}
+}
+/* sul telefono il titolo della sezione è sempre l'etichetta (h1 nascosto): stessa misura per tutti */
+@media (max-width:760px){
+  :root[data-palette="inter"] .head .eyebrow:not(.head-ctx),:root[data-palette="inter"] .head.title-only .eyebrow{font-family:var(--f-cond)!important;font-weight:800!important;font-size:1.6rem!important;color:var(--fg)!important;letter-spacing:.01em!important;text-transform:uppercase;line-height:1!important}
+}
+/* scheda cliente: intestazione chiara */
+.sheet[data-sheet-client]>header.sh-dark{background:var(--surface)!important;color:var(--fg)!important;border-bottom:1px solid var(--line)!important;padding:16px 18px!important}
+.sheet[data-sheet-client]>header.sh-dark h2{color:var(--fg)!important;font-size:1.6rem!important}
+.sheet[data-sheet-client]>header.sh-dark .sh-ctx{color:var(--nz-gold-txt)!important}
+.sheet[data-sheet-client]>header.sh-dark .icon-btn{color:var(--muted)!important}
+.sheet[data-sheet-client] .body>.sh-kpis{margin-top:0!important}
+/* Patrimonio: conti più compatti */
+.acc-list{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))!important;gap:8px!important}
+.acc{padding:9px 11px!important;gap:3px!important;border-radius:10px!important}
+.acc .v{font-size:1rem!important}
+.acc b{font-size:.84rem;font-weight:600}
+.acc .pill{font-size:.6rem;padding:1px 6px}
+.acc-top .bank-logo{width:22px!important;height:22px!important;font-size:.6rem!important}.acc-top img{width:22px!important;height:22px!important}
+@media (max-width:760px){.acc-list{grid-template-columns:1fr 1fr!important}}
 </style>
 
 <div class="app">
@@ -947,7 +983,7 @@ body:not(.txsel-on) #txlist .tx-selrow{grid-template-columns:minmax(0,1fr)}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '122'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '123'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1297,7 +1333,7 @@ function applyTheme() {
   if (t === 'auto') delete r.dataset.theme; else r.dataset.theme = t;
   const bg = getComputedStyle(r).getPropertyValue('--bg').trim();
   // la barra di stato del telefono ha lo stesso colore scuro dell'intestazione delle sezioni
-  $$('meta[name="theme-color"]').forEach(m => { m.content = '#07090C'; });
+  $$('meta[name="theme-color"]').forEach(m => { m.content = t === 'auto' ? (m.media.includes('dark') ? '#1D232B' : '#F0F2F5') : bg; });
 }
 // palette dei colori: sempre Nerazzurra
 function applyPalette() { if (document.documentElement.dataset.palette !== 'inter') document.documentElement.dataset.palette = 'inter'; }
@@ -1378,7 +1414,7 @@ const ROUTES = { calendario: 'Calendario', clienti: 'Clienti', panoramica: 'Pano
 const route = () => { const h = location.hash.slice(1); return ROUTES[h] ? h : 'calendario'; };
 // all'apertura dell'app si parte sempre dal Calendario (ricaricare la pagina invece resta dove sei)
 try { const nav = performance.getEntriesByType('navigation')[0]; if (location.hash && (!nav || nav.type !== 'reload')) history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
-const MORE_ROUTES = ['mensile', 'budget', 'patrimonio', 'obiettivi', 'impostazioni'];
+const MORE_ROUTES = ['budget', 'patrimonio', 'obiettivi', 'impostazioni'];
 const routeLabel = k => ROUTES[k];
 const navIcon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`;
 // Il menù viene creato una volta sola: cambiando sezione la "pillola" grigia scorre fino alla nuova icona
