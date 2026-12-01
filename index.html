@@ -720,14 +720,14 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 @media (max-width:760px){
   :root[data-palette="inter"] .head{border-radius:0 0 16px 16px;margin-top:-18px;margin-left:calc(-1 * max(16px, env(safe-area-inset-left,0px)));margin-right:calc(-1 * max(16px, env(safe-area-inset-right,0px)));padding:18px max(16px, env(safe-area-inset-right,0px)) 18px max(16px, env(safe-area-inset-left,0px))}
   :root[data-palette="inter"] .head:has(+ .hero, + .kpis, + .panel, + .cl-tools){padding-bottom:44px}
-  :root[data-palette="inter"] .head.with-nav .eyebrow{font-family:var(--f-cond);font-weight:800;font-size:1.75rem;letter-spacing:.01em;color:var(--nz-head-fg);text-transform:uppercase;line-height:1}
+  :root[data-palette="inter"] .head.with-nav .eyebrow{font-family:var(--f-cond);font-weight:800;font-size:1.55rem;letter-spacing:.01em;color:var(--nz-head-fg);text-transform:uppercase;line-height:1}
   :root[data-palette="inter"] .head.title-only .eyebrow{font-size:1.95rem}
   /* titolo intero: se non c'è spazio, i pulsanti vanno sulla riga sotto */
   :root[data-palette="inter"] .head.with-nav{flex-wrap:wrap;row-gap:10px}
   :root[data-palette="inter"] .head.with-nav>div:first-child{flex:1 0 auto}
   :root[data-palette="inter"] .head.with-nav .eyebrow{overflow:visible;text-overflow:clip}
   :root[data-palette="inter"] .head.with-nav .head-actions{margin-left:auto}
-  :root[data-palette="inter"] .head .month-nav .nav-pick{font-size:.84rem;padding-left:0;padding-right:2px}
+  :root[data-palette="inter"] .head .month-nav .nav-pick{font-size:.8rem;padding-left:0;padding-right:2px}
   :root[data-palette="inter"] .head .month-nav .icon-btn{width:24px}
   :root[data-palette="inter"] .head .eye-btn{width:26px}
   :root[data-palette="inter"] .head.with-nav .head-actions{gap:4px}
@@ -795,6 +795,37 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 :root{--pie-1:#1F6FC5;--pie-2:#0F1F3D;--pie-3:#B8963E;--pie-4:#5FA4EC;--pie-5:#3A5683;--pie-6:#D9C27E;--pie-7:#9DB3D3;--pie-8:#6B7480;--pie-other:#A3ABB6}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--pie-1:#5FA4EC;--pie-2:#9DB3D3;--pie-3:#D2AE60;--pie-4:#2E7AD0;--pie-5:#E6D29A;--pie-6:#6C89B8;--pie-7:#C8D3E3;--pie-8:#8A94A3;--pie-other:#6B7480}}
 :root[data-theme="dark"]{--pie-1:#5FA4EC;--pie-2:#9DB3D3;--pie-3:#D2AE60;--pie-4:#2E7AD0;--pie-5:#E6D29A;--pie-6:#6C89B8;--pie-7:#C8D3E3;--pie-8:#8A94A3;--pie-other:#6B7480}
+
+/* ---------- come nell'anteprima ---------- */
+.head-ctx{display:none}
+.srch-row{display:flex;gap:8px;align-items:center}.srch-row .input{flex:1;min-width:0}
+.srch-row .btn.on{background:var(--accent-soft);border-color:transparent;color:var(--accent)}
+.flt-box{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.cl-tools{gap:10px}
+.cl-list{gap:0!important;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.cl-list>.cl{border:0!important;border-radius:0!important;box-shadow:none!important;padding:12px 14px}
+.cl-list>.cl+.cl{border-top:1px solid var(--line)!important}
+.cl-list>.cl .cl-sum{margin:-12px -14px;padding:12px 14px;border-radius:0}
+.cl-list:not(.selmode) .cl-check{display:none}
+body:not(.txsel-on) #txlist .tx-check,body:not(.txsel-on) #txlist .tx-all{display:none}
+body:not(.txsel-on) #txlist .tx-selrow{grid-template-columns:minmax(0,1fr)}
+.cl-name{text-decoration:none!important;font-size:.98rem;font-weight:600}
+.flt-panel{padding:12px 14px}
+@media (max-width:760px){
+  :root[data-palette="inter"] .head-ctx{display:block;position:absolute;top:14px;left:max(16px, env(safe-area-inset-left,0px));right:max(16px, env(safe-area-inset-right,0px));color:var(--nz-head-mute);font-family:var(--f-body);font-size:.66rem;font-weight:600;letter-spacing:.13em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+  :root[data-palette="inter"] .head:has(.head-ctx){padding-top:34px}
+  /* barra in basso piatta: icona e nome sotto, voce attiva azzurra */
+  .side{left:0!important;right:0!important;bottom:0!important;border-radius:0!important;border:0!important;border-top:1px solid var(--line)!important;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px))!important;background:color-mix(in srgb, var(--surface) 94%, transparent)!important;box-shadow:0 -4px 16px rgba(10,14,20,.06)!important}
+  .nav{-webkit-mask-image:none!important;mask-image:none!important}
+  .nav a{flex-direction:column!important;gap:3px!important;padding:6px 0!important;border-radius:10px!important;color:var(--muted)!important}
+  .nav a span{display:block!important;font-size:.6rem;font-weight:600;letter-spacing:.01em;white-space:nowrap}
+  .nav a svg{width:22px!important;height:22px!important}
+  .nav a[aria-current="page"]{color:var(--nz-blue,var(--accent))!important}
+  .nav-ind{display:none!important}
+  .nav-badge{top:4px!important;left:calc(50% + 8px)!important}
+  .fab{bottom:calc(78px + env(safe-area-inset-bottom,0px))!important;border-radius:12px!important}
+  .toast{bottom:calc(86px + env(safe-area-inset-bottom,0px))!important}
+}
 </style>
 
 <div class="app">
@@ -817,7 +848,7 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '117'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '118'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1336,6 +1367,18 @@ const catIconSvg = (c, size = 18) => `<svg viewBox="0 0 24 24" width="${size}" h
 /* ---------- render ---------- */
 let raf = 0;
 function schedule() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); }); }
+// Piccola scritta dorata sopra il titolo della sezione (sul telefono)
+function headCtx(r) {
+  const today = todayISO();
+  return r === 'calendario' ? ((S.ui.calMode || 'settimana') === 'mese' ? 'Mese' : 'Settimana')
+    : r === 'clienti' ? 'Studio · ' + dayLabel(today)
+    : r === 'panoramica' ? 'Anno ' + S.ui.year
+    : r === 'mensile' || r === 'movimenti' ? ymLabel(S.ui.month)
+    : r === 'budget' ? (S.ui.budgetMode === 'anno' ? 'Anno ' + S.ui.budgetYear : ymLabel(S.ui.month))
+    : r === 'patrimonio' ? 'Conti e investimenti'
+    : r === 'obiettivi' ? 'Risparmio e ricorrenze'
+    : r === 'impostazioni' ? 'Luludex' : '';
+}
 function render() {
   { const st = $('#modal:not([hidden]) [data-stmt]'); if (st) setTimeout(() => { if ($('#modal:not([hidden]) [data-stmt]')) { const r = keepModalScroll(true); accStatement(st.dataset.stmt); r(); } }, 0); }
   { const sc = $('#modal:not([hidden]) [data-sheet-client]'); if (sc) setTimeout(() => { if ($('#modal:not([hidden]) [data-sheet-client]')) paymentsSheet(sc.dataset.sheetClient); }, 0); }
@@ -1353,7 +1396,9 @@ function render() {
   const r = route();
   const sx = window.scrollY;
   v.innerHTML = `<div class="banner" id="offline-banner" ${netDown && pendingWrites ? '' : 'hidden'}><div><b>Sei offline.</b> <span class="muted">Le modifiche sono salvate sul telefono e verranno inviate appena torna la connessione.</span></div></div>` + (isDemo() ? demoBanner() : '') + VIEWS[r]();
+  { const h = v.querySelector('.head'), ctx = headCtx(r); if (h && ctx && h.firstElementChild) h.firstElementChild.insertAdjacentHTML('afterbegin', `<small class="head-ctx">${esc(ctx)}</small>`); }
   if (SCOPED_VIEWS.includes(r)) { const h = v.querySelector('.head'); if (h) h.insertAdjacentHTML('afterend', scopeBar()); else v.insertAdjacentHTML('afterbegin', scopeBar()); }
+  document.body.classList.toggle('txsel-on', r === 'movimenti' && !!(S.ui.txFlt || txSel.size));
   addFolds(r);
   drawCharts();
   window.scrollTo(0, sx);
@@ -1698,14 +1743,17 @@ VIEWS.movimenti = () => {
   return `
   <div class="head with-nav"><div><div class="eyebrow">Movimenti</div><h1>${ymLabel(S.ui.month)}</h1></div>
     <div class="head-actions">${eyeBtn()}${monthNav('month')}<button class="btn primary hide-m" data-act="new-tx">+ Movimento</button></div></div>
-  <section class="panel">
+  <section class="panel flt-panel" data-nofold>
+    ${(() => { const n = (S.ui.fKind ? 1 : 0) + (S.ui.fCats.length ? 1 : 0) + (S.ui.fAcc ? 1 : 0) + (S.ui.allMonths ? 1 : 0);
+      return `<div class="srch-row"><input class="input" id="f-q" type="search" placeholder="Cerca movimenti…" aria-label="Cerca movimenti" value="${esc(S.ui.q)}"><button type="button" class="btn small ${S.ui.txFlt ? 'on' : ''}" data-act="tx-flt" aria-expanded="${!!S.ui.txFlt}">Filtri${n ? ' · ' + n : ''}</button></div>`; })()}
+    <div class="flt-box" ${S.ui.txFlt ? '' : 'hidden'}>
     <div class="filters">
-      <div class="field"><label for="f-q">Cerca</label><input class="input" id="f-q" type="search" placeholder="Descrizione, categoria, importo…" value="${esc(S.ui.q)}"></div>
       <div class="field"><label for="f-kind">Tipo</label><select class="input" id="f-kind">${types.map(([v, l]) => `<option value="${v}" ${S.ui.fKind === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
       <div id="f-cat-wrap">${fCatPicker()}</div>
       <div class="field"><label for="f-acc">Conto</label><select class="input" id="f-acc"><option value="">Tutti</option>${accOpts}</select></div>
     </div>
     <label class="check" style="margin-top:10px"><input type="checkbox" id="f-all" ${S.ui.allMonths ? 'checked' : ''}> Cerca in tutti i mesi</label>
+    </div>
   </section>
   <section class="panel privacy" id="txlist">${txListFiltered()}</section>
   <div class="bulk-bar" id="bulk-bar" hidden></div>`;
@@ -2535,12 +2583,14 @@ VIEWS.clienti = () => {
       ${group(vd.length === 1 ? '1 visita da saldare' : vd.length + ' visite da saldare', vd.map(v => ckRow(v.clientId, `${VISIT[v.kind]?.l || 'Visita'} del ${dShort(v.date)} · da saldare ${money0(visitDue(v))}`, `<button type="button" class="btn small pk-mini" data-act="visit-pay" data-id="${esc(v.id)}">Registra pagamento</button>`)))}
     </div></details>${ckBox}`; })()}
   <div class="cl-tools">
-    <div class="field"><label for="c-q">Cerca cliente</label><input class="input" id="c-q" type="search" placeholder="Nome, telefono, email…" value="${esc(S.ui.cq || '')}"></div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><button type="button" class="btn small ghost" data-act="cl-all" data-v="open">Apri tutti</button><button type="button" class="btn small ghost" data-act="cl-all" data-v="close">Chiudi tutti</button><label class="check" style="margin-left:4px"><input type="checkbox" id="cl-sel-all"> Seleziona tutti</label></div>
-    <div class="seg" role="group" aria-label="Tipo di cliente" style="min-width:min(100%,420px)">${[['', 'Tutti i tipi'], ['pt', 'PT'], ['coach', 'Coaching'], ['nutri', 'Nutrizione']].map(([v, l]) => `<button type="button" data-act="ctype" data-v="${v}" aria-pressed="${(S.ui.cType || '') === v}">${l}</button>`).join('')}</div>
+    <div class="srch-row"><input class="input" id="c-q" type="search" placeholder="Cerca cliente…" aria-label="Cerca cliente" value="${esc(S.ui.cq || '')}"><button type="button" class="btn small ${S.ui.clFlt ? 'on' : ''}" data-act="cl-flt" aria-expanded="${!!S.ui.clFlt}">Filtri${(S.ui.cType ? 1 : 0) + (f !== 'attivi' ? 1 : 0) ? ' · ' + ((S.ui.cType ? 1 : 0) + (f !== 'attivi' ? 1 : 0)) : ''}</button></div>
+    <div class="flt-box" ${S.ui.clFlt ? '' : 'hidden'}>
     <div class="seg" role="group" aria-label="Filtra clienti" style="min-width:min(100%,420px)">${[['tutti', 'Tutti'], ['attivi', 'In corso'], ['da-saldare', 'Da saldare'], ['disattivati', 'Disattivati']].map(([v, l]) => `<button type="button" data-act="cfilter" data-v="${v}" aria-pressed="${f === v}">${l}</button>`).join('')}</div>
+    <div class="seg" role="group" aria-label="Tipo di cliente" style="min-width:min(100%,420px)">${[['', 'Tutti i tipi'], ['pt', 'PT'], ['coach', 'Coaching'], ['nutri', 'Nutrizione']].map(([v, l]) => `<button type="button" data-act="ctype" data-v="${v}" aria-pressed="${(S.ui.cType || '') === v}">${l}</button>`).join('')}</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><button type="button" class="btn small ghost" data-act="cl-all" data-v="open">Apri tutti</button><button type="button" class="btn small ghost" data-act="cl-all" data-v="close">Chiudi tutti</button><label class="check" style="margin-left:4px"><input type="checkbox" id="cl-sel-all"> Seleziona tutti</label></div>
+    </div>
   </div>
-  ${S.clients.length ? `<div class="cl-list" id="cl-list">${clientCards()}</div><div class="bulk-bar" id="clbulk" hidden></div>` : `<section class="panel"><div class="empty"><p>Qui tieni traccia dei clienti: pacchetti PT e Coaching, lezioni fatte, visite nutrizionali e pagamenti.</p><button class="btn primary" data-act="new-client">Aggiungi il primo cliente</button></div></section>`}`;
+  ${S.clients.length ? `<div class="cl-list ${S.ui.clFlt || clSel.size ? 'selmode' : ''}" id="cl-list">${clientCards()}</div><div class="bulk-bar" id="clbulk" hidden></div>` : `<section class="panel"><div class="empty"><p>Qui tieni traccia dei clienti: pacchetti PT e Coaching, lezioni fatte, visite nutrizionali e pagamenti.</p><button class="btn primary" data-act="new-client">Aggiungi il primo cliente</button></div></section>`}`;
 };
 function clientForm(c) {
   const isNew = !c; c = c || {};
@@ -4107,6 +4157,8 @@ document.addEventListener('click', e => {
   if (a === 'edit-visit') return visitForm(byId('visits', id));
   if (a === 'visit-pay') return visitPay(byId('visits', id));
   if (a === 'cfilter') { S.ui.cFilter = t.dataset.v; render(); return; }
+  if (a === 'cl-flt') { S.ui.clFlt = !S.ui.clFlt; render(); return; }
+  if (a === 'tx-flt') { S.ui.txFlt = !S.ui.txFlt; render(); return; }
   if (a === 'ctype') { S.ui.cType = t.dataset.v; render(); return; }
   if (a === 'budget-all') return budgetAllForm();
   if (a === 'budget-mode') { S.ui.budgetMode = t.dataset.v; render(); return; }
