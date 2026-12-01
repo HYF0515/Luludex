@@ -873,6 +873,17 @@ body:not(.txsel-on) #txlist .tx-selrow{grid-template-columns:minmax(0,1fr)}
 .donut-wrap.stack .donut-leg .list-row{padding:3px 0;border:0;font-size:.84rem}
 .pie-grid{display:flex!important;flex-direction:column;gap:18px}
 .pie-grid>.panel,.pie-grid>.panel.folded{align-self:stretch!important;width:100%}
+/* computer e iPad: le tre torte affiancate, ognuna con la torta sopra e le voci sotto */
+@media (min-width:761px){
+  .pie-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:start}
+  .pie-grid>.panel.folded{align-self:start!important}
+  .pie-grid .donut-wrap.stack{grid-template-columns:minmax(0,1fr)!important;justify-items:center!important;gap:12px!important}
+  .pie-grid .donut-wrap.stack .donut{width:min(160px,100%)!important}
+  .pie-grid .donut-wrap.stack .donut-c{display:flex}
+  .pie-grid .donut-wrap.stack .donut-leg{width:100%}
+  .pie-grid .donut-leg .l span{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:normal!important;word-break:normal;hyphens:auto}
+  .pie-grid{align-items:stretch}.pie-grid>.panel:not(.folded)>.panel-b{height:calc(100% - 26px)}
+}
 /* movimenti */
 .tx-seg{width:100%}
 #txlist .txday{display:flex;justify-content:space-between;align-items:baseline;padding:10px 4px 8px;border:0;background:none;font-size:.68rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--nz-gold-txt,var(--warn))}
@@ -989,7 +1000,7 @@ body:not(.txsel-on) #txlist .tx-selrow{grid-template-columns:minmax(0,1fr)}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '124'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '125'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
