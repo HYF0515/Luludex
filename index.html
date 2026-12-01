@@ -956,7 +956,7 @@ body:not(.txsel-on) #txlist .tx-selrow{grid-template-columns:minmax(0,1fr)}
 @media (min-width:761px){:root[data-palette="inter"] .head .head-ctx{display:none!important}}
 /* sul telefono il titolo della sezione è sempre l'etichetta (h1 nascosto): stessa misura per tutti */
 @media (max-width:760px){
-  :root[data-palette="inter"] .head .eyebrow:not(.head-ctx),:root[data-palette="inter"] .head.title-only .eyebrow{font-family:var(--f-cond)!important;font-weight:800!important;font-size:1.6rem!important;color:var(--fg)!important;letter-spacing:.01em!important;text-transform:uppercase;line-height:1!important}
+  :root[data-palette="inter"] .head .eyebrow:not(.head-ctx),:root[data-palette="inter"] .head.title-only .eyebrow,:root[data-palette="inter"] .head.with-nav>div:first-child>.eyebrow:last-child{font-family:var(--f-cond)!important;font-weight:800!important;font-size:1.6rem!important;color:var(--fg)!important;letter-spacing:.01em!important;text-transform:uppercase;line-height:1!important}
 }
 /* scheda cliente: intestazione chiara */
 .sheet[data-sheet-client]>header.sh-dark{background:var(--surface)!important;color:var(--fg)!important;border-bottom:1px solid var(--line)!important;padding:16px 18px!important}
@@ -1000,7 +1000,7 @@ body:not(.txsel-on) #txlist .tx-selrow{grid-template-columns:minmax(0,1fr)}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '127'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '128'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
