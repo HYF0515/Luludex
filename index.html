@@ -844,7 +844,7 @@ body:not(.txsel-on) #txlist .tx-selrow{grid-template-columns:minmax(0,1fr)}
 /* computer e iPad: intestazione larga quanto tutta l'area della pagina, attaccata in alto */
 @media (min-width:761px){
   :root[data-palette="inter"] .head{margin-top:-28px;margin-left:calc(-1 * max(28px, env(safe-area-inset-left,0px)));margin-right:calc(-1 * max(28px, env(safe-area-inset-right,0px)));border-radius:0 0 18px 18px;padding-left:max(28px, env(safe-area-inset-left,0px));padding-right:max(28px, env(safe-area-inset-right,0px))}
-  :root[data-palette="inter"] .head.with-nav>div:first-child>.eyebrow:only-child{font-family:var(--f-cond);font-weight:800;font-size:2.2rem;letter-spacing:.01em;color:var(--nz-head-fg);text-transform:uppercase;line-height:1}
+  :root[data-palette="inter"] .head.with-nav>div:first-child>.eyebrow:last-child{font-family:var(--f-cond);font-weight:800;font-size:2.2rem;letter-spacing:.01em;color:var(--nz-head-fg);text-transform:uppercase;line-height:1}
 }
 @media (min-width:761px) and (max-width:1100px){:root[data-palette="inter"] .head{margin-left:calc(-1 * max(24px, env(safe-area-inset-left,0px)));margin-right:calc(-1 * max(24px, env(safe-area-inset-right,0px)))}}
 @media (max-width:760px){:root[data-palette="inter"] .head+.hero,:root[data-palette="inter"] .head+.kpis{margin-left:6px;margin-right:6px}:root[data-palette="inter"] .hero .tag,:root[data-palette="inter"] .kpi .eyebrow{letter-spacing:.04em;font-size:.6rem}}
@@ -939,7 +939,7 @@ body:not(.txsel-on) #txlist .tx-selrow{grid-template-columns:minmax(0,1fr)}
 :root[data-palette="inter"] .head{background:none!important;color:var(--fg)!important;border:0!important;border-radius:0!important;margin:0!important;padding:4px 0 0!important;box-shadow:none!important}
 :root[data-palette="inter"] .head .eyebrow{color:var(--nz-gold-txt)!important}
 :root[data-palette="inter"] .head h1,:root[data-palette="inter"] .head.title-only .eyebrow,
-:root[data-palette="inter"] .head.with-nav>div:first-child>.eyebrow:only-child{color:var(--fg)!important;font-family:var(--f-cond)!important;font-weight:800!important;font-size:1.9rem!important;letter-spacing:.01em!important;text-transform:uppercase;line-height:1!important}
+:root[data-palette="inter"] .head.with-nav>div:first-child>.eyebrow:last-child{color:var(--fg)!important;font-family:var(--f-cond)!important;font-weight:800!important;font-size:1.9rem!important;letter-spacing:.01em!important;text-transform:uppercase;line-height:1!important}
 :root[data-palette="inter"] .head .head-ctx{position:static!important;display:block;color:var(--nz-gold-txt)!important;font-size:.66rem;font-weight:600;letter-spacing:.13em;text-transform:uppercase;margin-bottom:4px}
 :root[data-palette="inter"] .head .btn{background:var(--surface)!important;border-color:var(--line)!important;color:var(--fg)!important}
 :root[data-palette="inter"] .head .btn.primary{background:var(--nz-blue)!important;border-color:var(--nz-blue)!important;color:#fff!important}
@@ -954,6 +954,8 @@ body:not(.txsel-on) #txlist .tx-selrow{grid-template-columns:minmax(0,1fr)}
   :root[data-palette="inter"] .head .head-ctx{font-size:.62rem}
   :root[data-palette="inter"] .head.with-nav h1{display:none}
 }
+/* computer e iPad: una sola scritta dorata sopra il titolo (niente riga di contesto ripetuta) */
+@media (min-width:761px){:root[data-palette="inter"] .head .head-ctx{display:none!important}}
 /* sul telefono il titolo della sezione è sempre l'etichetta (h1 nascosto): stessa misura per tutti */
 @media (max-width:760px){
   :root[data-palette="inter"] .head .eyebrow:not(.head-ctx),:root[data-palette="inter"] .head.title-only .eyebrow{font-family:var(--f-cond)!important;font-weight:800!important;font-size:1.6rem!important;color:var(--fg)!important;letter-spacing:.01em!important;text-transform:uppercase;line-height:1!important}
@@ -1000,7 +1002,7 @@ body:not(.txsel-on) #txlist .tx-selrow{grid-template-columns:minmax(0,1fr)}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '125'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '126'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -3335,7 +3337,7 @@ VIEWS.patrimonio = () => {
   const allocT = alloc.reduce((s, x) => s + x.v, 0) || 1;
   const hs = [...S.holdings].sort((a, b) => holdingValue(b) - holdingValue(a));
   return `
-  <div class="head with-nav nw-head"><div><div class="eyebrow privacy"><span class="num v">${money0(liquid + inv)}</span></div><h1 class="privacy"><span class="num v">${money0(liquid + inv)}</span></h1></div><div class="head-actions">${eyeBtn()}</div></div>
+  <div class="head with-nav nw-head"><div><div class="eyebrow privacy"><span class="lbl-long">Patrimonio netto</span><span class="lbl-short num v">${money0(liquid + inv)}</span></div><h1 class="privacy"><span class="num v">${money0(liquid + inv)}</span></h1></div><div class="head-actions">${eyeBtn()}</div></div>
   ${heroCard('', '', [['Liquidità', 'sav', money0(liquid), liquid < 0 ? 'neg' : ''], ['Investimenti', 'neu', money0(inv)], ['Guadagno', inv - cost >= 0 ? 'in' : 'out', (inv - cost >= 0 ? '+' : '−') + money0(Math.abs(inv - cost)), inv - cost >= 0 ? 'pos' : 'neg']])}
   <div class="prop-actions"><button class="btn small" data-act="new-acc">+ Conto</button><button class="btn small primary" data-act="new-hold">+ Investimento</button></div>
   <section class="panel"><div class="panel-h"><h2>Andamento del patrimonio netto</h2><div class="chart-legend"><span><i class="dot" style="background:var(--bar)"></i>Patrimonio netto</span><span><i class="dot" style="background:var(--chart-in)"></i>Liquidità</span></div></div><div class="chart" data-chart="networth"></div><div class="nw-detail privacy" id="nw-detail">${nwDetailHTML(S.ui.nwSel || ymOf(todayISO()))}</div></section>
