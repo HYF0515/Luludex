@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Luludex</title>
-<meta name="theme-color" content="#F3F4F2" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#111417" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#07090C" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#07090C" media="(prefers-color-scheme: dark)">
 <script>document.documentElement.dataset.palette='inter';try{var t=localStorage.getItem('luludex.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -942,7 +942,7 @@ body:not(.txsel-on) #txlist .tx-selrow{grid-template-columns:minmax(0,1fr)}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '120'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '121'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1291,7 +1291,8 @@ function applyTheme() {
   const t = curTheme(), r = document.documentElement;
   if (t === 'auto') delete r.dataset.theme; else r.dataset.theme = t;
   const bg = getComputedStyle(r).getPropertyValue('--bg').trim();
-  $$('meta[name="theme-color"]').forEach(m => { m.content = t === 'auto' ? (m.media.includes('dark') ? '#0B0E14' : '#F1F3F7') : bg; });
+  // la barra di stato del telefono ha lo stesso colore scuro dell'intestazione delle sezioni
+  $$('meta[name="theme-color"]').forEach(m => { m.content = '#07090C'; });
 }
 // palette dei colori: sempre Nerazzurra
 function applyPalette() { if (document.documentElement.dataset.palette !== 'inter') document.documentElement.dataset.palette = 'inter'; }
@@ -2492,6 +2493,7 @@ VIEWS.calendario = () => {
   }
   return `
   <div class="head with-nav"><div><div class="eyebrow">Calendario</div></div><div class="head-actions"><div class="month-nav"><button class="icon-btn" data-act="cal-move" data-d="-1" aria-label="Precedente">‹</button><span class="cal-range nav-pick" style="background-image:none">${range}</span><button class="icon-btn" data-act="cal-move" data-d="1" aria-label="Successivo">›</button></div><button class="btn primary hide-m" data-act="new-appt">+ Appuntamento</button></div></div>
+  <div id="gcal-bar">${gcalBarHTML()}</div>
   ${(() => { const ws1 = mode === 'mese' ? ymOf(anchor) + '-01' : weekStart(anchor), we1 = mode === 'mese' ? lastDayOf(ymOf(anchor)) : addDays(ws1, 6);
     const l = S.appointments.filter(a => a.date >= ws1 && a.date <= we1);
     return heroTiles([['Appuntamenti', 'neu', String(l.length)], ['PT', 'neu', String(l.filter(a => a.service === 'pt' || a.service === 'consulenza').length)], ['Visite', 'neu', String(l.filter(a => isVisitSvc(a.service)).length)]]); })()}
@@ -2506,8 +2508,7 @@ VIEWS.calendario = () => {
     <div class="seg" role="group" aria-label="Vista" style="min-width:min(100%,240px)">${[['settimana', 'Settimana'], ['mese', 'Mese']].map(([v, l]) => `<button type="button" data-act="cal-mode" data-v="${v}" aria-pressed="${mode === v}">${l}</button>`).join('')}</div>
     <div class="grp" hidden><div class="month-nav"><button class="icon-btn" data-act="cal-move" data-d="-1" aria-label="Precedente">‹</button><span class="cal-range">${range}</span><button class="icon-btn" data-act="cal-move" data-d="1" aria-label="Successivo">›</button></div><button class="btn small" data-act="cal-today">Oggi</button></div>
   </div>
-  ${S.clients.length ? body : `<section class="panel"><div class="empty"><p>Per fissare un appuntamento aggiungi prima un cliente nella sezione Clienti.</p><a class="btn primary" href="#clienti">Vai ai clienti</a></div></section>`}
-  <div id="gcal-bar">${gcalBarHTML()}</div>`;
+  ${S.clients.length ? body : `<section class="panel"><div class="empty"><p>Per fissare un appuntamento aggiungi prima un cliente nella sezione Clienti.</p><a class="btn primary" href="#clienti">Vai ai clienti</a></div></section>`}`;
 };
 function apptForm(a, preset) {
   const isNew = !a;
