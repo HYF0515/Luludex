@@ -1003,7 +1003,7 @@ body:not(.txsel-on) #txlist .tx-selrow{grid-template-columns:minmax(0,1fr)}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '132'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '133'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1895,7 +1895,7 @@ function yearBudgetChart(W, year) {
 
 // Movimenti: niente Tutto/Lavoro/Personale; il filtro "Tipo" sceglie entrate, spese di lavoro o spese personali
 // e il filtro Categoria (scelta multipla) propone solo le categorie di quel tipo.
-const TX_TYPES = [['', 'Tutti'], ['entrata', 'Entrate'], ['lavoro', 'Spese di lavoro'], ['personale', 'Spese personali'], ['giroconto', 'Giroconti'], ['rettifica', 'Rettifiche']];
+const TX_TYPES = [['', 'Tutti'], ['entrata', 'Entrate'], ['spese', 'Tutte le spese'], ['lavoro', 'Spese di lavoro'], ['personale', 'Spese personali'], ['giroconto', 'Giroconti'], ['rettifica', 'Rettifiche']];
 const txSel = new Set();
 window.addEventListener('hashchange', () => { txSel.clear(); document.body.classList.remove('bulk-on'); });
 function fCatChoices() {
@@ -1903,6 +1903,7 @@ function fCatChoices() {
   if (k === 'entrata') return [['Entrate', catsOf('entrata')]];
   if (k === 'lavoro' || k === 'personale') return [[k === 'lavoro' ? 'Spese di lavoro' : 'Spese personali', catsOf('spesa').filter(c => catScope(c) === k)]];
   if (k === 'giroconto' || k === 'accantonamento' || k === 'rettifica') return [];
+  if (k === 'spese') return [['Spese di lavoro', catsOf('spesa').filter(c => catScope(c) === 'lavoro')], ['Spese personali', catsOf('spesa').filter(c => catScope(c) !== 'lavoro')]];
   return [['Entrate', catsOf('entrata')], ['Spese di lavoro', catsOf('spesa').filter(c => catScope(c) === 'lavoro')], ['Spese personali', catsOf('spesa').filter(c => catScope(c) !== 'lavoro')]];
 }
 function fCatSummary() {
@@ -1923,7 +1924,6 @@ VIEWS.movimenti = () => {
   <div class="head with-nav"><div><div class="eyebrow">Movimenti</div><h1>${ymLabel(S.ui.month)}</h1></div>
     <div class="head-actions">${eyeBtn()}${monthNav('month')}<button type="button" class="icon-btn flt-btn ${S.ui.txFlt ? 'on' : ''}" data-act="tx-flt" aria-label="Cerca e filtri" title="Cerca e filtri"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18l-7 8v5l-4 2v-7z"/></svg></button><button class="btn primary hide-m" data-act="new-tx">+ Movimento</button></div></div>
   ${(() => { const st = monthStats(S.ui.month); return heroTiles([['Entrate', 'in', '+' + money0(st.inc), 'pos'], ['Spese', 'out', '−' + money0(st.exp), 'neg']]); })()}
-  <div class="seg tx-seg" role="group" aria-label="Tipo di movimento">${[['', 'Tutti'], ['entrata', 'Entrate'], ['spese', 'Spese'], ['giroconto', 'Giroconti']].map(([v, l]) => `<button type="button" data-act="tx-kind" data-v="${v}" aria-pressed="${(S.ui.fKind || '') === v}">${l}</button>`).join('')}</div>
   <section class="panel flt-panel" data-nofold ${S.ui.txFlt ? '' : 'hidden'}>
     ${(() => { const n = (S.ui.fKind ? 1 : 0) + (S.ui.fCats.length ? 1 : 0) + (S.ui.fAcc ? 1 : 0) + (S.ui.allMonths ? 1 : 0);
       return `<div class="srch-row"><input class="input" id="f-q" type="search" placeholder="Cerca movimenti…" aria-label="Cerca movimenti" value="${esc(S.ui.q)}"></div>`; })()}
