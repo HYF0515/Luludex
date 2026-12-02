@@ -1003,7 +1003,7 @@ body:not(.txsel-on) #txlist .tx-selrow{grid-template-columns:minmax(0,1fr)}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '130'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '131'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -3672,7 +3672,7 @@ const catOptions = kind => catsOf(kind).map(c => ({ v: c.id, l: c.name }));
 function txForm(t, preset) {
   const isNew = !t; const accs = accOptions();
   if (!accs.length) { toast('Crea prima un conto nelle impostazioni o nella sezione Patrimonio.', true); return; }
-  t = t || { kind: 'entrata', date: todayISO(), accountId: S.ui.fAcc || accs[0].v, ...preset };
+  t = t || { kind: 'entrata', date: todayISO(), accountId: S.ui.fAcc || '', ...preset };
   openForm({
     title: isNew ? 'Nuovo movimento' : 'Modifica movimento',
     fields: [
@@ -3681,7 +3681,7 @@ function txForm(t, preset) {
       [{ id: 'amount', label: 'Importo', num: true, value: t.amount != null ? txOrig(t) : '', placeholder: '0,00', required: true }, { id: 'currency', label: 'Valuta', type: 'select', value: t.currency || accCur(t.accountId), options: curOptions() }],
       [{ id: 'date', label: 'Data', type: 'date', value: t.date, required: true }, { id: 'rate', label: 'Cambio', num: true, value: t.rate && txCur(t) !== BASE ? +(+t.rate).toFixed(6) : '', hint: '' }],
       { id: 'note', label: 'Descrizione', value: t.note || '', placeholder: 'Es. Spesa Esselunga' },
-      [{ id: 'accountId', label: 'Conto', type: 'select', value: t.accountId, options: accs }, { id: 'toAccountId', label: 'Verso il conto', type: 'select', value: t.toAccountId || (accs.find(a => a.v !== t.accountId) || accs[0]).v, options: accs }],
+      [{ id: 'accountId', label: 'Conto', type: 'select', value: t.accountId || '', options: [...(t.accountId ? [] : [{ v: '', l: 'Scegli conto' }]), ...accs] }, { id: 'toAccountId', label: 'Verso il conto', type: 'select', value: t.toAccountId || '', options: [...(t.toAccountId ? [] : [{ v: '', l: 'Scegli conto' }]), ...accs] }],
       { id: 'scope', type: 'seg', label: 'Tipo di spesa', value: t.scope || catScope(cat(t.categoryId)), options: [{ v: 'lavoro', l: 'Spesa di lavoro' }, { v: 'personale', l: 'Spesa personale' }] },
       { id: 'categoryId', label: 'Categoria', type: 'select', value: t.categoryId || '', options: [{ v: '', l: '—' }] },
       [{ id: 'clientId', label: 'Cliente', type: 'select', value: t.clientId || '', options: clientChoices(t.clientId, '— Nessun cliente —') },
@@ -3742,6 +3742,8 @@ function txForm(t, preset) {
       if (!(a > 0)) return 'Inserisci un importo maggiore di zero.';
       if (v.currency !== BASE && !(parseNum(v.rate) > 0)) return `Inserisci il cambio: quanti euro vale 1 ${v.currency}.`;
       if (!v.date) return 'Inserisci la data.';
+      if (!v.accountId && !(v.kind === 'spesa' && v.byOther)) return 'Scegli il conto.';
+      if ((v.kind === 'giroconto' || v.kind === 'accantonamento') && !v.toAccountId) return 'Scegli il conto di arrivo.';
       if ((v.kind === 'giroconto' || v.kind === 'accantonamento') && v.accountId === v.toAccountId) return v.kind === 'giroconto' ? 'Scegli due conti diversi per il giroconto.' : 'Scegli un fondo diverso dal conto di partenza.';
       if (v.kind === 'accantonamento' && !v.categoryId) return 'Scegli la categoria della spesa futura (es. Tasse).';
       if ((v.kind === 'spesa' || v.kind === 'entrata') && !v.categoryId) return 'Scegli la categoria del movimento.';
