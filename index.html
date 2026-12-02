@@ -985,6 +985,11 @@ body:not(.txsel-on) #txlist .tx-selrow{grid-template-columns:minmax(0,1fr)}
 .acc .v{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .acc-top{min-width:0}.acc-top .pill{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:420px){.acc-top .pill{display:none}.acc .v{font-size:.92rem!important}}
+/* Budget: colonne numeriche della stessa larghezza, campi più stretti */
+table.eqcols{table-layout:fixed;width:100%}
+table.eqcols>thead>tr>th:first-child{width:34%}
+table.eqcols td.r>.input{width:100%;max-width:92px;margin-left:auto;display:block;padding-left:8px;padding-right:8px}
+@media (max-width:760px){table.eqcols>thead>tr>th:first-child{width:32%}}
 </style>
 
 <div class="app">
@@ -1007,7 +1012,7 @@ body:not(.txsel-on) #txlist .tx-selrow{grid-template-columns:minmax(0,1fr)}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '138'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '139'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -3165,21 +3170,21 @@ function activityPanel(ym) {
   const rows = TARGETS.map(t => {
     const goal = +tg[t.k] || 0, done = act[t.k], r = goal ? done / goal : 0;
     const cls = goal && r >= 1 ? 'done' : '';
-    return `<tr><td><b>${t.l}</b><small class="muted" style="display:block;font-size:.75rem">${t.k === 'coaching' ? `${t.s} · ${activeCoach} attivi` : t.s}</small>
+    return `<tr><td><b>${t.l}</b>
       ${goal ? `<div class="bar ${cls}" style="margin-top:8px"><i style="width:${Math.min(100, r * 100).toFixed(1)}%"></i></div>` : ''}</td>
-      <td class="r" style="width:130px"><input class="input num" style="text-align:right" id="tg-${t.k}" data-target="${t.k}" data-ym="${ym}" inputmode="numeric" placeholder="—" value="${goal || ''}" aria-label="Obiettivo ${t.l}"></td>
+      <td class="r"><input class="input num" style="text-align:right" id="tg-${t.k}" data-target="${t.k}" data-ym="${ym}" inputmode="numeric" placeholder="—" value="${goal || ''}" aria-label="Obiettivo ${t.l}"></td>
       <td class="r num"><b>${done}</b></td>
       <td class="r num ${goal && done >= goal ? 'pos' : ''}">${goal ? (done >= goal ? 'Raggiunto' + (done > goal ? ` (+${done - goal})` : '') : `<span class="todo"><b>${goal - done}</b><small>da fare</small></span>`) : '<span class="muted">—</span>'}</td></tr>`;
   }).join('');
   return `<section class="panel"><div class="panel-h"><h2>Obiettivi di attività</h2></div>
-    <div class="tbl-wrap"><table><thead><tr><th>Attività</th><th class="r">Obiettivo</th><th class="r">Fatte</th><th class="r">Stato</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+    <div class="tbl-wrap"><table class="eqcols"><thead><tr><th>Attività</th><th class="r">Obiettivo</th><th class="r">Fatte</th><th class="r">Stato</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
 }
 function activityYearPanel(year) {
   const ms = yearMonths(year), tot = {}, goal = {};
   TARGETS.forEach(t => { tot[t.k] = 0; goal[t.k] = 0; });
   ms.forEach(ym => { const a = monthActivity(ym), g = monthTargets(ym); TARGETS.forEach(t => { tot[t.k] += a[t.k]; goal[t.k] += +g[t.k] || 0; }); });
   return `<section class="panel"><div class="panel-h"><h2>Attività nel ${year}</h2></div>
-    <div class="tbl-wrap"><table><thead><tr><th>Attività</th><th class="r">Obiettivo</th><th class="r">Fatte</th><th class="r">Stato</th></tr></thead><tbody>
+    <div class="tbl-wrap"><table class="eqcols"><thead><tr><th>Attività</th><th class="r">Obiettivo</th><th class="r">Fatte</th><th class="r">Stato</th></tr></thead><tbody>
     ${TARGETS.map(t => { const g = goal[t.k], d = tot[t.k], r = g ? d / g : 0; return `<tr><td><b>${t.l}</b>${g ? `<div class="bar ${r >= 1 ? 'done' : ''}" style="margin-top:8px"><i style="width:${Math.min(100, r * 100).toFixed(1)}%"></i></div>` : ''}</td><td class="r num">${g || '<span class="muted">—</span>'}</td><td class="r num"><b>${d}</b></td><td class="r num">${g ? pct(r) : '<span class="muted">—</span>'}</td></tr>`; }).join('')}
     </tbody></table></div></section>`;
 }
@@ -3252,11 +3257,11 @@ VIEWS.budget = () => {
     const cls = b && r > 1 ? 'over' : b && r >= .8 ? 'near' : '';
     return `<tr><td><div class="catname"><i class="dot" style="background:${esc(c.color)}"></i><span>${esc(c.name)}</span></div>${sp ? `<small class="muted money" style="display:block;font-size:.75rem">Speso ${money0(sp)}</small>` : ''}
       <div class="bar ${cls}" style="margin-top:8px"><i style="width:${Math.min(100, r * 100).toFixed(1)}%"></i></div></td>
-      <td class="r" style="width:150px"><input class="input num" style="text-align:right" id="b-${esc(c.id)}" data-budget="${esc(c.id)}" inputmode="decimal" placeholder="—" value="${b ? String(b).replace('.', ',') : ''}" aria-label="Budget ${esc(c.name)}"></td>
+      <td class="r"><input class="input num" style="text-align:right" id="b-${esc(c.id)}" data-budget="${esc(c.id)}" inputmode="decimal" placeholder="—" value="${b ? String(b).replace('.', ',') : ''}" aria-label="Budget ${esc(c.name)}"></td>
       <td class="r num">${(() => { const ps = spentIn(c.id, prevP); return ps == null ? '<span class="muted">—</span>' : money(ps); })()}</td></tr>`;
   };
   const planRow = (id, name, color, val, actNow, prev) => `<tr><td><div class="catname"><i class="dot" style="background:${esc(color)}"></i><span>${esc(name)}</span></div>${actNow ? `<small class="muted money" style="display:block;font-size:.75rem">Finora ${money0(actNow)}</small>` : ''}</td>
-      <td class="r" style="width:150px"><input class="input num" style="text-align:right" id="b-${esc(id)}" data-budget="${esc(id)}" inputmode="decimal" placeholder="—" value="${val ? String(val).replace('.', ',') : ''}" aria-label="Previsione ${esc(name)}"></td>
+      <td class="r"><input class="input num" style="text-align:right" id="b-${esc(id)}" data-budget="${esc(id)}" inputmode="decimal" placeholder="—" value="${val ? String(val).replace('.', ',') : ''}" aria-label="Previsione ${esc(name)}"></td>
       <td class="r num">${prev == null ? '<span class="muted">—</span>' : money(prev)}</td></tr>`;
   const inCats = catsOf('entrata'), pacs = S.holdings.filter(h => pacOn(h) || hasMonthOverride('pac:' + h.id, ym));
   const inRows = inCats.map(c => planRow(c.id, c.name, c.color, monthBudget(c.id, ym), actualIn(c.id, ym), actualIn(c.id, prevP))).join('');
@@ -3270,7 +3275,7 @@ VIEWS.budget = () => {
   <div class="prop-actions"><button class="btn small" data-act="budget-all">Imposta per tutti i mesi</button></div>
   ${S.ui.scope === 'personale' ? '' : activityPanel(ym)}
   <section class="panel"><div class="panel-h"><h2>Per categoria</h2></div>
-    ${cats.length || inCats.length ? `<div class="tbl-wrap"><table><thead><tr><th>Categoria</th><th class="r">Budget</th><th class="r">Nel ${prevY}</th></tr></thead><tbody>${budgetSection('budget', 'Entrate previste', totIn, 3, inRows)}${expSecs}${budgetSection('budget', 'Investimenti (PAC)', totPac, 3, pacRows)}</tbody>
+    ${cats.length || inCats.length ? `<div class="tbl-wrap"><table class="eqcols"><thead><tr><th>Categoria</th><th class="r">Budget</th><th class="r">Nel ${prevY}</th></tr></thead><tbody>${budgetSection('budget', 'Entrate previste', totIn, 3, inRows)}${expSecs}${budgetSection('budget', 'Investimenti (PAC)', totPac, 3, pacRows)}</tbody>
       <tfoot><tr><td><b>Risparmio previsto</b><small class="muted money" style="display:block;font-size:.75rem">Entrate ${money0(totIn)} − spese ${money0(totB)}${totPac ? ' − PAC ' + money0(totPac) : ''}</small></td><td class="r num" colspan="2"><b class="${sav < 0 ? 'neg' : 'pos'}">${money0(sav)}</b></td></tr></tfoot></table></div>` : `<div class="empty"><p>Crea prima le categorie nelle impostazioni.</p><a class="btn" href="#impostazioni">Vai alle impostazioni</a></div>`}
   </section>`;
 };
@@ -3288,7 +3293,7 @@ function budgetYearView() {
     const sub = own ? `<small class="muted money" style="display:block;font-size:.75rem">Budget annuale dedicato${+mb[c.id] ? ` · mensile ${money0(+mb[c.id])}` : ''}</small>` : (sumM ? `<small class="muted money" style="display:block;font-size:.75rem">${varies ? 'Somma dei budget dei 12 mesi' : 'Da budget mensile: 12 × ' + money0(sumM / 12)}</small>` : '');
     return `<tr><td><div class="catname"><i class="dot" style="background:${esc(c.color)}"></i><span>${esc(c.name)}</span></div>${sub}
       <div class="bar ${cls}" style="margin-top:8px"><i style="width:${Math.min(100, r * 100).toFixed(1)}%"></i></div></td>
-      <td class="r" style="width:160px"><input class="input num" style="text-align:right" id="by-${esc(c.id)}" data-budget-year="${esc(c.id)}" inputmode="decimal" placeholder="${sumM ? String(Math.round(sumM * 100) / 100).replace('.', ',') : '—'}" value="${own ? String(+yb[c.id]).replace('.', ',') : ''}" aria-label="Budget annuale ${esc(c.name)}">${prevHint('Speso ' + (+year - 1), spentIn(c.id, String(+year - 1)))}</td>
+      <td class="r"><input class="input num" style="text-align:right" id="by-${esc(c.id)}" data-budget-year="${esc(c.id)}" inputmode="decimal" placeholder="${sumM ? String(Math.round(sumM * 100) / 100).replace('.', ',') : '—'}" value="${own ? String(+yb[c.id]).replace('.', ',') : ''}" aria-label="Budget annuale ${esc(c.name)}">${prevHint('Speso ' + (+year - 1), spentIn(c.id, String(+year - 1)))}</td>
       <td class="r num">${money0(sp)}${b ? `<br><span class="muted" style="font-size:.78rem">${pct(r)}</span>` : ''}</td>
       <td class="r num ${b && b - sp < 0 ? 'neg' : ''}">${b ? money0(b - sp) : '<span class="muted">—</span>'}</td></tr>`;
   };
@@ -3297,7 +3302,7 @@ function budgetYearView() {
   const inCats = catsOf('entrata'), pacs = S.holdings.filter(h => pacOn(h) || [...Array(12)].some((_, i) => hasMonthOverride('pac:' + h.id, year + '-' + pad(i + 1))));
   const roRow = (id, name, color, plan, act) => `<tr><td><div class="catname"><i class="dot" style="background:${esc(color)}"></i><span>${esc(name)}</span></div>
       ${plan ? `<div class="bar ${act >= plan ? '' : 'near'}" style="margin-top:8px"><i style="width:${Math.min(100, act / plan * 100).toFixed(1)}%;background:var(--chart-in)"></i></div>` : ''}</td>
-      <td class="r num" style="width:160px">${plan ? money0(plan) : '<span class="muted">—</span>'}</td>
+      <td class="r num">${plan ? money0(plan) : '<span class="muted">—</span>'}</td>
       <td class="r num">${money0(act)}</td>
       <td class="r num">${plan ? money0(plan - act) : '<span class="muted">—</span>'}</td></tr>`;
   const inRows = inCats.map(c => roRow(c.id, c.name, c.color, ySum(c.id), actualIn(c.id, year) || 0)).join('');
@@ -3310,7 +3315,7 @@ function budgetYearView() {
   ${(() => { const yt = yearTotals(year); return budgetHero(totIn, yt.inc, totB, yt.out, totPac, pacs.reduce((x, h) => x + (actualIn('pac:' + h.id, year) || 0), 0)); })()}
   ${S.ui.scope === 'personale' ? '' : activityYearPanel(year)}
   <section class="panel"><div class="panel-h"><h2>Per categoria</h2></div>
-    ${cats.length || inCats.length ? `<div class="tbl-wrap"><table><thead><tr><th>Categoria</th><th class="r">Budget annuale</th><th class="r">Effettivo</th><th class="r">Residuo</th></tr></thead><tbody>${budgetSection('budget-y', 'Entrate previste', totIn, 4, inRows)}${expSecs}${budgetSection('budget-y', 'Investimenti (PAC)', totPac, 4, pacRows)}</tbody>
+    ${cats.length || inCats.length ? `<div class="tbl-wrap"><table class="eqcols"><thead><tr><th>Categoria</th><th class="r">Budget annuale</th><th class="r">Effettivo</th><th class="r">Residuo</th></tr></thead><tbody>${budgetSection('budget-y', 'Entrate previste', totIn, 4, inRows)}${expSecs}${budgetSection('budget-y', 'Investimenti (PAC)', totPac, 4, pacRows)}</tbody>
       <tfoot><tr><td><b>Risparmio previsto</b><small class="muted money" style="display:block;font-size:.75rem">Entrate ${money0(totIn)} − spese ${money0(totB)}${totPac ? ' − PAC ' + money0(totPac) : ''}</small></td><td class="r num" colspan="3"><b class="${sav < 0 ? 'neg' : 'pos'}">${money0(sav)}</b></td></tr></tfoot></table></div>` : `<div class="empty"><p>Crea prima le categorie nelle impostazioni.</p></div>`}
   </section>`;
 }
