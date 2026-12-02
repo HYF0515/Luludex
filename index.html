@@ -453,7 +453,7 @@ body.locked .app{grid-template-columns:minmax(0,1fr)}
   .kpi .v{font-size:1.25rem}
   .kpi{padding:12px 14px}
   .row2{grid-template-columns:1fr}
-  .fab{display:grid;place-items:center;position:fixed;right:max(16px, env(safe-area-inset-right,0px));bottom:calc(76px + env(safe-area-inset-bottom,0px));width:52px;height:52px;border-radius:16px;background:var(--accent);color:var(--on-accent);border:0;font-size:1.6rem;z-index:41;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer}
+  .fab{display:grid;place-items:center;padding:0;line-height:0;position:fixed;right:max(16px, env(safe-area-inset-right,0px));bottom:calc(76px + env(safe-area-inset-bottom,0px));width:52px;height:52px;border-radius:16px;background:var(--accent);color:var(--on-accent);border:0;font-size:1.6rem;z-index:41;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer}
   .hide-m{display:none}
   .modal{padding-top:16px}
 }
@@ -992,7 +992,7 @@ body:not(.txsel-on) #txlist .tx-selrow{grid-template-columns:minmax(0,1fr)}
   <main class="main"><div class="wrap" id="view"></div></main>
 </div>
 <div class="splash" id="splash" role="status" aria-live="polite"><img src="icons/icon-512.png" alt="" width="96" height="96"><p id="splash-msg">Caricamento dati<span class="dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></p></div>
-<button class="fab" id="fab" aria-label="Nuovo movimento" data-act="new-tx">+</button>
+<button class="fab" id="fab" aria-label="Nuovo movimento" data-act="new-tx"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="display:block"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg></button>
 <div class="modal" id="modal" hidden></div>
 <div class="toast" id="toast" hidden></div>
 
@@ -1003,7 +1003,7 @@ body:not(.txsel-on) #txlist .tx-selrow{grid-template-columns:minmax(0,1fr)}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '135'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '136'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1557,7 +1557,7 @@ function render() {
   { const h = v.querySelector('.head'), ctx = headCtx(r); if (h && ctx && h.firstElementChild) h.firstElementChild.insertAdjacentHTML('afterbegin', `<small class="head-ctx">${esc(ctx)}</small>`); }
   if (SCOPED_VIEWS.includes(r)) { const h = v.querySelector('.head'); if (h) h.insertAdjacentHTML('afterend', scopeBar()); else v.insertAdjacentHTML('afterbegin', scopeBar()); }
   // tasto + : nel Calendario fissa un appuntamento, altrove aggiunge un movimento
-  { const fab = document.getElementById('fab'); if (fab) { const cal = r === 'calendario'; fab.dataset.act = cal ? 'new-appt' : 'new-tx'; if (cal && S.ui.calSel) fab.dataset.d = S.ui.calSel; else delete fab.dataset.d; fab.setAttribute('aria-label', cal ? 'Nuovo appuntamento' : 'Nuovo movimento'); } }
+  { const fab = document.getElementById('fab'); if (fab) { const cal = r === 'calendario', cli = r === 'clienti'; fab.dataset.act = cal ? 'new-appt' : cli ? 'new-client' : 'new-tx'; if (cal && S.ui.calSel) fab.dataset.d = S.ui.calSel; else delete fab.dataset.d; fab.setAttribute('aria-label', cal ? 'Nuovo appuntamento' : cli ? 'Nuovo cliente' : 'Nuovo movimento'); } }
   document.body.classList.toggle('txsel-on', r === 'movimenti' && !!(S.ui.txFlt || txSel.size));
   addFolds(r);
   boxPanels();
@@ -2751,7 +2751,7 @@ VIEWS.clienti = () => {
   const f = S.ui.cFilter || 'attivi';
   return `
   <div class="head title-only"><div><div class="eyebrow">Clienti</div></div>
-    <div class="head-actions"><button class="btn" data-act="new-visit">+ Visita</button><button class="btn primary" data-act="new-client">+ Cliente</button></div></div>
+    <div class="head-actions"><button class="btn hide-m" data-act="new-visit">+ Visita</button><button class="btn primary hide-m" data-act="new-client">+ Cliente</button></div></div>
   <section class="kpis k3">
     <div class="kpi"><span class="eyebrow">Attivi</span><span class="v num">${nActiveAll}</span></div>
     <div class="kpi"><span class="eyebrow">Lezioni ${MESI_B[+ym.slice(5) - 1]}</span><span class="v num">${lessonsM}</span></div>
