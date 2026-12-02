@@ -904,6 +904,7 @@ body:not(.txsel-on) #txlist .tx-selrow{grid-template-columns:minmax(0,1fr)}
 .tx-box .tx-amt{font-weight:500}
 .tx-box .tx-main b{font-weight:600}
 .flt-btn.on{background:rgba(255,255,255,.18)!important;color:#fff!important}
+.srch-row .flt-btn{flex:0 0 auto;color:var(--muted)}
 /* calendario */
 .wk-strip{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
 .wk-d{border:0;background:none;font:inherit;color:var(--muted);border-radius:10px;padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer}
@@ -950,7 +951,7 @@ body:not(.txsel-on) #txlist .tx-selrow{grid-template-columns:minmax(0,1fr)}
 :root[data-palette="inter"] .head .icon-btn,:root[data-palette="inter"] .head .eye-btn{color:var(--muted)!important}
 :root[data-palette="inter"] .head .month-nav{background:var(--surface)!important;border:1px solid var(--line)!important;color:var(--fg)!important}
 :root[data-palette="inter"] .head .nav-pick,:root[data-palette="inter"] .head .cal-range{color:var(--fg)!important}
-:root[data-palette="inter"] .head .flt-btn.on{background:var(--accent-soft)!important;color:var(--accent)!important}
+:root[data-palette="inter"] .head .flt-btn.on,.srch-row .flt-btn.on{background:var(--accent-soft)!important;color:var(--accent)!important}
 :root[data-palette="inter"] .head+.hero,:root[data-palette="inter"] .head+.kpis{margin:0!important}
 :root[data-palette="inter"] .hero,:root[data-palette="inter"] .kpis{box-shadow:var(--shadow)!important}
 @media (max-width:760px){
@@ -1006,7 +1007,7 @@ body:not(.txsel-on) #txlist .tx-selrow{grid-template-columns:minmax(0,1fr)}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '137'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '138'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -2778,7 +2779,7 @@ VIEWS.clienti = () => {
       ${group(vd.length === 1 ? '1 visita da saldare' : vd.length + ' visite da saldare', vd.map(v => ckRow(v.clientId, `${VISIT[v.kind]?.l || 'Visita'} del ${dShort(v.date)} · da saldare ${money0(visitDue(v))}`, `<button type="button" class="btn small pk-mini" data-act="visit-pay" data-id="${esc(v.id)}">Registra pagamento</button>`)))}
     </div></details>${ckBox}`; })()}
   <div class="cl-tools">
-    <div class="srch-row"><input class="input" id="c-q" type="search" placeholder="Cerca cliente…" aria-label="Cerca cliente" value="${esc(S.ui.cq || '')}"><button type="button" class="btn small ${S.ui.clFlt ? 'on' : ''}" data-act="cl-flt" aria-expanded="${!!S.ui.clFlt}">Filtri${(S.ui.cType ? 1 : 0) + (f !== 'attivi' ? 1 : 0) ? ' · ' + ((S.ui.cType ? 1 : 0) + (f !== 'attivi' ? 1 : 0)) : ''}</button></div>
+    <div class="srch-row"><input class="input" id="c-q" type="search" placeholder="Cerca cliente…" aria-label="Cerca cliente" value="${esc(S.ui.cq || '')}"><button type="button" class="icon-btn flt-btn ${S.ui.clFlt || S.ui.cType || f !== 'attivi' ? 'on' : ''}" data-act="cl-flt" aria-expanded="${!!S.ui.clFlt}" aria-label="Filtri" title="Filtri"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18l-7 8v5l-4 2v-7z"/></svg></button></div>
     <div class="flt-box" ${S.ui.clFlt ? '' : 'hidden'}>
     <div class="seg" role="group" aria-label="Filtra clienti" style="min-width:min(100%,420px)">${[['tutti', 'Tutti'], ['attivi', 'In corso'], ['da-saldare', 'Da saldare'], ['disattivati', 'Disattivati']].map(([v, l]) => `<button type="button" data-act="cfilter" data-v="${v}" aria-pressed="${f === v}">${l}</button>`).join('')}</div>
     <div class="seg" role="group" aria-label="Tipo di cliente" style="min-width:min(100%,420px)">${[['', 'Tutti i tipi'], ['pt', 'PT'], ['coach', 'Coaching'], ['nutri', 'Nutrizione']].map(([v, l]) => `<button type="button" data-act="ctype" data-v="${v}" aria-pressed="${(S.ui.cType || '') === v}">${l}</button>`).join('')}</div>
