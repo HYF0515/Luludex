@@ -1003,7 +1003,7 @@ body:not(.txsel-on) #txlist .tx-selrow{grid-template-columns:minmax(0,1fr)}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '134'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '135'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1557,7 +1557,7 @@ function render() {
   { const h = v.querySelector('.head'), ctx = headCtx(r); if (h && ctx && h.firstElementChild) h.firstElementChild.insertAdjacentHTML('afterbegin', `<small class="head-ctx">${esc(ctx)}</small>`); }
   if (SCOPED_VIEWS.includes(r)) { const h = v.querySelector('.head'); if (h) h.insertAdjacentHTML('afterend', scopeBar()); else v.insertAdjacentHTML('afterbegin', scopeBar()); }
   // tasto + : nel Calendario fissa un appuntamento, altrove aggiunge un movimento
-  { const fab = document.getElementById('fab'); if (fab) { const cal = r === 'calendario'; fab.dataset.act = cal ? 'new-appt' : 'new-tx'; fab.setAttribute('aria-label', cal ? 'Nuovo appuntamento' : 'Nuovo movimento'); } }
+  { const fab = document.getElementById('fab'); if (fab) { const cal = r === 'calendario'; fab.dataset.act = cal ? 'new-appt' : 'new-tx'; if (cal && S.ui.calSel) fab.dataset.d = S.ui.calSel; else delete fab.dataset.d; fab.setAttribute('aria-label', cal ? 'Nuovo appuntamento' : 'Nuovo movimento'); } }
   document.body.classList.toggle('txsel-on', r === 'movimenti' && !!(S.ui.txFlt || txSel.size));
   addFolds(r);
   boxPanels();
@@ -2551,7 +2551,7 @@ VIEWS.calendario = () => {
       return `<button type="button" class="wk-d ${d === sel ? 'on' : ''} ${d === today ? 'today' : ''}" data-act="cal-sel" data-d="${d}" aria-label="${dayLabel(d)}: ${n} appuntament${n === 1 ? 'o' : 'i'}"><span>${['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'][i]}</span><b>${+d.slice(8)}</b><i class="${n ? 'has' : ''}"></i></button>`; }).join('')}</div>`;
     body = strip + Array.from({ length: 7 }, (_, i) => addDays(ws, i)).filter(d => d === sel || S.appointments.some(a => a.date === d)).map(d => {
       const list = apptsSorted(S.appointments.filter(a => a.date === d));
-      return `<section class="panel cal-day ${d === today ? 'today' : ''} ${list.length ? '' : 'empty'}" id="cd-${d}" data-nofold><div class="panel-h"><h2>${dayLabel(d)}${d === today ? ' · oggi' : ''}</h2><div style="display:flex;gap:6px;align-items:center">${list.length ? `<span class="muted">${list.length}</span>` : '<span class="muted" style="font-size:.85rem">Nessun appuntamento</span>'}<button type="button" class="btn small ghost" data-act="new-appt" data-d="${d}" aria-label="Nuovo appuntamento ${dayLabel(d)}">+</button></div></div>${list.map(apptRow).join('')}</section>`;
+      return `<section class="panel cal-day ${d === today ? 'today' : ''} ${list.length ? '' : 'empty'}" id="cd-${d}" data-nofold><div class="panel-h"><h2>${dayLabel(d)}${d === today ? ' · oggi' : ''}</h2><div style="display:flex;gap:6px;align-items:center">${list.length ? `<span class="muted">${list.length}</span>` : '<span class="muted" style="font-size:.85rem">Nessun appuntamento</span>'}</div></div>${list.map(apptRow).join('')}</section>`;
     }).join('');
   }
   return `
