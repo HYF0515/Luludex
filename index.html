@@ -804,6 +804,8 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
 .srch-row{display:flex;gap:8px;align-items:center}.srch-row .input{flex:1;min-width:0}
 .srch-row .btn.on{background:var(--accent-soft);border-color:transparent;color:var(--accent)}
 .flt-box{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.cl-tools>.srch-row,.cl-tools>.flt-box{flex:1 1 100%;width:100%}
+.flt-box>.seg{display:flex;width:100%;min-width:0!important}.flt-box>.seg>button{flex:1 1 0;min-width:0}
 .cl-tools{gap:10px}
 .cl-list{gap:0!important;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .cl-list>.cl{border:0!important;border-radius:0!important;box-shadow:none!important;padding:12px 14px}
@@ -1012,7 +1014,7 @@ table.eqcols td.r>.input{width:100%;max-width:92px;margin-left:auto;display:bloc
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '139'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '140'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -2788,7 +2790,7 @@ VIEWS.clienti = () => {
     <div class="flt-box" ${S.ui.clFlt ? '' : 'hidden'}>
     <div class="seg" role="group" aria-label="Filtra clienti" style="min-width:min(100%,420px)">${[['tutti', 'Tutti'], ['attivi', 'In corso'], ['da-saldare', 'Da saldare'], ['disattivati', 'Disattivati']].map(([v, l]) => `<button type="button" data-act="cfilter" data-v="${v}" aria-pressed="${f === v}">${l}</button>`).join('')}</div>
     <div class="seg" role="group" aria-label="Tipo di cliente" style="min-width:min(100%,420px)">${[['', 'Tutti i tipi'], ['pt', 'PT'], ['coach', 'Coaching'], ['nutri', 'Nutrizione']].map(([v, l]) => `<button type="button" data-act="ctype" data-v="${v}" aria-pressed="${(S.ui.cType || '') === v}">${l}</button>`).join('')}</div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><button type="button" class="btn small ghost" data-act="cl-all" data-v="open">Apri tutti</button><button type="button" class="btn small ghost" data-act="cl-all" data-v="close">Chiudi tutti</button><label class="check" style="margin-left:4px"><input type="checkbox" id="cl-sel-all"> Seleziona tutti</label></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:space-around"><button type="button" class="btn small ghost" data-act="cl-all" data-v="open">Apri tutti</button><button type="button" class="btn small ghost" data-act="cl-all" data-v="close">Chiudi tutti</button><label class="check" style="margin-left:4px"><input type="checkbox" id="cl-sel-all"> Seleziona tutti</label></div>
     </div>
   </div>
   ${S.clients.length ? `<div class="cl-list ${S.ui.clFlt || clSel.size ? 'selmode' : ''}" id="cl-list">${clientCards()}</div><div class="bulk-bar" id="clbulk" hidden></div>` : `<section class="panel"><div class="empty"><p>Qui tieni traccia dei clienti: pacchetti PT e Coaching, lezioni fatte, visite nutrizionali e pagamenti.</p><button class="btn primary" data-act="new-client">Aggiungi il primo cliente</button></div></section>`}`;
