@@ -1014,7 +1014,7 @@ table.eqcols td.r>.input{width:100%;max-width:92px;margin-left:auto;display:bloc
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '140'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '141'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -2479,8 +2479,9 @@ function payRow(t) {
   const inv = S.invoices.find(i => i.txId === t.id);
   return `<button type="button" class="vs-row" data-act="edit-tx" data-id="${esc(t.id)}"><span class="l"><b>${esc(what)}</b><small class="muted">${dShort(t.date)}${acc(t.accountId) ? ' · ' + esc(acc(t.accountId).name) : ''}${t.note ? ' · ' + esc(t.note) : ''}</small></span><span style="display:flex;gap:8px;align-items:center">${inv ? `<span class="pill">Fattura ${esc(inv.number)}</span>` : ''}<span class="num pos" style="font-weight:600">+${money(+t.amount)}</span></span></button>`;
 }
-let openClients = new Set(); try { openClients = new Set(JSON.parse(localStorage.getItem('luludex.openClients') || '[]')); } catch (e) {}
-const saveOpenClients = () => { try { localStorage.setItem('luludex.openClients', JSON.stringify([...openClients])); } catch (e) {} };
+// le schede dei clienti partono sempre chiuse: all'avvio e ogni volta che si entra nella sezione Clienti
+const openClients = new Set(); try { localStorage.removeItem('luludex.openClients'); } catch (e) {}
+const saveOpenClients = () => {};
 // riassunto mostrato con la scheda chiusa
 function clientSummary(c) {
   const ps = clientPkgs(c.id), cur = ps.find(pkgOpen), vs = clientVisits(c.id);
@@ -2658,7 +2659,7 @@ const clientIsCoachNow = id => { const k = pkgKindsNow(id); return k ? k.has('co
 const clientTags = id => `${clientIsPTNow(id) ? '<span class="ctag pt">PT</span>' : ''}${clientIsCoachNow(id) ? '<span class="ctag co">Coaching</span>' : ''}${clientIsNutri(id) ? '<span class="ctag nu">Nutrizione</span>' : ''}`;
 // Selezione di più clienti: disattiva, riattiva o elimina insieme
 const clSel = new Set();
-window.addEventListener('hashchange', () => { clSel.clear(); });
+window.addEventListener('hashchange', () => { clSel.clear(); if (location.hash === '#clienti') openClients.clear(); });
 function clBulkBar() {
   const bar = $('#clbulk'); if (!bar) return;
   const sel = [...clSel].map(id => byId('clients', id)).filter(Boolean), n = sel.length, act = sel.filter(c => !c.inactive).length, ina = n - act;
