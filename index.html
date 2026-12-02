@@ -887,6 +887,8 @@ body:not(.txsel-on) #txlist .tx-selrow{grid-template-columns:minmax(0,1fr)}
 }
 /* movimenti */
 .tx-seg{width:100%}
+.tx-seltot{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 12px;margin:4px 0 6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;position:sticky;top:calc(8px + env(safe-area-inset-top,0px));z-index:5;box-shadow:var(--shadow)}
+.tx-seltot[hidden]{display:none}
 #txlist .txday{display:flex;justify-content:space-between;align-items:baseline;padding:10px 4px 8px;border:0;background:none;font-size:.68rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--nz-gold-txt,var(--warn))}
 #txlist .txday .num{letter-spacing:0;text-transform:none;font-size:.8rem;font-weight:600;color:var(--muted)}
 .tx-box{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
@@ -1001,7 +1003,7 @@ body:not(.txsel-on) #txlist .tx-selrow{grid-template-columns:minmax(0,1fr)}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '129'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '130'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1961,7 +1963,7 @@ function txListFiltered() {
   const inc = l.filter(t => t.kind === 'entrata').reduce((s, t) => s + +t.amount, 0), exp = l.filter(isOut).reduce((s, t) => s + +t.amount, 0);
   const all = shown.length && shown.every(t => txSel.has(t.id));
   txTot = { inc, exp };
-  return `<div id="tx-tot" hidden>${txTotHTML()}</div>
+  return `<div id="tx-tot" class="tx-seltot" ${txSel.size ? '' : 'hidden'}>${txTotHTML()}</div>
     ${shown.length ? `<label class="check tx-all"><input type="checkbox" id="tx-all" ${all ? 'checked' : ''}> Seleziona tutti</label>` : ''}
     ${txList(shown, { select: true })}${l.length > 400 ? `<p class="muted">Mostrati i primi 400. Restringi i filtri per vedere gli altri.</p>` : ''}`;
 }
@@ -1977,7 +1979,7 @@ function txTotHTML() {
   return `${lbl}<span class="pill pos num">+${money(inc)}</span><span class="pill num">−${money(exp)}</span>`;
 }
 function bulkBar() {
-  const tt = $('#tx-tot'); if (tt) tt.innerHTML = txTotHTML();
+  const tt = $('#tx-tot'); if (tt) { tt.innerHTML = txTotHTML(); tt.hidden = !txSel.size; }
   const bar = $('#bulk-bar'); if (!bar) return;
   const n = txSel.size;
   bar.hidden = !n; document.body.classList.toggle('bulk-on', !!n);
