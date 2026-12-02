@@ -857,6 +857,9 @@ body:not(.txsel-on) #txlist .tx-selrow{grid-template-columns:minmax(0,1fr)}
 /* elenco categorie: pallino, nome, importo */
 .catrow{grid-template-columns:minmax(0,1fr) auto;padding:10px 0;border-top:1px solid var(--line)}
 .panel-b>.catrow:first-child{border-top:0;padding-top:2px}
+.panel-b>.catrow:last-child{padding-bottom:2px}
+.panel-b .tbl-wrap tbody tr:last-child>td,.panel-b .tbl-wrap tfoot tr:last-child>td{border-bottom:0}
+.panel-b .empty>p:first-child{margin-top:0}
 .catrow .catname span{font-weight:600}
 .catrow .bar{display:none}
 .panel-b:has(> .catrow){padding-top:8px;padding-bottom:8px}
@@ -1003,7 +1006,7 @@ body:not(.txsel-on) #txlist .tx-selrow{grid-template-columns:minmax(0,1fr)}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '136'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '137'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
