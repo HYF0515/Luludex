@@ -992,6 +992,26 @@ table.eqcols{table-layout:fixed;width:100%}
 table.eqcols>thead>tr>th:first-child{width:34%}
 table.eqcols td.r>.input{width:100%;max-width:92px;margin-left:auto;display:block;padding-left:8px;padding-right:8px}
 @media (max-width:760px){table.eqcols>thead>tr>th:first-child{width:32%}}
+/* blocco con PIN */
+.lock{position:fixed;inset:0;z-index:9999;background:var(--bg);display:grid;place-items:center;padding:24px 16px calc(24px + env(safe-area-inset-bottom,0px))}
+.lock[hidden]{display:none}
+.lock-in{display:flex;flex-direction:column;align-items:center;gap:14px;width:min(100%,320px)}
+.lock-in h2{margin:0;font-family:var(--f-cond,inherit);font-weight:800;text-transform:uppercase;letter-spacing:.02em;font-size:1.6rem}
+.lock-in p{margin:0;min-height:1.3em;text-align:center}
+.lock-in p.err{color:var(--neg,#C0392B)}
+.lock-dots{display:flex;gap:14px;height:16px;margin:4px 0 8px}
+.lock-dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--muted);display:block}
+.lock-dots i.on{background:var(--fg);border-color:var(--fg)}
+.lock-dots.shake{animation:lk-shake .35s}
+@keyframes lk-shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.lock-pad{display:grid;grid-template-columns:repeat(3,72px);gap:14px 22px;justify-content:center}
+.lock-pad button{width:72px;height:72px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--fg);font-size:1.6rem;font-weight:500;cursor:pointer;display:grid;place-items:center;padding:0}
+.lock-pad button:active{background:var(--accent-soft)}
+.lock-pad .lk-del,.lock-pad .lk-bio{border:0;background:none;font-size:1.4rem}
+.lock-pad .lk-bio[hidden]+.lk-sp{display:block}.lock-pad .lk-sp{display:none}
+.lock-pad .lk-bio[hidden]{display:none}
+.lock .brand-mark{transform:scale(1.2)}
+.fld-tip{display:block;font-size:.76rem;margin-top:4px;line-height:1.35}
 </style>
 
 <div class="app">
@@ -1003,6 +1023,16 @@ table.eqcols td.r>.input{width:100%;max-width:92px;margin-left:auto;display:bloc
   <main class="main"><div class="wrap" id="view"></div></main>
 </div>
 <div class="splash" id="splash" role="status" aria-live="polite"><img src="icons/icon-512.png" alt="" width="96" height="96"><p id="splash-msg">Caricamento dati<span class="dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></p></div>
+<div class="lock" id="lock" role="dialog" aria-modal="true" aria-labelledby="lock-t" hidden>
+  <div class="lock-in">
+    <div class="brand-mark">l<i></i></div>
+    <h2 id="lock-t">Luludex</h2>
+    <p class="muted" id="lock-msg" aria-live="polite">Inserisci il PIN</p>
+    <div class="lock-dots" id="lock-dots" aria-hidden="true"></div>
+    <div class="lock-pad"><button type="button" data-lk="1">1</button><button type="button" data-lk="2">2</button><button type="button" data-lk="3">3</button><button type="button" data-lk="4">4</button><button type="button" data-lk="5">5</button><button type="button" data-lk="6">6</button><button type="button" data-lk="7">7</button><button type="button" data-lk="8">8</button><button type="button" data-lk="9">9</button><button type="button" class="lk-bio" id="lock-bio" data-lk="bio" aria-label="Sblocca con Face ID o impronta" hidden><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3H5a2 2 0 0 0-2 2v2M17 3h2a2 2 0 0 1 2 2v2M7 21H5a2 2 0 0 1-2-2v-2M17 21h2a2 2 0 0 0 2-2v-2M9 9v1M15 9v1M12 9v4h-1M9 16c1.7 1.3 4.3 1.3 6 0"/></svg></button><span class="lk-sp" aria-hidden="true"></span><button type="button" data-lk="0">0</button><button type="button" class="lk-del" data-lk="del" aria-label="Cancella">⌫</button></div>
+    <button type="button" class="btn small ghost" id="lock-forgot">PIN dimenticato?</button>
+  </div>
+</div>
 <button class="fab" id="fab" aria-label="Nuovo movimento" data-act="new-tx"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="display:block"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg></button>
 <div class="modal" id="modal" hidden></div>
 <div class="toast" id="toast" hidden></div>
@@ -1014,7 +1044,7 @@ table.eqcols td.r>.input{width:100%;max-width:92px;margin-left:auto;display:bloc
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '141'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '142'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -2121,7 +2151,7 @@ async function gapi(method, path, body) {
 const gcalEvId = a => 'a0' + [...new TextEncoder().encode(a.id)].map(b => b.toString(16).padStart(2, '0')).join('');
 function gcalEvent(a) {
   const sv = SERVICES[a.service] || { l: 'Appuntamento' };
-  const ev = { id: gcalEvId(a), summary: `${apptNames(a) || 'Cliente'} · ${sv.l}${a.done ? ' ✓' : ''}`, description: a.notes || '', status: 'confirmed',
+  const ev = { id: gcalEvId(a), summary: `${apptNames(a) || 'Cliente'} · ${sv.l}${a.done ? ' ✓' : ''}`, description: '', status: 'confirmed',
     colorId: (SERVICES[a.service] || SERVICES.pt).g, extendedProperties: { private: { luludex: '1', apptId: a.id } } };
   if (a.time) {
     const [h, m] = a.time.split(':').map(Number), dur = +a.duration || 60, end = new Date(2000, 0, 1, h, m + dur);
@@ -2169,7 +2199,7 @@ async function gcalSync({ manual = false } = {}) {
   } finally { GC.busy = false; renderGcalBar(); }
 }
 // firma degli appuntamenti: se cambia (anche da un altro dispositivo) e il token è valido, risincronizza
-const gcalSig = () => S.appointments.filter(a => !a.gSrc).map(a => [a.id, a.date, a.time, a.duration, a.service, a.done ? 1 : 0, a.notes || '', apptNames(a)].join('|')).sort().join('\n');
+const gcalSig = () => S.appointments.filter(a => !a.gSrc).map(a => [a.id, a.date, a.time, a.duration, a.service, a.done ? 1 : 0, apptNames(a)].join('|')).sort().join('\n');
 let gcalT;
 function gcalMaybe() {
   if (!gcalClientId() || !gcalOn() || !gcalTok() || GC.busy) return;
@@ -2600,7 +2630,7 @@ function apptForm(a, preset) {
       { id: 'clientId2', label: 'Vengono in due? Secondo cliente', type: 'select', value: a.clientId2 || '', options: clientChoices(a.clientId2, '— No, solo uno —') },
       [{ id: 'date', label: 'Data', type: 'date', value: a.date, required: true }, { id: 'time', label: 'Ora', type: 'time', value: a.time || '', required: true }],
       { id: 'duration', label: 'Durata', type: 'select', value: a.duration ? String(a.duration) : '', options: [...(a.duration ? [] : [{ v: '', l: 'Scegli la durata' }]), ...[30, 45, 60, 75, 90, 120].map(m => ({ v: String(m), l: m + ' minuti' }))] },
-      { id: 'notes', label: 'Note', value: a.notes || '' }
+      { id: 'notes', label: 'Note', value: a.notes || '', tip: 'Restano in Luludex: non vengono inviate a Google Calendar.' }
     ],
     onChange(v, form, ev) { showField(form, 'clientId2', v.service === 'pt'); if (ev?.target?.name === 'service' && v.service && (form.elements.duration.value === '' || form.elements.duration.value === '60' || form.elements.duration.value === '45')) form.elements.duration.value = v.service === 'controllo' ? '45' : '60'; },
     validate(v) {
@@ -2812,7 +2842,7 @@ function clientForm(c) {
       [{ id: 'phone', label: 'Telefono', type: 'tel', value: c.phone || '' }, { id: 'email', label: 'Email', type: 'email', value: c.email || '' }],
       { id: 'address', label: 'Indirizzo', value: c.address || '', placeholder: 'Via, numero civico, CAP, città' },
       [{ id: 'cf', label: 'Codice Fiscale', value: c.cf || '', placeholder: 'RSSMRA80A01H501U' }, { id: 'vat', label: 'Partita IVA (se azienda)', value: c.vat || '' }],
-      { id: 'notes', label: 'Note', value: c.notes || '' }
+      { id: 'notes', label: 'Note', value: c.notes || '', tip: 'Solo ciò che serve: niente diagnosi o dettagli di salute non necessari.' }
     ],
     validate(v) {
       if (!v.name.trim()) return 'Scrivi il nome del cliente.';
@@ -2896,7 +2926,7 @@ function visitForm(v, clientId, preset) {
       [{ id: 'date', label: 'Data', type: 'date', value: v.date, required: true }, { id: 'price', label: 'Prezzo (€)', num: true, value: v.price ?? '', placeholder: '0,00' }],
       ...(isNew ? [{ id: 'paidNow', label: 'Pagata subito: registro l\'entrata', type: 'checkbox', value: !noClient }, { id: 'accountId', label: 'Incassata sul conto', type: 'select', value: accs[0]?.v || '', options: accs.length ? accs : [{ v: '', l: 'Nessun conto: creane uno in Impostazioni' }] }] : []),
       [{ id: 'nextDate', label: 'Prossimo controllo (facoltativo)', type: 'date', value: v.nextDate || '' }, { id: 'weight', label: 'Peso (kg, facoltativo)', num: true, value: v.weight ?? '' }],
-      { id: 'notes', label: 'Note', value: v.notes || '' }
+      { id: 'notes', label: 'Note', value: v.notes || '', tip: 'Solo ciò che serve: niente diagnosi o dettagli di salute non necessari.' }
     ],
     intro: !isNew ? `<p class="muted" style="margin:0;font-size:.88rem">${+v.price ? (visitDue(v) > 0 ? `Pagati ${money0(visitPaid(v))} su ${money0(+v.price)}.` : 'Visita pagata.') : 'Prezzo non indicato.'}${visitDue(v) > 0 ? ' <button type="button" class="btn small" data-act="visit-pay" data-id="' + esc(v.id) + '">Registra pagamento</button>' : ''}</p>` : '',
     onChange(x, form, ev) {
@@ -3071,7 +3101,7 @@ function dietForm(d, clientId) {
       [{ id: 'title', label: 'Titolo', value: d.title || (isNew ? `Dieta ${n + 1}` : ''), placeholder: 'Es. Piano definizione, settimana tipo', required: true }, { id: 'date', label: 'Data', type: 'date', value: d.date, required: true }],
       { id: 'visitId', label: 'Visita collegata (facoltativa)', type: 'select', value: d.visitId || '', options: [{ v: '', l: '— Nessuna —' }, ...vs.map(v => ({ v: v.id, l: `${VISIT[v.kind]?.l || 'Visita'} del ${dShort(v.date)}` }))] },
       { id: 'file', label: d.fileKey ? 'Sostituisci il file (facoltativo)' : 'File della dieta (PDF o immagine)', type: 'file', hint: d.fileName ? `File attuale: ${d.fileName}` : 'Massimo 15 MB' },
-      { id: 'notes', label: 'Note', value: d.notes || '' }
+      { id: 'notes', label: 'Note', value: d.notes || '', tip: 'Solo ciò che serve: niente diagnosi o dettagli di salute non necessari.' }
     ],
     onChange(v, form, ev) {
       if (!ev) form.elements.file.accept = 'application/pdf,image/*';
@@ -3103,10 +3133,12 @@ function dietForm(d, clientId) {
 }
 // Anteprima di fatture e diete dentro l'app. I PDF sono disegnati con pdf.js (caricato solo quando serve).
 let _pdfjs = null;
+const loadScript = src => new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = () => { sc.remove(); rej(new Error('script')); }; document.head.appendChild(sc); });
 function loadPdfJs() {
   if (_pdfjs) return _pdfjs;
-  const base = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/';
-  const load = src => new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = () => rej(new Error('script')); document.head.appendChild(sc); });
+  const cdn = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/';
+  let base = 'vendor/pdfjs/';
+  const load = src => loadScript(src).catch(() => { if (!src.startsWith(base) || base === cdn) throw new Error('script'); const f = src.slice(base.length); base = cdn; return loadScript(cdn + f); });
   // il worker caricato come script normale fa lavorare pdf.js senza processi separati (necessario dentro l'Artifact)
   _pdfjs = load(base + 'pdf.worker.min.js').then(() => load(base + 'pdf.min.js')).then(() => { const lib = window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.js'; return lib; }).catch(e => { _pdfjs = null; throw e; });
   return _pdfjs;
@@ -3426,6 +3458,7 @@ VIEWS.impostazioni = () => {
   <section class="panel"><div class="panel-h"><h2>Tema</h2></div>
     <div class="seg" role="group" aria-label="Tema" style="width:min(100%,420px)">${[['light', 'Chiaro'], ['dark', 'Scuro'], ['auto', 'Automatico']].map(([v, l]) => `<button type="button" data-act="theme" data-v="${v}" aria-pressed="${curTheme() === v}">${l}</button>`).join('')}</div>
   </section>
+  ${lockPanel()}
   <div class="grid g-2">
     <section class="panel"><div class="panel-h"><h2>Conti</h2><button class="btn small" data-act="new-acc">+ Conto</button></div>
       ${S.accounts.length ? [...S.accounts].sort((a, b) => !!a.archived - !!b.archived || a.name.localeCompare(b.name)).map(a => `<div class="list-row"><div class="l"><i class="dot" style="background:${esc(accColor(a))}"></i><span>${esc(a.name)}</span>${a.archived ? '<span class="pill">Archiviato</span>' : ''}</div><button class="btn small ghost" data-act="edit-acc" data-id="${esc(a.id)}">Modifica</button></div>`).join('') : '<p class="muted">Nessun conto.</p>'}
@@ -3627,7 +3660,7 @@ function fieldHTML(f) {
   else if (f.type === 'checkbox') return `<label class="check" data-f="${f.id}"><input type="checkbox" id="${id}" name="${f.id}" ${v ? 'checked' : ''}> ${esc(f.label)}</label>`;
   else if (f.type === 'color') inner = `<div style="display:flex;gap:6px;flex-wrap:wrap">${(f.palette || PALETTE).map(c => `<label style="cursor:pointer"><input type="radio" name="${f.id}" value="${c}" ${c === v ? 'checked' : ''} style="position:absolute;opacity:0" ${c === (f.palette || PALETTE)[0] ? `id="${id}"` : ''}><span class="dot" style="width:24px;height:24px;background:${c};outline:${c === v ? '2px solid var(--fg)' : 'none'};outline-offset:2px" data-swatch></span></label>`).join('')}</div>`;
   else inner = `<input class="input${f.num ? ' num' : ''}" id="${id}" name="${f.id}" type="${f.type || 'text'}" ${f.type === 'date' ? `min="${MIN_DATE}" max="${MAX_DATE()}"` : f.type === 'month' ? `min="${MIN_YM}" max="${MAX_YM()}"` : ''} ${f.num ? 'inputmode="decimal"' : ''} value="${esc(f.num && v !== '' ? String(v).replace('.', ',') : v)}" ${f.placeholder ? `placeholder="${esc(f.placeholder)}"` : ''} ${f.required ? 'required' : ''} autocomplete="off">`;
-  return `<div class="field" data-f="${f.id}">${lab}${inner}</div>`;
+  return `<div class="field" data-f="${f.id}">${lab}${inner}${f.tip ? `<small class="muted fld-tip">${esc(f.tip)}</small>` : ''}</div>`;
 }
 function openForm(o) {
   formState = o;
@@ -4009,7 +4042,8 @@ let _xlsx = null;
 function loadXLSX() {
   if (window.XLSX) return Promise.resolve(window.XLSX);
   if (_xlsx) return _xlsx;
-  _xlsx = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; sc.onload = () => res(window.XLSX); sc.onerror = () => { _xlsx = null; rej(new Error('xlsx')); }; document.head.appendChild(sc); });
+  // prima la copia dentro l'app (vendor/), il CDN solo se manca (es. nella demo)
+  _xlsx = loadScript('vendor/xlsx.full.min.js').catch(() => loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js')).then(() => window.XLSX).catch(e => { _xlsx = null; throw new Error('xlsx'); });
   return _xlsx;
 }
 async function saveFile(filename, data, mime) {
@@ -4311,6 +4345,12 @@ document.addEventListener('click', e => {
   if (a === 'gcal-connect') return gcalConnect();
   if (a === 'gcal-sync') return gcalSyncNow();
   if (a === 'gcal-off') { if (!t.classList.contains('armed')) { t.classList.add('armed'); t.textContent = 'Conferma: scollega'; return; } return gcalDisconnect(); }
+  if (a === 'lock-set') return pinForm('set');
+  if (a === 'lock-change') return pinForm('change');
+  if (a === 'lock-off') return pinForm('off');
+  if (a === 'lock-after') { LS.set(LOCK_KEY, { ...lockCfg(), after: +t.dataset.v }); render(); return; }
+  if (a === 'lock-bio-on') { bioEnable().then(() => { toast('Face ID o impronta attivati'); render(); }).catch(() => toast('Non è stato possibile attivare il riconoscimento su questo dispositivo.', true)); return; }
+  if (a === 'lock-bio-off') { const c = lockCfg(); delete c.bio; LS.set(LOCK_KEY, c); render(); return; }
   if (a === 'theme') { try { localStorage.setItem('luludex.theme', t.dataset.v); } catch (e) {} applyTheme(); render(); return; }
   if (a === 'fold-grp') { const k = t.dataset.k; if (folded[k]) delete folded[k]; else folded[k] = 1; try { localStorage.setItem('luludex.folded', JSON.stringify(folded)); } catch (e) {} render(); return; }
   if (a === 'nw-point') { S.ui.nwSel = t.dataset.m; document.querySelectorAll('.nw-dot').forEach(c => c.classList.toggle('on', c.dataset.m === t.dataset.m)); return nwBreakdown(t.dataset.m); }
@@ -4415,7 +4455,6 @@ document.addEventListener('click', e => {
   if (a === 'imp-go') return impGo();
   if (a === 'sync-now') { refresh().then(() => toast(netDown ? 'Sei offline: riproverò appena torna la connessione.' : 'Dati aggiornati')); return; }
   if (a === 'logout') return logout(t);
-  if (a === 'signup') return authSubmit('signup');
   if (a === 'google') return googleLogin();
   if (a === 'fold') { const sec = t.closest('section.panel'); const k = sec?.dataset.fold; if (!k) return; if (folded[k]) delete folded[k]; else folded[k] = 1; try { localStorage.setItem('luludex.folded', JSON.stringify(folded)); } catch (e) {} render(); return; }
   if (a === 'toggle-summary') { hideSummary = !hideSummary; try { localStorage.setItem('luludex.hideSummary', hideSummary ? '1' : '0'); } catch (e) {} document.body.classList.toggle('hide-summary', hideSummary); render(); return; }
@@ -4578,7 +4617,7 @@ function authView() {
       <div class="form-err" id="au-err" hidden></div>
       <p class="muted" id="au-msg" style="margin:0;font-size:.88rem" hidden></p>
       <button class="btn primary" type="submit" id="au-login">Accedi</button>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" type="button" data-act="signup">Crea account</button><button class="btn small ghost" type="button" data-act="reset-pass">Password dimenticata</button></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn small ghost" type="button" data-act="reset-pass">Password dimenticata</button></div>
     </form>
   </div>
   ${cfg.fromFile ? '' : `<button class="btn ghost small" data-act="reset-config" style="align-self:center">Cambia progetto Firebase</button>`}</div>`;
@@ -4631,8 +4670,7 @@ async function authSubmit(mode) {
   if (mode === 'signup' && pass.length < 8) { err.textContent = 'Scegli una password di almeno 8 caratteri.'; err.hidden = false; return; }
   $$('#auth-form button').forEach(b => b.disabled = true);
   try {
-    if (mode === 'signup') await firebase.auth().createUserWithEmailAndPassword(email, pass);
-    else await firebase.auth().signInWithEmailAndPassword(email, pass);
+    await firebase.auth().signInWithEmailAndPassword(email, pass);
   } catch (e) {
     const c = String(e.code || '');
     err.textContent = /wrong-password|user-not-found|invalid-credential|invalid-login/.test(c) ? 'Email o password non corretti.' : c.includes('email-already-in-use') ? 'Esiste già un account con questa email: usa Accedi.' : c.includes('operation-not-allowed') ? 'L\'accesso con email non è attivo in Firebase (Authentication → Metodo di accesso).' : c.includes('admin-restricted') ? 'La registrazione di nuovi account è disattivata.' : c.includes('network') ? 'Nessuna connessione a internet.' : (e.message || c);
@@ -4650,7 +4688,10 @@ async function logout(btn) {
   unsubs.forEach(u => u()); unsubs = [];
   try { await firebase.auth().signOut(); } catch (e) {}
   try { await S.fs.terminate(); await S.fs.clearPersistence(); } catch (e) {}
-  LS.del('luludex.fx');
+  // niente dati dei clienti sul dispositivo dopo l'uscita: file di diete e fatture, accesso a Google Calendar, PIN
+  try { const tok = LS.get('luludex.gcalTok', null)?.t; if (tok && window.google?.accounts?.oauth2) google.accounts.oauth2.revoke(tok, () => {}); } catch (e) {}
+  ['luludex.fx', 'luludex.gcalTok', LOCK_KEY].forEach(k => LS.del(k));
+  try { await new Promise(r => { const q = indexedDB.deleteDatabase('luludex-files'); q.onsuccess = q.onerror = q.onblocked = () => r(); }); } catch (e) {}
   location.hash = ''; location.reload();
 }
 function startSession(user) {
@@ -4756,6 +4797,129 @@ function startLocal() {
   if (window.LULUDEX_DEMO) { const cur = LS.get(LOCAL_KEY, null); if (cur && cur.settings?.main?.demo && !Object.keys(cur.appointments || {}).length && Object.keys(cur.clients || {}).some(k => k.startsWith('dk'))) LS.set(LOCAL_KEY, { ...cur, appointments: demoData().appointments }); }
   loadLocal(); S.synced = true; S.status = 'ok';
   render(); updateSync(); onFirstSync();
+}
+
+/* ---------- Blocco dell'app con PIN (e Face ID / impronta) ----------
+   Il PIN vale solo su questo dispositivo: ne salvo un'impronta (PBKDF2), mai il PIN in chiaro. */
+const LOCK_KEY = 'luludex.lock';
+const lockCfg = () => LS.get(LOCK_KEY, null);
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const ub64 = str => Uint8Array.from(atob(str), ch => ch.charCodeAt(0));
+async function pinHash(pin, salt) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveBits']);
+  return b64(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 150000, hash: 'SHA-256' }, k, 256));
+}
+async function pinCheck(pin) { const c = lockCfg(); return !!c && (await pinHash(pin, ub64(c.salt))) === c.hash; }
+let isLocked = false, lockBuf = '', lockBusy = false, lockFails = 0, lockUntil = 0, hiddenAt = 0, BIO_OK = false;
+(async () => { try { BIO_OK = !!(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch (e) {} if (BIO_OK && location.hash === '#impostazioni') schedule(); })();
+const lockMsg = (t, err) => { const m = $('#lock-msg'); if (m) { m.textContent = t; m.classList.toggle('err', !!err); } };
+function lockDots() { const c = lockCfg(), d = $('#lock-dots'); if (c && d) d.innerHTML = Array.from({ length: c.len }, (_, i) => `<i class="${i < lockBuf.length ? 'on' : ''}"></i>`).join(''); }
+const setInert = on => ['.app', '#fab', '#modal', '#splash'].forEach(q => { const el = document.querySelector(q); if (el) el.inert = on; });
+function showLock() {
+  const c = lockCfg(); if (!c || isLocked) return;
+  isLocked = true; lockBuf = ''; $('#lock').hidden = false; setInert(true);
+  $('#lock-bio').hidden = !(c.bio && BIO_OK); lockMsg('Inserisci il PIN'); lockDots();
+  try { document.activeElement && document.activeElement.blur(); } catch (e) {}
+}
+function hideLock() { isLocked = false; lockBuf = ''; $('#lock').hidden = true; setInert(false); try { sessionStorage.setItem('luludex.unlock', String(Date.now())); } catch (e) {} }
+async function lockKey(k) {
+  const c = lockCfg(); if (!isLocked || !c || lockBusy) return;
+  if (k === 'bio') return bioUnlock();
+  if (Date.now() < lockUntil) { lockMsg(`Troppi tentativi: riprova tra ${Math.ceil((lockUntil - Date.now()) / 1000)} secondi`, true); return; }
+  if (k === 'del') lockBuf = lockBuf.slice(0, -1); else if (lockBuf.length < c.len) lockBuf += k;
+  lockDots();
+  if (lockBuf.length < c.len) return;
+  lockBusy = true;
+  const ok = await pinCheck(lockBuf);
+  lockBusy = false;
+  if (ok) { lockFails = 0; hideLock(); return; }
+  lockFails++; lockBuf = '';
+  const d = $('#lock-dots'); d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake');
+  if (lockFails >= 5) { lockUntil = Date.now() + 30e3 * Math.min(10, lockFails - 4); lockMsg('Troppi tentativi: riprova tra ' + Math.round((lockUntil - Date.now()) / 1000) + ' secondi', true); }
+  else lockMsg('PIN errato', true);
+  lockDots();
+}
+async function bioEnable() {
+  const cred = await navigator.credentials.create({ publicKey: {
+    challenge: crypto.getRandomValues(new Uint8Array(32)), rp: { name: 'Luludex' },
+    user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'Luludex', displayName: 'Luludex' },
+    pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+    authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' }, timeout: 60000 } });
+  LS.set(LOCK_KEY, { ...lockCfg(), bio: b64(cred.rawId) });
+}
+async function bioUnlock() {
+  const c = lockCfg(); if (!c?.bio) return;
+  try {
+    await navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), allowCredentials: [{ type: 'public-key', id: ub64(c.bio) }], userVerification: 'required', timeout: 60000 } });
+    lockFails = 0; hideLock();
+  } catch (e) { lockMsg('Riconoscimento non riuscito: usa il PIN', true); }
+}
+async function lockForgot(btn) {
+  if (!btn.classList.contains('armed')) { btn.classList.add('armed'); btn.textContent = S.local ? 'Togli il PIN da questo dispositivo' : 'Esci dall\'account e togli il PIN'; return; }
+  LS.del(LOCK_KEY);
+  if (S.local) { hideLock(); render(); return; }
+  hideLock();
+  const fake = document.createElement('button'); fake.classList.add('armed');
+  logout(fake);
+}
+document.getElementById('lock').addEventListener('click', e => {
+  const b = e.target.closest('[data-lk]'); if (b) { lockKey(b.dataset.lk); return; }
+  if (e.target.closest('#lock-forgot')) lockForgot(e.target.closest('#lock-forgot'));
+});
+document.addEventListener('keydown', e => {
+  if (!isLocked) return;
+  if (/^[0-9]$/.test(e.key)) { e.preventDefault(); lockKey(e.key); }
+  else if (e.key === 'Backspace') { e.preventDefault(); lockKey('del'); }
+}, true);
+// Blocco all'apertura e quando l'app torna in primo piano dopo il tempo scelto
+document.addEventListener('visibilitychange', () => {
+  const c = lockCfg(); if (!c) return;
+  if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); if (!c.after) showLock(); }
+  else if (hiddenAt && Date.now() - hiddenAt >= (c.after || 0) * 60e3) showLock();
+});
+window.addEventListener('pagehide', () => { if (!isLocked) try { sessionStorage.setItem('luludex.unlock', String(Date.now())); } catch (e) {} });
+(() => {
+  if (!lockCfg()) return;
+  // dopo un aggiornamento automatico (ricarica immediata) non richiedo di nuovo il PIN
+  let t = 0; try { t = +sessionStorage.getItem('luludex.unlock') || 0; } catch (e) {}
+  if (Date.now() - t > 15e3) showLock();
+})();
+const LOCK_AFTER = [[0, 'Subito'], [1, '1 min'], [5, '5 min'], [15, '15 min']];
+function lockPanel() {
+  const c = lockCfg();
+  if (!c) return `<section class="panel"><div class="panel-h"><h2>Blocco app</h2><button class="btn small primary" data-act="lock-set">Imposta PIN</button></div>
+    <p class="muted" style="margin:0;font-size:.88rem">Chiedi un PIN quando apri l'app, così chi prende il telefono non vede clienti e conti. Vale solo su questo dispositivo.</p></section>`;
+  return `<section class="panel"><div class="panel-h"><h2>Blocco app</h2><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn small" data-act="lock-change">Cambia PIN</button><button class="btn small" data-act="lock-off">Togli</button></div></div>
+    <div class="list-row"><div class="l"><span class="muted">PIN</span></div><span>Attivo · ${c.len} cifre</span></div>
+    <div class="list-row"><div class="l"><span class="muted">Blocca quando esci dall'app</span></div></div>
+    <div class="seg" role="group" aria-label="Blocca dopo" style="width:100%">${LOCK_AFTER.map(([v, l]) => `<button type="button" data-act="lock-after" data-v="${v}" aria-pressed="${(c.after || 0) === v}">${l}</button>`).join('')}</div>
+    ${BIO_OK ? `<div class="list-row" style="margin-top:6px"><div class="l"><span class="muted">Face ID o impronta</span></div>${c.bio ? '<button class="btn small" data-act="lock-bio-off">Disattiva</button>' : '<button class="btn small" data-act="lock-bio-on">Attiva</button>'}</div>` : ''}
+  </section>`;
+}
+function pinForm(mode) {
+  const c = lockCfg(), needOld = !!c;
+  const pinF = (id, label) => ({ id, label, type: 'password', value: '', placeholder: '4–6 cifre' });
+  openForm({
+    title: mode === 'off' ? 'Togli il PIN' : c ? 'Cambia PIN' : 'Imposta PIN',
+    intro: mode === 'off' ? '' : '<p class="muted" style="margin:0 0 4px;font-size:.88rem">Il PIN resta solo su questo dispositivo. Se lo dimentichi, esci dall\'account e accedi di nuovo.</p>',
+    fields: [...(needOld ? [pinF('old', 'PIN attuale')] : []), ...(mode === 'off' ? [] : [pinF('pin', 'Nuovo PIN'), pinF('pin2', 'Ripeti il nuovo PIN')])],
+    submitLabel: mode === 'off' ? 'Togli PIN' : 'Salva',
+    validate: v => {
+      if (mode !== 'off' && !/^\d{4,6}$/.test(v.pin || '')) return 'Il PIN deve avere da 4 a 6 cifre.';
+      if (mode !== 'off' && v.pin !== v.pin2) return 'I due PIN non coincidono.';
+      return '';
+    },
+    onSubmit: async v => {
+      if (needOld && !(await pinCheck(v.old || ''))) { const el = $('#m-err'); el.textContent = 'Il PIN attuale non è corretto.'; el.hidden = false; return false; }
+      if (mode === 'off') { LS.del(LOCK_KEY); toast('Blocco con PIN tolto'); render(); return true; }
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      LS.set(LOCK_KEY, { ...(c || { after: 0 }), salt: b64(salt), hash: await pinHash(v.pin, salt), len: v.pin.length });
+      toast(c ? 'PIN cambiato' : 'PIN impostato: l\'app chiederà il PIN all\'apertura');
+      try { sessionStorage.setItem('luludex.unlock', String(Date.now())); } catch (e) {}
+      render(); return true;
+    }
+  });
+  setTimeout(() => $$('#m-form input[type=password]').forEach(i => { i.inputMode = 'numeric'; i.maxLength = 6; i.autocomplete = 'off'; }), 0);
 }
 async function boot() {
   const cfg = getConfig();

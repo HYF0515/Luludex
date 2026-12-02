@@ -2,3 +2,12 @@ dist/
 *.png
 !icons/*.png
 !icons/splash/*.png
+
+# mai dati reali nel repository pubblico: export, backup, estratti conto, file dei clienti
+*.xlsx
+*.xls
+*.csv
+*.json
+!manifest.json
+*.pdf
+luludex-backup-*
