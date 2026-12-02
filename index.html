@@ -1003,7 +1003,7 @@ body:not(.txsel-on) #txlist .tx-selrow{grid-template-columns:minmax(0,1fr)}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '133'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '134'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1556,6 +1556,8 @@ function render() {
   v.innerHTML = `<div class="banner" id="offline-banner" ${netDown && pendingWrites ? '' : 'hidden'}><div><b>Sei offline.</b> <span class="muted">Le modifiche sono salvate sul telefono e verranno inviate appena torna la connessione.</span></div></div>` + VIEWS[r]() + (isDemo() ? demoBanner() : '');
   { const h = v.querySelector('.head'), ctx = headCtx(r); if (h && ctx && h.firstElementChild) h.firstElementChild.insertAdjacentHTML('afterbegin', `<small class="head-ctx">${esc(ctx)}</small>`); }
   if (SCOPED_VIEWS.includes(r)) { const h = v.querySelector('.head'); if (h) h.insertAdjacentHTML('afterend', scopeBar()); else v.insertAdjacentHTML('afterbegin', scopeBar()); }
+  // tasto + : nel Calendario fissa un appuntamento, altrove aggiunge un movimento
+  { const fab = document.getElementById('fab'); if (fab) { const cal = r === 'calendario'; fab.dataset.act = cal ? 'new-appt' : 'new-tx'; fab.setAttribute('aria-label', cal ? 'Nuovo appuntamento' : 'Nuovo movimento'); } }
   document.body.classList.toggle('txsel-on', r === 'movimenti' && !!(S.ui.txFlt || txSel.size));
   addFolds(r);
   boxPanels();
