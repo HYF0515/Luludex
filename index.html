@@ -1003,7 +1003,7 @@ body:not(.txsel-on) #txlist .tx-selrow{grid-template-columns:minmax(0,1fr)}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '131'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '132'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -3341,7 +3341,7 @@ VIEWS.patrimonio = () => {
   <div class="head with-nav nw-head"><div><div class="eyebrow"><span class="lbl-long">Conti e investimenti</span><span class="lbl-short">Patrimonio</span></div><h1>Patrimonio</h1></div><div class="head-actions">${eyeBtn()}</div></div>
   ${heroCard('Patrimonio netto', money0(liquid + inv), [['Liquidità', 'sav', money0(liquid), liquid < 0 ? 'neg' : ''], ['Investimenti', 'neu', money0(inv)], ['Guadagno', inv - cost >= 0 ? 'in' : 'out', (inv - cost >= 0 ? '+' : '−') + money0(Math.abs(inv - cost)), inv - cost >= 0 ? 'pos' : 'neg']])}
   <div class="prop-actions"><button class="btn small" data-act="new-acc">+ Conto</button><button class="btn small primary" data-act="new-hold">+ Investimento</button></div>
-  <section class="panel"><div class="panel-h"><h2>Andamento del patrimonio netto</h2><div class="chart-legend"><span><i class="dot" style="background:var(--bar)"></i>Patrimonio netto</span><span><i class="dot" style="background:var(--chart-in)"></i>Liquidità</span></div></div><div class="chart" data-chart="networth"></div><div class="nw-detail privacy" id="nw-detail">${nwDetailHTML(S.ui.nwSel || ymOf(todayISO()))}</div></section>
+  <section class="panel"><div class="panel-h"><h2>Andamento del patrimonio netto</h2><div class="chart-legend"><span><i class="dot" style="background:var(--bar)"></i>Patrimonio netto</span><span><i class="dot" style="background:var(--chart-in)"></i>Liquidità</span></div></div><div class="chart" data-chart="networth"></div></section>
   <section class="panel"><div class="panel-h"><h2>Asset allocation</h2></div>
     <div class="alloc">${alloc.map(x => `<i style="flex:${x.v};background:${x.c}" title="${esc(x.k)}"></i>`).join('') || '<i style="flex:1;background:var(--surface-2)"></i>'}</div>
     <div class="legend">${alloc.map(x => `<span><i class="dot" style="background:${x.c}"></i>${esc(x.k)} <b class="num">${pct(x.v / allocT)}</b> <span class="muted num">${money0(x.v)}</span></span>`).join('')}</div></section>
@@ -3515,6 +3515,7 @@ function nwBreakdown(ym) {
   m.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="m-title"><header><h2 id="m-title">Patrimonio netto · ${esc(ymLabel(ym))}</h2><button class="icon-btn" type="button" data-act="close" aria-label="Chiudi">×</button></header>
     <div class="body privacy nw-break">
       <div class="pk-row"><b>Totale</b><b class="num" style="font-size:1.15rem">${money(tot)}</b></div>
+      ${(() => { const d = tot - nwTotals(addMonths(ym, -1)).tot; return `<div class="pk-row"><span class="muted">Variazione sul mese prima</span><span class="num ${d < 0 ? 'neg' : d > 0 ? 'pos' : ''}">${d >= 0 ? '+' : '−'}${money(Math.abs(d))}</span></div>`; })()}
       <div class="vs" style="border:0;padding:0"><div class="pk-row"><b>Liquidità</b><b class="num">${money(liq)}</b></div>
         ${accs.length ? accs.map(x => row(`<i class="dot" style="background:${esc(accColor(x.a))}"></i>`, x.a.name, x.v, x.a.archived ? 'archiviato' : '')).join('') : '<p class="muted" style="margin:0">Nessun conto.</p>'}</div>
       ${invTot || inv.length ? `<div class="vs" style="border:0;padding:0"><div class="pk-row"><b>Investimenti</b><b class="num">${money(invTot)}</b></div>
@@ -4298,7 +4299,7 @@ document.addEventListener('click', e => {
   if (a === 'gcal-off') { if (!t.classList.contains('armed')) { t.classList.add('armed'); t.textContent = 'Conferma: scollega'; return; } return gcalDisconnect(); }
   if (a === 'theme') { try { localStorage.setItem('luludex.theme', t.dataset.v); } catch (e) {} applyTheme(); render(); return; }
   if (a === 'fold-grp') { const k = t.dataset.k; if (folded[k]) delete folded[k]; else folded[k] = 1; try { localStorage.setItem('luludex.folded', JSON.stringify(folded)); } catch (e) {} render(); return; }
-  if (a === 'nw-point') { const box = document.getElementById('nw-detail'); if (!box) return nwBreakdown(t.dataset.m); S.ui.nwSel = t.dataset.m; box.innerHTML = nwDetailHTML(t.dataset.m); document.querySelectorAll('.nw-dot').forEach(c => c.classList.toggle('on', c.dataset.m === t.dataset.m)); return; }
+  if (a === 'nw-point') { S.ui.nwSel = t.dataset.m; document.querySelectorAll('.nw-dot').forEach(c => c.classList.toggle('on', c.dataset.m === t.dataset.m)); return nwBreakdown(t.dataset.m); }
   if (a === 'nw-more') return nwBreakdown(t.dataset.m);
   if (a === 'scope') { S.ui.scope = t.dataset.v; try { localStorage.setItem('luludex.scope', S.ui.scope); } catch (e) {} render(); return; }
   if (a === 'new-client') return clientForm();
