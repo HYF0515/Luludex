@@ -1264,7 +1264,9 @@ html[data-look="b"] body #view .bcard-cols>div{justify-content:space-between!imp
 /* ===== v149 · iPhone: barra di stato sulla fascia blu notte, barra del menu più bassa ===== */
 @media (max-width:760px){
   /* la fascia dietro ora e batteria resta blu notte anche quando la pagina scorre */
-  html[data-look="b"] body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--band);z-index:10000;pointer-events:none}
+  html[data-look="b"] body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--band);z-index:10000;pointer-events:none;transition:opacity .35s ease}
+  /* niente fascia blu sulle schermate chiare: caricamento, accesso e blocco con PIN */
+  html[data-look="b"] body:is(.locked,:has(#splash:not(.out)),:has(#lock:not([hidden])))::before{opacity:0}
   /* sotto le voci del menu solo lo spazio che serve alla lineetta di iOS */
   html[data-look="b"] body .side{padding-top:3px!important;padding-bottom:max(10px, calc(env(safe-area-inset-bottom,0px) - 4px))!important}
   html[data-look="b"] body .nav a{padding:4px 0 3px!important;gap:2px!important}
