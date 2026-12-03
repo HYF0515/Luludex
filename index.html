@@ -1256,6 +1256,9 @@ html[data-look="b"] body :is(.btn,.btn.small,.input,select.input,textarea.input,
 @media (max-width:760px){html[data-look="b"] body .sheet{border-radius:4px 4px 0 0!important}}
 /* desktop: la regola dei 70 caratteri non vale per la riga degli alert, così la freccia resta a destra */
 html[data-look="b"] body #view .alert-box>summary>span.muted{max-width:none!important}
+
+/* ===== v149 · Riquadri a tre colonne: numeri sempre sulla stessa riga anche se un'etichetta va a capo ===== */
+html[data-look="b"] body #view .bcard-cols>div{justify-content:space-between!important}
 </style>
 
 <div class="app">
@@ -1288,7 +1291,7 @@ html[data-look="b"] body #view .alert-box>summary>span.muted{max-width:none!impo
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '148'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '149'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
