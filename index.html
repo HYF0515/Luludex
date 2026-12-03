@@ -593,8 +593,9 @@ section.panel.folded>.panel-h{margin-bottom:0}
 .eye-btn{flex:none;color:var(--muted)}
 .eye-btn[aria-pressed="true"]{color:var(--fg)}
 /* occhio chiuso: tutti gli importi e le percentuali dell'app sono sfocati */
-body.hide-summary :is(.num,.pc,.v,.s,.tx-amt,.hero-bar-l,.chart,.donut,.money,input[data-budget]){filter:blur(7px);user-select:none;-webkit-user-select:none}
-body.hide-summary .privacy .v,body.hide-summary .privacy .s{pointer-events:none}
+/* l'occhio oscura gli importi solo nelle pagine dei conti: Calendario, Clienti e Impostazioni restano in chiaro */
+body.hide-summary:is([data-route="panoramica"],[data-route="mensile"],[data-route="movimenti"],[data-route="budget"],[data-route="patrimonio"],[data-route="obiettivi"]) :is(.num,.pc,.v,.s,.tx-amt,.hero-bar-l,.chart,.donut,.money,input[data-budget]){filter:blur(7px);user-select:none;-webkit-user-select:none}
+body.hide-summary:is([data-route="panoramica"],[data-route="mensile"],[data-route="movimenti"],[data-route="budget"],[data-route="patrimonio"],[data-route="obiettivi"]) .privacy .v,body.hide-summary:is([data-route="panoramica"],[data-route="mensile"],[data-route="movimenti"],[data-route="budget"],[data-route="patrimonio"],[data-route="obiettivi"]) .privacy .s{pointer-events:none}
 @media (prefers-reduced-motion: no-preference){ .kpis.privacy .v,.kpis.privacy .s{transition:filter .2s ease} }
 .budget-mode-row{display:flex;justify-content:flex-end}
 .budget-mode-row .seg{min-width:220px}
@@ -1314,7 +1315,7 @@ html[data-look="b"] body #view .todo>b{font-family:var(--f-body)!important;font-
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '152'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '153'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1863,6 +1864,7 @@ function render() {
     v.innerHTML = ''; splash(true, netDown ? 'Sei offline e su questo dispositivo non ci sono ancora dati salvati. Collegati a internet per scaricarli.' : ''); return;
   }
   const r = route();
+  document.body.dataset.route = r;
   const sx = window.scrollY;
   v.innerHTML = `<div class="banner" id="offline-banner" ${netDown && pendingWrites ? '' : 'hidden'}><div><b>Sei offline.</b> <span class="muted">Le modifiche sono salvate sul telefono e verranno inviate appena torna la connessione.</span></div></div>` + VIEWS[r]() + (isDemo() ? demoBanner() : '');
   { const h = v.querySelector('.head'), ctx = headCtx(r); if (h && ctx && h.firstElementChild) h.firstElementChild.insertAdjacentHTML('afterbegin', `<small class="head-ctx">${esc(ctx)}</small>`); }
