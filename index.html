@@ -163,6 +163,10 @@ input.input[type="date"]::-webkit-calendar-picker-indicator{opacity:.6}
 .tx-all{margin:2px 0 6px;font-size:.88rem}
 .st-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;background:var(--surface-2);border-radius:var(--r);padding:10px 12px}.st-sum>div{display:flex;flex-direction:column;gap:2px;min-width:0}.st-sum .lbl{font-size:.75rem;color:var(--muted)}
 .st-list{display:flex;flex-direction:column}
+.rc-form{display:flex;flex-direction:column;gap:10px;background:var(--surface-2);border-radius:var(--r);padding:12px}
+.rc-ok,.rc-ko{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:var(--r);border:1px solid var(--line)}.rc-ok b{color:var(--pos,inherit)}.rc-ko b{color:var(--neg,inherit)}
+.rc-s{display:flex;flex-direction:column;gap:2px;padding:8px 0;border-top:1px dashed var(--line)}.rc-s .btn{align-self:flex-start;margin-top:6px}
+.rc-last{border:1px solid var(--line);background:var(--surface-2);border-radius:var(--r);padding:8px 12px;font:inherit;font-size:.88rem;text-align:left;cursor:pointer}
 .st-row{display:grid;grid-template-columns:56px minmax(0,1fr) auto 110px;gap:10px;align-items:center;padding:9px 4px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;font:inherit;color:inherit;cursor:pointer;width:100%}
 .st-row:hover{background:var(--surface-2)}.st-h{cursor:default;font-size:.72rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}.st-h:hover,.st-start:hover{background:none}.st-start{cursor:default}
 .st-m{display:flex;flex-direction:column;min-width:0}.st-m b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.st-m small{font-size:.75rem}
@@ -1273,7 +1277,7 @@ html[data-look="b"] body #view .ck-group+.ck-group{margin-top:0}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '146'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '147'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1808,6 +1812,7 @@ function headCtx(r) {
     : r === 'impostazioni' ? 'Luludex' : '';
 }
 function render() {
+  { const rc = $('#modal:not([hidden]) [data-recon]'); if (rc && !rc.contains(document.activeElement)) setTimeout(() => { if ($('#modal:not([hidden]) [data-recon]')) { const r = keepModalScroll(true); reconSheet(rc.dataset.recon); r(); } }, 0); }
   { const st = $('#modal:not([hidden]) [data-stmt]'); if (st) setTimeout(() => { if ($('#modal:not([hidden]) [data-stmt]')) { const r = keepModalScroll(true); accStatement(st.dataset.stmt); r(); } }, 0); }
   { const sc = $('#modal:not([hidden]) [data-sheet-client]'); if (sc) setTimeout(() => { if ($('#modal:not([hidden]) [data-sheet-client]')) paymentsSheet(sc.dataset.sheetClient); }, 0); }
   applyPalette(); applyTheme(); setTimeout(() => { gcalInit(); gcalMaybe(); }, 0);
@@ -3631,7 +3636,7 @@ VIEWS.patrimonio = () => {
       const since = lastPay ? lastPay.date : '';
       const spent = S.transactions.filter(t => t.kind === 'spesa' && !t.paidBy && t.accountId === a.id && (!since || t.date > since)).reduce((s2, t) => s2 + +t.amount, 0);
       return `<div class="list-row" style="flex-wrap:wrap"><div class="l" style="align-items:flex-start">${bankLogo(a, 30)}<div style="min-width:0"><b>${esc(a.name)}</b><small class="muted money" style="display:block">${from ? 'Addebito su ' + esc(from.name) : 'Conto di addebito non impostato'} · ${lastPay ? 'ultimo addebito ' + dShort(lastPay.date) + ' (' + money(+lastPay.amount) + ')' : 'nessun addebito registrato'}${since ? ' · speso da allora ' + money(spent) : ''}</small></div></div>
-        <div style="display:flex;gap:8px;align-items:center;margin-left:auto"><span class="num ${due > 0.005 ? 'neg' : due < -0.005 ? 'pos' : 'muted'}" style="font-weight:600">${due > 0.005 ? 'Da pagare ' + money(due) : due < -0.005 ? 'A credito ' + money(-due) : 'Saldata'}</span>${due > 0.005 ? `<button class="btn small primary" data-act="card-pay" data-id="${esc(a.id)}">Registra addebito</button>` : ''}</div></div>`;
+        <div style="display:flex;gap:8px;align-items:center;margin-left:auto"><span class="num ${due > 0.005 ? 'neg' : due < -0.005 ? 'pos' : 'muted'}" style="font-weight:600">${due > 0.005 ? 'Da pagare ' + money(due) : due < -0.005 ? 'A credito ' + money(-due) : 'Saldata'}</span><button class="btn small" data-act="recon" data-id="${esc(a.id)}">Verifica</button>${due > 0.005 ? `<button class="btn small primary" data-act="card-pay" data-id="${esc(a.id)}">Registra addebito</button>` : ''}</div></div>`;
     }).join('')}</section>`; })()}
   <section class="panel"><div class="panel-h"><h2>Conti</h2><span class="muted num">Totale ${money(accs.filter(a => a.type !== 'credito').reduce((s, a) => s + (bal[a.id] || 0), 0))}</span></div>
     ${accs.filter(a => a.type !== 'credito').length ? `<div class="acc-list">${accs.filter(a => a.type !== 'credito').map(a => `<button class="acc" data-act="acc-stmt" data-id="${esc(a.id)}"><div class="acc-top">${bankLogo(a)}<span class="pill">${esc(ACC_TYPES[a.type] || a.type)}</span></div><b>${esc(a.name)}</b><span class="v num ${bal[a.id] < 0 ? 'neg' : ''}">${accCur(a.id) !== BASE ? moneyC(balN[a.id] || 0, accCur(a.id), 0) : money0(bal[a.id] || 0)}</span>${accCur(a.id) !== BASE ? `<span class="muted num" style="font-size:.8rem">${rateOf(accCur(a.id)) ? '≈ ' + money(bal[a.id] || 0) : 'Cambio ' + accCur(a.id) + ' mancante'}</span>` : ''}</button>`).join('')}</div>`
@@ -3825,16 +3830,15 @@ function accStatement(id, ym) {
   let run = start, inT = 0, outT = 0;
   const rows = list.map(t => {
     const d = txDelta(t, id); run += d; if (d > 0) inT += d; else outT -= d;
-    const other = t.accountId === id ? acc(t.toAccountId) : acc(t.accountId);
-    const what = t.kind === 'giroconto' ? (t.accountId === id ? 'Giroconto verso ' + (other?.name || '?') : 'Giroconto da ' + (other?.name || '?'))
-      : t.kind === 'accantonamento' ? 'Accantonamento' : t.kind === 'rettifica' ? 'Rettifica saldo' : t.kind === 'investimento' ? 'Investimento' : (cat(t.categoryId)?.name || (t.kind === 'entrata' ? 'Entrata' : 'Spesa'));
+    const what = txWhat(t, id);
     return `<button type="button" class="st-row" data-act="edit-tx" data-id="${esc(t.id)}"><span class="st-d num">${esc(dShort(t.date).replace(/ \d{4}$/, ''))}</span><span class="st-m"><b>${esc(t.note || what)}</b><small class="muted">${esc(what)}</small></span><span class="st-a num ${d < 0 ? 'neg' : 'pos'}">${d > 0 ? '+' : '−'}${fmt(Math.abs(d))}</span><span class="st-b num">${fmt(run)}</span></button>`;
   }).join('');
   const end = +(balancesNative(lastDayOf(ym))[id] || 0);
   const od = a.openingDate && ymOf(a.openingDate) === ym ? `<p class="muted" style="margin:0;font-size:.85rem">Saldo fissato a ${fmt(+a.openingBalance || 0)} il ${dShort(a.openingDate)} (Modifica conto).</p>` : '';
   const m = $('#modal');
-  m.innerHTML = `<div class="sheet wide" role="dialog" aria-modal="true" aria-labelledby="m-title" data-stmt="${esc(id)}"><header><h2 id="m-title">${esc(a.name)}</h2><div class="acts" style="display:flex;gap:8px;align-items:center"><button type="button" class="btn small" data-act="edit-acc" data-id="${esc(id)}">Modifica conto</button><button class="icon-btn" type="button" data-act="close" aria-label="Chiudi">×</button></div></header>
+  m.innerHTML = `<div class="sheet wide" role="dialog" aria-modal="true" aria-labelledby="m-title" data-stmt="${esc(id)}"><header><h2 id="m-title">${esc(a.name)}</h2><div class="acts" style="display:flex;gap:8px;align-items:center"><button type="button" class="btn small" data-act="recon" data-id="${esc(id)}">Verifica con la banca</button><button type="button" class="btn small" data-act="edit-acc" data-id="${esc(id)}">Modifica conto</button><button class="icon-btn" type="button" data-act="close" aria-label="Chiudi">×</button></div></header>
     <div class="body privacy">
+      ${(() => { const r = reconRows(id).pop(); return r ? `<button type="button" class="rc-last ${Math.abs(r.diff) < 0.005 ? 'pos' : 'neg'}" data-act="recon" data-id="${esc(id)}">${Math.abs(r.diff) < 0.005 ? 'Saldo verificato con la banca al ' + esc(dShort(r.date)) : 'Differenza con la banca al ' + esc(dShort(r.date)) + ': ' + (r.diff > 0 ? '+' : '−') + fmt(Math.abs(r.diff)) + ' · vedi dove nasce'}</button>` : ''; })()}
       <div class="month-nav" style="align-self:center"><button class="icon-btn" type="button" data-act="stmt-m" data-id="${esc(id)}" data-d="-1" aria-label="Mese precedente">‹</button><b style="min-width:150px;text-align:center">${esc(ymLabel(ym))}</b><button class="icon-btn" type="button" data-act="stmt-m" data-id="${esc(id)}" data-d="1" aria-label="Mese successivo">›</button></div>
       <div class="st-sum"><div><span class="lbl">Saldo iniziale</span><b class="num">${fmt(start)}</b></div><div><span class="lbl">Entrate</span><b class="num pos">+${fmt(inT)}</b></div><div><span class="lbl">Uscite</span><b class="num neg">−${fmt(outT)}</b></div><div><span class="lbl">Saldo finale</span><b class="num">${fmt(end)}</b></div></div>
       ${od}
@@ -3843,6 +3847,147 @@ function accStatement(id, ym) {
         ${rows || '<p class="muted" style="margin:10px 0">Nessun movimento in questo mese.</p>'}</div>
     </div></div>`;
   m.hidden = false;
+}
+/* ---------- verifica del saldo con la banca ---------- */
+// Saldi reali dell'estratto conto della banca salvati sul conto (a.checks = [{ date, balance }]).
+// L'app li confronta con il suo saldo alla stessa data e cerca dove nasce la differenza:
+// in quale periodo, quali movimenti la spiegano, se dipende dal saldo iniziale.
+const accChecks = a => [...(a?.checks || [])].filter(c => c && c.date).sort((x, y) => x.date.localeCompare(y.date));
+const near = (x, y) => Math.abs(x - y) < 0.005;
+const rd2 = v => Math.round((+v || 0) * 100) / 100;
+// "1.500" scritto per mille e cinquecento: qui il punto seguito da gruppi di 3 cifre vale come separatore delle migliaia
+const parseAmt = s => { const x = String(s ?? '').trim().replace(/[\s€]/g, '').replace(/^−/, '-'); return /^[-+]?\d{1,3}(\.\d{3})+$/.test(x) ? parseNum(x.replace(/\./g, '')) : parseNum(x); };
+// Effetto di un movimento sul saldo del conto alla data D, con la stessa regola di balancesNative (saldo iniziale alla data od)
+function effAt(t, id, D, od) {
+  const d = txDelta(t, id); if (!d) return 0;
+  if (od && t.date <= od) return t.date > D ? -d : 0;
+  return t.date <= D ? d : 0;
+}
+const accTx = id => S.transactions.filter(t => t.accountId === id || t.toAccountId === id);
+function balAt(id, D, ob, od) { let b = +ob || 0; for (const t of accTx(id)) b += effAt(t, id, D, od); return b; }
+function txWhat(t, id) {
+  const other = t.accountId === id ? acc(t.toAccountId) : acc(t.accountId);
+  return t.kind === 'giroconto' ? (t.accountId === id ? 'Giroconto verso ' + (other?.name || '?') : 'Giroconto da ' + (other?.name || '?'))
+    : t.kind === 'accantonamento' ? 'Accantonamento' : t.kind === 'rettifica' ? 'Rettifica saldo' : t.kind === 'investimento' ? 'Investimento' : (cat(t.categoryId)?.name || (t.kind === 'entrata' ? 'Entrata' : 'Spesa'));
+}
+// Cerca le cause di una differenza g (saldo app − saldo banca) nata tra P (esclusa; '' = dal saldo iniziale) e D (inclusa)
+function reconFind(id, P, D, g, bank) {
+  const a = acc(id), od = a.openingDate || '', ob = +a.openingBalance || 0, cur = accCur(id);
+  const fmt = v => cur === BASE ? money(v) : moneyC(v, cur);
+  const win = accTx(id).map(t => ({ t, e: effAt(t, id, D, od) - (P ? effAt(t, id, P, od) : 0) })).filter(x => Math.abs(x.e) >= 0.005)
+    .sort((x, y) => x.t.date.localeCompare(y.t.date));
+  const out = [];
+  const add = (title, text, items, fix) => out.push({ title, text, items: items || [], fix });
+  // 1. un movimento in più (doppione, conto sbagliato, già compreso nel saldo iniziale, non passato in banca)
+  const one = win.filter(x => near(x.e, g));
+  if (one.length) add(one.length > 1 ? 'Movimenti che da soli spiegano la differenza' : 'Un movimento spiega da solo la differenza',
+    `Se ${one.length > 1 ? 'uno di questi movimenti non compare' : 'questo movimento non compare'} sull'estratto della banca (doppione, conto sbagliato, operazione annullata o già compresa nel saldo iniziale), toglierlo fa tornare il saldo.`, one);
+  // 2. verso invertito: entrata registrata come spesa, giroconto al contrario
+  const half = win.filter(x => near(2 * x.e, g));
+  if (half.length) add('Movimento con il verso sbagliato?', `Ognuno di questi movimenti vale la metà della differenza: se è un'entrata registrata come spesa (o il contrario), oppure un giroconto con i conti invertiti, correggerlo fa tornare il saldo.`, half);
+  // 3. importo letto male: "1.500" salvato come 1,50
+  const k = win.filter(x => Math.abs(x.e) < 1000 && near(-999 * x.e, g));
+  if (k.length) add('Importo letto male?', 'L\'importo di questo movimento sembra mille volte più piccolo del vero (es. "1.500" letto come 1,50): correggilo con l\'importo intero.', k);
+  // 4. pagato da altri, ma uscito da questo conto
+  if (g > 0) {
+    const pb = accTx(id).filter(t => t.paidBy && t.accountId === id && t.date <= D && (!P || t.date > P) && near(valIn(id, t), g));
+    if (pb.length) add('Spesa segnata come pagata da altri', 'Queste spese non contano sul saldo perché segnate "pagata da" un\'altra persona. Se sono uscite da questo conto, togli quell\'indicazione.', pb.map(t => ({ t, e: 0 })));
+  }
+  // 5. movimento registrato su un altro conto
+  const other = S.transactions.filter(t => !t.paidBy && t.accountId !== id && t.toAccountId !== id && t.date <= D && (!P || t.date > P)
+    && ((t.kind === 'spesa' && near(valIn(id, t), g)) || (t.kind === 'entrata' && near(valIn(id, t), -g))));
+  if (other.length) add('Registrato su un altro conto?', `Questi movimenti di ${fmt(Math.abs(g))} sono su un altro conto. Se in banca sono passati da questo, cambia il conto del movimento.`, other.map(t => ({ t, e: 0, other: true })));
+  // 6. doppioni: stesso importo e stesso verso entro 3 giorni
+  const dup = [];
+  for (let i = 0; i < win.length; i++) for (let j = i + 1; j < win.length; j++) {
+    const x = win[i], y = win[j]; if ((new Date(y.t.date) - new Date(x.t.date)) / 864e5 > 3) break;
+    if (near(x.e, y.e) && x.t.kind === y.t.kind) dup.push(x, y);
+  }
+  const dupU = [...new Set(dup)].slice(0, 12);
+  if (dupU.length) add('Possibili doppioni', 'Movimenti con lo stesso importo a pochi giorni di distanza: controlla che in banca siano davvero due operazioni.', dupU);
+  // 7. saldo iniziale e sua data (solo se la differenza c'è già dalla prima verifica)
+  if (!P) {
+    const dates = ['', ...new Set(accTx(id).map(t => t.date).filter(d => d && d <= D))].filter(x => x !== od);
+    const okD = dates.filter(X => near(balAt(id, D, ob, X), bank)).slice(-3);
+    okD.forEach(X => add(X ? 'Data del saldo iniziale' : 'Il saldo iniziale non dovrebbe avere una data',
+      X ? `Il saldo iniziale di ${fmt(ob)} ${od ? 'è fissato al ' + dShort(od) : 'non ha una data, quindi l\'app gli somma tutti i movimenti registrati'}. Se lo fissi al ${dShort(X)} (cioè comprende già i movimenti fino a quel giorno), il saldo torna.`
+        : `Il saldo iniziale è fissato al ${dShort(od)}, quindi i movimenti fino a quel giorno non contano. Se togli la data il saldo torna.`,
+      [], { f: 'openingDate', v: X, label: X ? 'Imposta la data al ' + dShort(X) : 'Togli la data' }));
+    if (ob && Math.abs(ob) < 1000 && near(balAt(id, D, ob * 1000, od), bank))
+      add('Saldo iniziale letto male?', `Il saldo iniziale è ${fmt(ob)}: se volevi scrivere ${fmt(ob * 1000)} (es. "1.500" letto come 1,50) il saldo torna.`, [], { f: 'openingBalance', v: rd2(ob * 1000), label: 'Correggi in ' + fmt(ob * 1000) });
+    if (!out.length) add('Oppure il saldo iniziale', `Se il saldo iniziale fosse ${fmt(rd2(ob - g))} invece di ${fmt(ob)} il conto tornerebbe. Correggilo solo se sei sicuro che sia quello sbagliato: confrontalo con l'estratto conto della banca a quella data.`);
+  }
+  // 8. conti in valuta estera: giroconti tra valute diverse ricalcolati al cambio di oggi
+  if (cur !== BASE) {
+    const fx = win.filter(x => x.t.kind === 'giroconto' && txCur(x.t) !== cur && x.t.toAccountId === id && x.t.toAmount == null);
+    if (fx.length) add('Giroconti convertiti al cambio di oggi', `Questi giroconti arrivano in ${cur} da un conto in un'altra valuta: l'app li converte al cambio di oggi, non a quello del giorno. Se l'importo accreditato dalla banca è diverso, registra il giroconto direttamente nella valuta del conto.`, fx);
+  }
+  return { win, out };
+}
+function reconRows(id) {
+  const a = acc(id), od = a.openingDate || '', ob = +a.openingBalance || 0;
+  return accChecks(a).map(c => { const app = balAt(id, c.date, ob, od); return { date: c.date, bank: +c.balance, app, diff: rd2(app - +c.balance) }; });
+}
+function reconSheet(id) {
+  const a = acc(id); if (!a) return;
+  const cur = accCur(id), fmt = v => cur === BASE ? money(v) : moneyC(v, cur), sgn = v => (v > 0 ? '+' : v < 0 ? '−' : '') + fmt(Math.abs(v));
+  const rows = reconRows(id);
+  // periodi in cui la differenza cambia: lì nasce il problema
+  const wins = [];
+  rows.forEach((r, i) => { const prev = i ? rows[i - 1].diff : 0, ch = rd2(r.diff - prev); if (Math.abs(ch) >= 0.005) wins.push({ P: i ? rows[i - 1].date : '', D: r.date, g: ch, bank: r.bank }); });
+  const txRow = (x, id2) => { const t = x.t, d = x.other ? 0 : (x.e || txDelta(t, id2)), acName = x.other ? (acc(t.accountId)?.name || '?') : '';
+    return `<button type="button" class="st-row" data-act="edit-tx" data-id="${esc(t.id)}"><span class="st-d num">${esc(dShort(t.date))}</span><span class="st-m"><b>${esc(t.note || txWhat(t, id2))}</b><small class="muted">${esc(txWhat(t, id2))}${acName ? ' · su ' + esc(acName) : ''}${t.paidBy ? ' · pagata da altri' : ''}</small></span><span class="st-a num ${d < 0 ? 'neg' : d > 0 ? 'pos' : 'muted'}">${d ? sgn(d) : fmt(+t.amount || 0)}</span><span class="st-b"></span></button>`; };
+  const winHTML = w => {
+    const r = reconFind(id, w.P, w.D, w.g, w.bank);
+    const startD = w.P || a.openingDate || (r.win[0] && r.win[0].t.date) || w.D;
+    const months = (ymOf(w.D).slice(0, 4) - ymOf(startD).slice(0, 4)) * 12 + (+ymOf(w.D).slice(5) - +ymOf(startD).slice(5));
+    const mid = months >= 2 ? lastDayOf(addMonths(ymOf(startD), Math.floor(months / 2))) : '';
+    const head = w.P ? `Tra il ${dShort(w.P)} e il ${dShort(w.D)}` : `Fino al ${dShort(w.D)}`;
+    const what = w.g > 0 ? `l'app conta ${fmt(w.g)} in più della banca` : `l'app conta ${fmt(-w.g)} in meno della banca`;
+    return `<section class="vs rc-win"><div class="pk-row"><b>${esc(head)}</b><span class="pill ${w.g ? 'neg' : 'pos'} num">${esc(sgn(w.g))}</span></div>
+      <p class="muted" style="margin:0">In questo periodo ${what}. ${r.win.length} moviment${r.win.length === 1 ? 'o' : 'i'} sul conto nel periodo.</p>
+      ${r.out.map(s => `<div class="rc-s"><b>${esc(s.title)}</b><p class="muted" style="margin:2px 0 6px">${esc(s.text)}</p>
+        ${s.items.length ? `<div class="st-list">${s.items.map(x => txRow(x, id)).join('')}</div>` : ''}
+        ${s.fix ? `<button type="button" class="btn small" data-act="recon-fix" data-id="${esc(id)}" data-f="${esc(s.fix.f)}" data-v="${esc(s.fix.v)}">${esc(s.fix.label)}</button>` : ''}</div>`).join('')
+        || `<p style="margin:0">Nessun singolo movimento spiega la differenza. ${w.g < 0 ? `Probabilmente manca un'operazione (o più) per ${fmt(-w.g)}: cerca sull'estratto della banca commissioni, interessi, bolli, prelievi o giroconti non registrati.` : `Probabilmente c'è un movimento registrato che in banca non c'è, o un importo diverso: confronta l'estratto della banca riga per riga.`}</p>`}
+      ${mid ? `<p class="muted rc-hint" style="margin:0">Per restringere il periodo aggiungi il saldo reale della banca al <b>${esc(dShort(mid))}</b>: vedrai in quale metà nasce la differenza.</p>` : ''}
+    </section>`;
+  };
+  const last = rows[rows.length - 1];
+  const status = !rows.length ? '' : Math.abs(last.diff) < 0.005
+    ? `<div class="rc-ok"><b>Il saldo torna</b><span class="muted">Al ${esc(dShort(last.date))} l'app e la banca coincidono.</span></div>`
+    : `<div class="rc-ko"><b>Differenza di ${esc(sgn(last.diff))}</b><span class="muted">Al ${esc(dShort(last.date))} l'app segna ${esc(fmt(last.app))}, la banca ${esc(fmt(last.bank))}.${wins.length > 1 ? ` La differenza è cambiata in ${wins.length} periodi.` : ''}</span></div>`;
+  const m = $('#modal');
+  m.innerHTML = `<div class="sheet wide" role="dialog" aria-modal="true" aria-labelledby="m-title" data-recon="${esc(id)}"><header><h2 id="m-title">Verifica con la banca · ${esc(a.name)}</h2><div class="acts" style="display:flex;gap:8px;align-items:center">${a.type !== 'credito' ? `<button type="button" class="btn small" data-act="acc-stmt" data-id="${esc(id)}">Estratto conto</button>` : ''}<button class="icon-btn" type="button" data-act="close" aria-label="Chiudi">×</button></div></header>
+    <div class="body privacy">
+      <form id="rc-form" class="rc-form" novalidate>
+        <p class="muted" style="margin:0">Scrivi il saldo dell'estratto conto della banca a fine giornata di una data. Con più date (es. la fine di ogni mese) l'app trova il periodo in cui nasce la differenza.</p>
+        <div class="row2"><div class="field"><label for="rc-date">Data</label><input class="input" id="rc-date" name="date" type="date" min="${MIN_DATE}" max="${todayISO()}" value="${esc(todayISO())}" required></div>
+        <div class="field"><label for="rc-bal">Saldo reale della banca${cur !== BASE ? ' (' + esc(cur) + ')' : ''}</label><input class="input num" id="rc-bal" name="balance" inputmode="decimal" autocomplete="off" placeholder="Es. 1.250,40" required></div></div>
+        <div class="form-err" id="rc-err" hidden></div>
+        <div style="display:flex;justify-content:flex-end"><button class="btn primary" type="submit">Confronta</button></div>
+      </form>
+      ${status}
+      ${rows.length ? `<div class="tbl-wrap"><table><thead><tr><th>Data</th><th class="r">Banca</th><th class="r">App</th><th class="r">Differenza</th><th></th></tr></thead><tbody>
+        ${rows.map(r => `<tr><td>${esc(dShort(r.date))}</td><td class="r num">${esc(fmt(r.bank))}</td><td class="r num">${esc(fmt(r.app))}</td><td class="r num ${Math.abs(r.diff) < 0.005 ? 'pos' : 'neg'}">${Math.abs(r.diff) < 0.005 ? 'Torna' : esc(sgn(r.diff))}</td><td class="r"><button type="button" class="icon-btn" data-act="recon-del" data-id="${esc(id)}" data-d="${esc(r.date)}" aria-label="Togli la verifica del ${esc(dShort(r.date))}" title="Togli">×</button></td></tr>`).join('')}
+      </tbody></table></div>` : ''}
+      ${wins.map(winHTML).join('')}
+      ${cur !== BASE && !rateOf(cur) ? `<p class="neg" style="margin:0">Manca il cambio ${esc(cur)}: il saldo in euro di questo conto vale 0 nei totali. Aggiungilo in Impostazioni.</p>` : ''}
+    </div></div>`;
+  m.hidden = false;
+  const f = $('#rc-form');
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    const date = f.elements.date.value, bal = parseAmt(f.elements.balance.value), err = $('#rc-err');
+    const bad = !date ? 'Scegli la data.' : date > todayISO() ? 'La data non può essere nel futuro.' : isNaN(bal) ? 'Scrivi il saldo come numero, es. 1.250,40 (negativo con il meno davanti).' : '';
+    if (bad) { err.textContent = bad; err.hidden = false; return; }
+    const ac = acc(id), checks = [...(ac.checks || []).filter(c => c.date !== date), { date, balance: rd2(bal) }].sort((x, y) => x.date.localeCompare(y.date));
+    if (await put('accounts', id, { ...strip(ac), checks })) {
+      const d = rd2(balAt(id, date, +ac.openingBalance || 0, ac.openingDate || '') - bal);
+      toast(Math.abs(d) < 0.005 ? 'Il saldo torna' : 'Differenza di ' + sgn(d) + ': guarda sotto dove nasce');
+      reconSheet(id);
+    }
+  });
 }
 function networthChart(W) {
   const cur = ymOf(todayISO()), months = Array.from({ length: 12 }, (_, i) => addMonths(cur, i - 11));
@@ -4665,6 +4810,13 @@ document.addEventListener('click', e => {
   if (a === 'acc-stmt') { S.ui.stmtMonth = ymOf(todayISO()); return accStatement(id); }
   if (a === 'stmt-m') return accStatement(id, clampYM(addMonths(S.ui.stmtMonth || ymOf(todayISO()), +t.dataset.d)));
   if (a === 'edit-acc') return accForm(acc(id));
+  if (a === 'recon') return reconSheet(id);
+  if (a === 'recon-del') { const ac = acc(id); if (!ac) return; put('accounts', id, { ...strip(ac), checks: (ac.checks || []).filter(c => c.date !== t.dataset.d) }).then(ok => ok && reconSheet(id)); return; }
+  if (a === 'recon-fix') {
+    if (!t.classList.contains('armed')) { t.classList.add('armed', 'primary'); t.textContent = 'Conferma: ' + t.textContent; return; }
+    const ac = acc(id); if (!ac) return; const f = t.dataset.f, v = f === 'openingBalance' ? +t.dataset.v : t.dataset.v;
+    put('accounts', id, { ...strip(ac), [f]: v }).then(ok => { if (ok) { toast('Conto aggiornato'); reconSheet(id); } }); return;
+  }
   if (a === 'card-pay') {
     const card = acc(id), due = Math.round(-(balances()[id] || 0) * 100) / 100;
     const from = card.payFrom && acc(card.payFrom) ? card.payFrom : (activeAccounts().find(x => x.type === 'conto') || activeAccounts().find(x => x.id !== id))?.id;
