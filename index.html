@@ -2,9 +2,10 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<style>html{background:#0F1A2E}</style>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Luludex</title>
-<style>html{background:#0F1A2E}</style>
 <meta name="theme-color" content="#0F1A2E" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0F1A2E" media="(prefers-color-scheme: dark)">
 <script>try{document.documentElement.style.setProperty('--sh',screen.height+'px')}catch(e){}document.documentElement.dataset.palette='inter';document.documentElement.dataset.look='b';try{var t=localStorage.getItem('luludex.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -1333,7 +1334,7 @@ html[data-look="b"] body #view .todo>b{font-family:var(--f-body)!important;font-
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '158'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '159'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
