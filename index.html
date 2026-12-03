@@ -1087,8 +1087,8 @@ table.eqcols td.r>.input{width:100%;max-width:92px;margin-left:auto;display:bloc
 :root[data-look="b"] .head .nav-pick option{color:#0F1A2E}
 :root[data-look="b"] .head+.kpis,:root[data-look="b"] .head+.hero{background:var(--band)!important;border:0!important;box-shadow:none!important;border-radius:0 0 4px 4px!important;margin-top:calc(-1 * var(--box, 20px))!important;padding:0 20px 18px!important}
 :root[data-look="b"] .head+.kpis{gap:0!important;border-top:1px solid rgba(255,255,255,.16)!important}
-:root[data-look="b"] .head+.kpis .kpi{background:transparent!important;padding:12px 10px 0 0!important;align-items:flex-start!important;text-align:left!important}
-:root[data-look="b"] .head+.kpis .kpi+.kpi{padding-left:12px!important;border-left:1px solid rgba(255,255,255,.16)}
+:root[data-look="b"] .head+.kpis .kpi{background:transparent!important;padding:12px 8px 0!important;align-items:center!important;text-align:center!important}
+:root[data-look="b"] .head+.kpis .kpi+.kpi{border-left:1px solid rgba(255,255,255,.16)}
 :root[data-look="b"] .head+.hero{padding-top:12px!important;border-top:1px solid rgba(255,255,255,.16)!important}
 :root[data-look="b"] .head+.hero .hero-tile+.hero-tile{border-left-color:rgba(255,255,255,.16)!important}
 :root[data-look="b"] .kpi .v,:root[data-look="b"] .hero .v{font-family:var(--f-cond)!important;font-weight:800!important;letter-spacing:.01em}
@@ -1333,7 +1333,7 @@ html[data-look="b"] body #view .todo>b{font-family:var(--f-body)!important;font-
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '160'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '161'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
