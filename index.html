@@ -1187,7 +1187,7 @@ html[data-look="b"] body #view .hero-top .v{font-family:var(--f-cond)!important;
 /* N2 */
 html[data-look="b"] body #view :is(.kpi .v,.hero-tile .v){font-family:var(--f-cond)!important;font-weight:800!important;font-size:var(--n2)!important;line-height:1!important}
 /* N3 */
-html[data-look="b"] body #view :is(.acc .v,.panel.goal span.num:not(.muted),.bcard-cols .v,.todo>b){font-family:var(--f-cond)!important;font-weight:700!important;font-size:var(--n3)!important;line-height:1.05!important;letter-spacing:.01em!important}
+html[data-look="b"] body #view :is(.acc .v,.panel.goal span.num:not(.muted),.bcard-cols .v){font-family:var(--f-cond)!important;font-weight:700!important;font-size:var(--n3)!important;line-height:1.05!important;letter-spacing:.01em!important}
 /* N4 */
 html[data-look="b"] body #view :is(.tx-amt,.donut-leg .num,.catrow .num,.bb-top .num,td.r.num,td.r.num>b:not(.todo b),.bh-s b.num,.legend .num,.list-row>.num,.list-row .num:not(.pc)){font-family:var(--f-body)!important;font-size:var(--n4)!important;font-weight:500!important;letter-spacing:0!important;font-variant-numeric:tabular-nums}
 html[data-look="b"] body #view :is(.txday .num,.grp-r b.num){font-family:var(--f-body)!important;font-size:var(--n4)!important;font-weight:700!important;letter-spacing:0!important;text-transform:none!important;color:var(--fg)}
@@ -1273,6 +1273,15 @@ html[data-look="b"] body #view .bcard-cols>div{justify-content:space-between!imp
   html[data-look="b"] body .toast{bottom:calc(68px + max(10px, calc(env(safe-area-inset-bottom,0px) - 4px)))!important}
   html[data-look="b"] body .bulk-bar{bottom:calc(68px + max(10px, calc(env(safe-area-inset-bottom,0px) - 4px)))!important}
 }
+
+/* ===== v152 · Tabelle con campi da compilare (Budget, obiettivi di attività) ===== */
+/* tutti i numeri della riga hanno la stessa misura del campo: 16 px su iPhone e iPad (sotto i 16 px iOS ingrandisce
+   la pagina quando tocchi il campo), 15 px su desktop */
+html[data-look="b"] body #view table:has(input.num){--n-tab:16px}
+@media (min-width:1200px){html[data-look="b"] body #view table:has(input.num){--n-tab:15px}}
+html[data-look="b"] body #view table:has(input.num) :is(input.num,td.r.num,td.r.num>b,td.r.num>span,.grp-r b.num){font-size:var(--n-tab)!important}
+/* "da fare": numero come gli altri della riga (non più grande e condensato), in grassetto */
+html[data-look="b"] body #view .todo>b{font-family:var(--f-body)!important;font-weight:700!important;font-size:var(--n-tab,var(--n4))!important;line-height:1.2!important;letter-spacing:0!important;font-variant-numeric:tabular-nums}
 </style>
 
 <div class="app">
@@ -1305,7 +1314,7 @@ html[data-look="b"] body #view .bcard-cols>div{justify-content:space-between!imp
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '151'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '152'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
