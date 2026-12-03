@@ -1032,6 +1032,7 @@ table.eqcols td.r>.input{width:100%;max-width:92px;margin-left:auto;display:bloc
 .lock-pad .lk-bio[hidden]+.lk-sp{display:block}.lock-pad .lk-sp{display:none}
 .lock-pad .lk-bio[hidden]{display:none}
 .lock .brand-mark{transform:scale(1.2)}
+.pk-share{display:block;font-size:.8rem;color:var(--fg);line-height:1.4}
 .fld-tip{display:block;font-size:.76rem;margin-top:4px;line-height:1.35}
 
 /* ================= v146 · Restyling "Palestra" (palette Nerazzurra 2.0) e regole tipografiche ================= */
@@ -1333,7 +1334,7 @@ html[data-look="b"] body #view .todo>b{font-family:var(--f-body)!important;font-
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '160'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '161'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -2716,7 +2717,10 @@ const pkgStatus = p => { const today = todayISO(), end = pkgEnd(p); if (p.kind =
 const pkgOpen = p => ['attivo', 'futuro'].includes(pkgStatus(p));
 const pkgShort = p => p.kind === 'coaching' ? `Coaching ${p.months} mesi` : isLessonPack(p) ? `PT ${+p.lessons || 0} lezioni` : `PT ${p.months} mesi`;
 const pkgLabel = p => p.kind === 'coaching' || isLessonPack(p) ? pkgShort(p) : `PT ${p.months} mesi · ${p.perWeek} a settimana`;
-const clientPkgs = id => S.packages.filter(p => p.clientId === id).sort((a, b) => (pkgOpen(b) - pkgOpen(a)) || String(b.startDate).localeCompare(String(a.startDate)));
+// Abbonamento PT condiviso: un secondo cliente (sharedId) usa le lezioni dell'abbonamento del titolare
+const pkgShared = (p, id) => p.kind === 'pt' && !!p.sharedId && p.sharedId === id;
+const pkgPeople = p => [p.clientId, p.kind === 'pt' ? p.sharedId : ''].filter(Boolean);
+const clientPkgs = id => S.packages.filter(p => p.clientId === id || pkgShared(p, id)).sort((a, b) => (pkgOpen(b) - pkgOpen(a)) || String(b.startDate).localeCompare(String(a.startDate)));
 const VISIT = { prima: { l: 'Prima visita', cat: 'c-prima-visita' }, controllo: { l: 'Visita di controllo', cat: 'c-visita-ctrl' } };
 const visitPaid = v => S.transactions.filter(t => t.visitId === v.id && t.kind === 'entrata').reduce((s, t) => s + (+t.amount || 0), 0);
 const visitDue = v => Math.max(0, Math.round(((+v.price || 0) - visitPaid(v)) * 100) / 100);
@@ -2787,6 +2791,8 @@ function pkgHTML(p, o = {}) {
   return `<div class="pk ${pkgOpen(p) ? '' : 'ended'} ${near ? 'near' : ''}">
     <div class="pk-top"><span class="pill" style="color:var(--fg)">${p.kind === 'coaching' ? 'Coaching' : 'PT'}</span><b>${isLessonPack(p) ? `${+p.lessons || 0} lezioni` : `${p.months} mesi${p.kind === 'pt' ? ` · ${p.perWeek} a settimana` : ''}`}</b>${near ? '<span class="pill warn">Quasi al termine</span>' : `<span class="pill ${st.c}">${st.l}</span>`}<button class="btn small ghost" data-act="edit-pkg" data-id="${esc(p.id)}">Modifica</button>${p.kind === 'pt' ? `<button class="btn small pk-mini" data-act="lesson-add" data-id="${esc(p.id)}" aria-label="Aggiungi una lezione a questo mese">+1</button>${pkgByMonth(p)[ymOf(todayISO())] ? `<button class="btn small pk-mini" data-act="lesson-undo" data-id="${esc(p.id)}" aria-label="Togli una lezione da questo mese">−1</button>` : ''}` : ''}</div>
     ${near ? `<span class="near-why">Attenzione: ${esc(near)}</span>` : ''}
+    ${p.kind === 'pt' && p.sharedId ? (() => { const per = id => S.appointments.filter(a => a.done && ((a.packageId === p.id && a.clientId === id) || (a.packageId2 === p.id && a.clientId2 === id))).length, nm = id => esc(byId('clients', id)?.name || 'Cliente eliminato');
+      return `<small class="pk-share">Condiviso: ${pkgPeople(p).map(id => `${nm(id)}${id === p.clientId ? ' (titolare)' : ''} <b class="num">${per(id)}</b>`).join(' · ')} <span class="muted">lezioni dal calendario</span></small>`; })() : ''}
     <small class="muted">${p.startDate ? (end ? `Dal ${dShort(p.startDate)} al ${dShort(end)}` : `Dal ${dShort(p.startDate)} · senza scadenza`) : 'Data di inizio non indicata'}</small>
     ${prog}
     ${o.noPay ? '' : `<div class="pk-row"><span>${pay}</span>${price ? `<span class="muted num">Pagati ${money0(paid)} su ${money0(price)}</span>` : ''}</div>`}
@@ -2861,7 +2867,7 @@ const durLabel = m => { m = +m || 0; if (m <= 60) return m + ' min'; const h = M
 const apptWhen = a => `${capD(new Date(a.date + 'T12:00:00').toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' }))} ${a.time || ''}`.trim();
 // abbonamento PT a cui contare la lezione: quello attivo in quella data, altrimenti quello in corso
 function ptPkgFor(clientId, date) {
-  const ps = S.packages.filter(p => p.clientId === clientId && p.kind === 'pt').sort((a, b) => String(b.startDate).localeCompare(String(a.startDate)));
+  const ps = S.packages.filter(p => p.kind === 'pt' && (p.clientId === clientId || pkgShared(p, clientId))).sort((a, b) => ((a.clientId !== clientId) - (b.clientId !== clientId)) || String(b.startDate).localeCompare(String(a.startDate)));
   return ps.find(p => p.startDate <= date && pkgEnd(p) >= date && !(+p.lessons && pkgDone(p) >= +p.lessons)) || ps.find(p => p.startDate <= date && pkgEnd(p) >= date) || ps.find(pkgOpen) || null;
 }
 function apptRow(a) {
@@ -2972,7 +2978,7 @@ async function apptDone(a) {
     if (i === 0) doc.packageId = p.id; else doc.packageId2 = p.id;
     doc.countedYm = ym;
     const np = byId('packages', p.id), tot = +np.lessons || 0, done = pkgDone(np);
-    msgs.push(`${name} ${done}/${tot}${tot && done >= tot ? ' (completato)' : ''}`);
+    msgs.push(`${name}${np.clientId !== cid ? ` (abbonamento di ${byId('clients', np.clientId)?.name || 'altro cliente'})` : ''} ${done}/${tot}${tot && done >= tot ? ' (completato)' : ''}`);
   }
   await put('appointments', a.id, doc);
   toast((msgs.length ? 'Lezione contata: ' + msgs.join(' · ') : 'Segnata come fatta') + (miss.length ? `. ${miss.join(' e ')} senza abbonamento PT: non contata.` : ''), !!miss.length && !msgs.length);
@@ -2984,7 +2990,7 @@ async function apptUndo(a) {
   toast(a.visitId ? 'Segno tolto. La visita resta registrata nella scheda del cliente: eliminala da lì se serve.' : a.packageId || a.packageId2 ? (a.packageId && a.packageId2 ? 'Lezione tolta dai due abbonamenti' : 'Lezione tolta dall\'abbonamento') : 'Segno tolto');
 }
 // Tipo di cliente: PT se ha pacchetti PT/Coaching o appuntamenti PT; Nutrizione se ha visite (o appuntamenti di visita)
-const clientIsPT = id => S.packages.some(p => p.clientId === id && p.kind === 'pt') || S.appointments.some(a => (a.service === 'pt' || a.service === 'consulenza') && apptHas(a, id)) || S.transactions.some(t => t.clientId === id && t.categoryId === 'c-pt');
+const clientIsPT = id => S.packages.some(p => (p.clientId === id || pkgShared(p, id)) && p.kind === 'pt') || S.appointments.some(a => (a.service === 'pt' || a.service === 'consulenza') && apptHas(a, id)) || S.transactions.some(t => t.clientId === id && t.categoryId === 'c-pt');
 const clientIsCoach = id => S.packages.some(p => p.clientId === id && p.kind === 'coaching') || S.appointments.some(a => a.service === 'coaching' && a.clientId === id) || S.transactions.some(t => t.clientId === id && t.categoryId === 'c-coaching');
 const clientIsNutri = id => S.visits.some(v => v.clientId === id) || S.appointments.some(a => isVisitSvc(a.service) && a.clientId === id) || S.transactions.some(t => t.clientId === id && (t.categoryId === 'c-prima-visita' || t.categoryId === 'c-visita-ctrl'));
 // Etichette PT / Coaching: contano gli abbonamenti in corso (o, se non ce ne sono, l'ultimo);
@@ -3178,6 +3184,7 @@ function pkgForm(p, clientId, preset) {
     fields: [
       { id: 'clientId', label: 'Cliente', type: 'select', value: p.clientId, options: clientChoices(p.clientId) },
       { id: 'kind', type: 'seg', label: 'Tipo', value: p.kind, options: [{ v: 'pt', l: 'PT' }, { v: 'coaching', l: 'Coaching' }] },
+      { id: 'sharedId', label: 'Condiviso con (facoltativo)', type: 'select', value: p.sharedId || '', options: clientChoices(p.sharedId, '— Nessuno, solo il titolare —'), tip: 'Le lezioni dell\'altra persona vengono contate in questo abbonamento.' },
       [{ id: 'months', label: 'Durata', type: 'select', value: String(+p.months || 0), options: monthOpts(p.kind) }, { id: 'perWeek', label: 'Lezioni a settimana', type: 'select', value: String(p.perWeek || 1), options: [{ v: '1', l: '1 a settimana' }, { v: '2', l: '2 a settimana' }] }],
       [{ id: 'startDate', label: 'Data di inizio', type: 'date', value: p.startDate || todayISO(), required: true }, { id: 'endDate', label: 'Data di scadenza', type: 'date', value: pkgEnd(p), hint: 'Proposta in base alla durata. Puoi cambiarla.' }],
       [{ id: 'lessons', label: 'Lezioni incluse', num: true, value: p.lessons ?? pkgLessons(p.months, p.perWeek), hint: 'A mesi: mesi × 4 × lezioni a settimana. Puoi cambiarlo.' }, { id: 'price', label: 'Prezzo del pacchetto (€)', num: true, value: p.price ?? '', placeholder: '0,00' }],
@@ -3187,7 +3194,7 @@ function pkgForm(p, clientId, preset) {
     ],
     onChange(v, form, ev) {
       const pt = v.kind === 'pt', nm = ev?.target?.name;
-      showField(form, 'lessons', pt); showField(form, 'done', pt);
+      showField(form, 'lessons', pt); showField(form, 'done', pt); showField(form, 'sharedId', pt);
       const ms = form.elements.months;
       if (ms.dataset.kind !== v.kind) { const keep = ms.value; ms.innerHTML = monthOpts(v.kind).map(o => `<option value="${o.v}">${o.l}</option>`).join(''); ms.value = PKG_MONTHS[v.kind].includes(+keep) ? keep : String(PKG_MONTHS[v.kind][0]); ms.dataset.kind = v.kind; }
       const lp = pt && ms.value === '0'; showField(form, 'perWeek', pt && !lp); showField(form, 'endDate', !lp);
@@ -3203,11 +3210,12 @@ function pkgForm(p, clientId, preset) {
       if (!lp && v.endDate < v.startDate) return 'La scadenza deve essere dopo la data di inizio.';
       if (v.price && !(parseNum(v.price) >= 0)) return 'Il prezzo non è un numero valido.';
       if (v.kind === 'pt' && !(parseNum(v.lessons) > 0)) return 'Indica quante lezioni sono incluse.';
+      if (v.kind === 'pt' && v.sharedId && v.sharedId === v.clientId) return 'Scegli una persona diversa dal titolare.';
     },
     async onSubmit(v) {
       const pt = v.kind === 'pt', lp = pt && v.months === '0', n = x => { const k = parseNum(x); return Number.isFinite(k) ? k : 0; };
       const byMonth = pt ? pkgByMonth(p) : {}, prevDone = pt ? Math.max(0, Math.round(n(v.done))) : 0, log = [];
-      const doc = { ...strip(p), byMonth, prevDone, clientId: v.clientId, kind: v.kind, months: +v.months, perWeek: pt && !lp ? +v.perWeek : 0, lessons: pt ? Math.round(n(v.lessons)) : 0, startDate: v.startDate, endDate: lp ? '' : v.endDate, price: Math.round(n(v.price) * 100) / 100, notes: v.notes.trim(), log, createdAt: p.createdAt || Date.now() };
+      const doc = { ...strip(p), byMonth, prevDone, clientId: v.clientId, sharedId: pt ? (v.sharedId || '') : '', kind: v.kind, months: +v.months, perWeek: pt && !lp ? +v.perWeek : 0, lessons: pt ? Math.round(n(v.lessons)) : 0, startDate: v.startDate, endDate: lp ? '' : v.endDate, price: Math.round(n(v.price) * 100) / 100, notes: v.notes.trim(), log, createdAt: p.createdAt || Date.now() };
       if (v.prevPaid != null) { const pp = Math.round(n(v.prevPaid) * 100) / 100; if (pp > 0) doc.prevPaid = pp; else delete doc.prevPaid; }
       const ok = await put('packages', p.id || uid(), doc); ok && toast(isNew ? 'Pacchetto aggiunto' : 'Pacchetto aggiornato'); return ok;
     },
