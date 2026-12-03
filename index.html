@@ -593,8 +593,9 @@ section.panel.folded>.panel-h{margin-bottom:0}
 .eye-btn{flex:none;color:var(--muted)}
 .eye-btn[aria-pressed="true"]{color:var(--fg)}
 /* occhio chiuso: tutti gli importi e le percentuali dell'app sono sfocati */
-body.hide-summary :is(.num,.pc,.v,.s,.tx-amt,.hero-bar-l,.chart,.donut,.money,input[data-budget]){filter:blur(7px);user-select:none;-webkit-user-select:none}
-body.hide-summary .privacy .v,body.hide-summary .privacy .s{pointer-events:none}
+/* l'occhio oscura gli importi solo nelle pagine dei conti: Calendario, Clienti e Impostazioni restano in chiaro */
+body.hide-summary:is([data-route="panoramica"],[data-route="mensile"],[data-route="movimenti"],[data-route="budget"],[data-route="patrimonio"],[data-route="obiettivi"]) :is(.num,.pc,.v,.s,.tx-amt,.hero-bar-l,.chart,.donut,.money,input[data-budget]){filter:blur(7px);user-select:none;-webkit-user-select:none}
+body.hide-summary:is([data-route="panoramica"],[data-route="mensile"],[data-route="movimenti"],[data-route="budget"],[data-route="patrimonio"],[data-route="obiettivi"]) .privacy .v,body.hide-summary:is([data-route="panoramica"],[data-route="mensile"],[data-route="movimenti"],[data-route="budget"],[data-route="patrimonio"],[data-route="obiettivi"]) .privacy .s{pointer-events:none}
 @media (prefers-reduced-motion: no-preference){ .kpis.privacy .v,.kpis.privacy .s{transition:filter .2s ease} }
 .budget-mode-row{display:flex;justify-content:flex-end}
 .budget-mode-row .seg{min-width:220px}
@@ -1263,7 +1264,9 @@ html[data-look="b"] body #view .bcard-cols>div{justify-content:space-between!imp
 /* ===== v149 · iPhone: barra di stato sulla fascia blu notte, barra del menu più bassa ===== */
 @media (max-width:760px){
   /* la fascia dietro ora e batteria resta blu notte anche quando la pagina scorre */
-  html[data-look="b"] body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--band);z-index:10000;pointer-events:none}
+  html[data-look="b"] body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--band);z-index:10000;pointer-events:none;transition:opacity .35s ease}
+  /* niente fascia blu sulle schermate chiare: caricamento, accesso e blocco con PIN */
+  html[data-look="b"] body:is(.locked,:has(#splash:not(.out)),:has(#lock:not([hidden])))::before{opacity:0}
   /* sotto le voci del menu solo lo spazio che serve alla lineetta di iOS */
   html[data-look="b"] body .side{padding-top:3px!important;padding-bottom:max(10px, calc(env(safe-area-inset-bottom,0px) - 4px))!important}
   html[data-look="b"] body .nav a{padding:4px 0 3px!important;gap:2px!important}
@@ -1314,7 +1317,7 @@ html[data-look="b"] body #view .todo>b{font-family:var(--f-body)!important;font-
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '152'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '153'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1863,6 +1866,7 @@ function render() {
     v.innerHTML = ''; splash(true, netDown ? 'Sei offline e su questo dispositivo non ci sono ancora dati salvati. Collegati a internet per scaricarli.' : ''); return;
   }
   const r = route();
+  document.body.dataset.route = r;
   const sx = window.scrollY;
   v.innerHTML = `<div class="banner" id="offline-banner" ${netDown && pendingWrites ? '' : 'hidden'}><div><b>Sei offline.</b> <span class="muted">Le modifiche sono salvate sul telefono e verranno inviate appena torna la connessione.</span></div></div>` + VIEWS[r]() + (isDemo() ? demoBanner() : '');
   { const h = v.querySelector('.head'), ctx = headCtx(r); if (h && ctx && h.firstElementChild) h.firstElementChild.insertAdjacentHTML('afterbegin', `<small class="head-ctx">${esc(ctx)}</small>`); }
