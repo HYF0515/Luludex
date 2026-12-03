@@ -473,12 +473,20 @@ body.locked .app{grid-template-columns:minmax(0,1fr)}
 .prop-addr{margin:-4px 0 10px;font-size:.85rem}
 .pc{font-size:.78em;letter-spacing:0}
 .splash{position:fixed;inset:0;z-index:200;background:#0F1A2E;transition:opacity .5s ease}
-.splash img{position:absolute;left:50%;top:50%;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:24px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
-.splash p{position:absolute;left:24px;right:24px;top:calc(50% + 70px);margin:0;text-align:center;color:#B9C6DD;font-size:.95rem;font-weight:500;letter-spacing:.03em;opacity:0;animation:splashTxt .3s ease .6s forwards}
+.splash .logo{position:absolute;left:50%;top:50%;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:24px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.splash p{position:absolute;left:24px;right:24px;top:calc(50% + 70px);margin:0;text-align:center;color:#B9C6DD;font-size:.95rem;font-weight:500;letter-spacing:.03em;opacity:0;animation:splashTxt .3s ease 1.5s forwards}
 .splash.loading p{opacity:1;animation:none}
 /* la scritta compare solo se il caricamento dura più di un attimo */
 @keyframes splashTxt{to{opacity:1}}
 .splash.out{opacity:0;pointer-events:none}
+/* uscita in due tempi: prima il logo si rimpicciolisce e svanisce, poi lo sfondo blu sfuma mentre la pagina sale piano */
+.splash{transition:opacity .7s cubic-bezier(.4,0,.2,1) .18s!important}
+.splash .logo{transition:transform .45s cubic-bezier(.4,0,.2,1),opacity .35s ease}
+.splash.out .logo{transform:scale(.9);opacity:0}
+.splash.out p{opacity:0!important;animation:none!important;transition:opacity .2s ease}
+@keyframes appIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+body.app-in #view{animation:appIn .75s cubic-bezier(.2,.7,.2,1) .12s both}
+@media (prefers-reduced-motion: reduce){.splash,.splash .logo{transition:opacity .3s ease!important}.splash.out .logo{transform:none}body.app-in #view{animation:none}}
 .splash .dots i{font-style:normal;animation:splashDot 1.2s infinite both}
 .splash .dots i:nth-child(2){animation-delay:.2s}.splash .dots i:nth-child(3){animation-delay:.4s}
 @keyframes splashDot{0%,80%,100%{opacity:.2}40%{opacity:1}}
@@ -1297,7 +1305,7 @@ html[data-look="b"] body #view .todo>b{font-family:var(--f-body)!important;font-
   </aside>
   <main class="main"><div class="wrap" id="view"></div></main>
 </div>
-<div class="splash" id="splash" role="status" aria-live="polite"><img src="icons/icon-512.png" alt="" width="96" height="96"><p id="splash-msg">Caricamento dati<span class="dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></p></div>
+<div class="splash" id="splash" role="status" aria-live="polite"><svg class="logo" viewBox="0 0 512 512" width="96" height="96" aria-hidden="true"><rect width="512" height="512" rx="128" fill="#FBF7F2"/><rect x="204" y="165" width="36" height="182" fill="#3A3340"/><circle cx="298" cy="321" r="25.5" fill="#9CC7E6"/></svg><p id="splash-msg">Caricamento dati<span class="dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></p></div>
 <div class="lock" id="lock" role="dialog" aria-modal="true" aria-labelledby="lock-t" hidden>
   <div class="lock-in">
     <div class="brand-mark">l<i></i></div>
@@ -1319,7 +1327,7 @@ html[data-look="b"] body #view .todo>b{font-family:var(--f-body)!important;font-
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '156'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '157'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1923,7 +1931,8 @@ function splash(show, msg) {
   const fonts = css.then(() => document.fonts && document.fonts.ready);
   Promise.race([fonts, new Promise(r => setTimeout(r, 1200))]).then(() => requestAnimationFrame(() => requestAnimationFrame(() => {
     if (!el.dataset.hiding) return;
-    el.classList.add('out'); applyTheme(); setTimeout(() => el.remove(), 550);
+    document.body.classList.add('app-in'); el.classList.add('out'); applyTheme();
+    setTimeout(() => { el.remove(); document.body.classList.remove('app-in'); }, 950);
   })));
 }
 function demoBanner() {
