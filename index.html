@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Luludex</title>
-<meta name="theme-color" content="#0F1A2E" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#15274A" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#FBF7F2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#FBF7F2" media="(prefers-color-scheme: dark)">
 <script>document.documentElement.dataset.palette='inter';document.documentElement.dataset.look='b';try{var t=localStorage.getItem('luludex.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1317,7 +1317,7 @@ html[data-look="b"] body #view .todo>b{font-family:var(--f-body)!important;font-
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '153'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '154'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1665,8 +1665,11 @@ const curTheme = () => { try { const t = localStorage.getItem('luludex.theme'); 
 function applyTheme() {
   const t = curTheme(), r = document.documentElement;
   if (t === 'auto') delete r.dataset.theme; else r.dataset.theme = t;
-  // la barra di stato del telefono ha lo stesso blu notte della fascia dell'intestazione
-  $$('meta[name="theme-color"]').forEach(m => { m.content = (t === 'auto' ? m.media.includes('dark') : t === 'dark') ? '#15274A' : '#0F1A2E'; });
+  // la barra di stato del telefono ha lo stesso blu notte della fascia dell'intestazione;
+  // sulle schermate chiare (caricamento, accesso, blocco con PIN) prende il colore dello sfondo
+  const sp = document.querySelector('#splash:not(.out)'), lk = document.querySelector('#lock:not([hidden])');
+  const light = sp ? '#FBF7F2' : (lk || (typeof S !== 'undefined' && (S.status === 'setup' || S.status === 'auth'))) ? getComputedStyle(document.body).getPropertyValue('--bg').trim() || '#EEF1F6' : '';
+  $$('meta[name="theme-color"]').forEach(m => { m.content = light || ((t === 'auto' ? m.media.includes('dark') : t === 'dark') ? '#15274A' : '#0F1A2E'); });
 }
 // palette dei colori: sempre Nerazzurra
 function applyPalette() { if (document.documentElement.dataset.palette !== 'inter') document.documentElement.dataset.palette = 'inter'; }
@@ -1911,7 +1914,7 @@ function splash(show, msg) {
     return;
   }
   if (el.classList.contains('out')) return;
-  el.classList.add('out'); setTimeout(() => el.remove(), 400);
+  el.classList.add('out'); applyTheme(); setTimeout(() => el.remove(), 400);
 }
 function demoBanner() {
   return `<div class="banner"><div><b>Stai vedendo dati di esempio.</b> <span class="muted">Servono a mostrarti come funziona. Eliminali quando vuoi iniziare con i tuoi.</span></div><button class="btn small danger" data-act="del-demo" id="btn-del-demo">Elimina dati di esempio</button></div>`;
@@ -5248,11 +5251,11 @@ function lockDots() { const c = lockCfg(), d = $('#lock-dots'); if (c && d) d.in
 const setInert = on => ['.app', '#fab', '#modal', '#splash'].forEach(q => { const el = document.querySelector(q); if (el) el.inert = on; });
 function showLock() {
   const c = lockCfg(); if (!c || isLocked) return;
-  isLocked = true; lockBuf = ''; $('#lock').hidden = false; setInert(true);
+  isLocked = true; lockBuf = ''; $('#lock').hidden = false; setInert(true); applyTheme();
   $('#lock-bio').hidden = !(c.bio && BIO_OK); lockMsg('Inserisci il PIN'); lockDots();
   try { document.activeElement && document.activeElement.blur(); } catch (e) {}
 }
-function hideLock() { isLocked = false; lockBuf = ''; $('#lock').hidden = true; setInert(false); try { sessionStorage.setItem('luludex.unlock', String(Date.now())); } catch (e) {} }
+function hideLock() { isLocked = false; lockBuf = ''; $('#lock').hidden = true; setInert(false); applyTheme(); try { sessionStorage.setItem('luludex.unlock', String(Date.now())); } catch (e) {} }
 async function lockKey(k) {
   const c = lockCfg(); if (!isLocked || !c || lockBusy) return;
   if (k === 'bio') return bioUnlock();
