@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Luludex</title>
+<style>html{background:#0F1A2E}</style>
 <meta name="theme-color" content="#0F1A2E" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0F1A2E" media="(prefers-color-scheme: dark)">
 <script>document.documentElement.dataset.palette='inter';document.documentElement.dataset.look='b';try{var t=localStorage.getItem('luludex.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
@@ -28,7 +29,8 @@
 <link rel="apple-touch-startup-image" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/splash/splash-640x1136.png?v=155">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800&family=Big+Shoulders+Display:wght@700;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800&family=Big+Shoulders+Display:wght@700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" id="gfonts" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800&family=Big+Shoulders+Display:wght@700;800&family=IBM+Plex+Mono:wght@400;500&display=swap"></noscript>
 <style>
 /* Layout: sidebar a sinistra su desktop, barra di navigazione in basso su telefono; contenuto a griglia di pannelli sobri. */
 :root{
@@ -470,7 +472,7 @@ body.locked .app{grid-template-columns:minmax(0,1fr)}
 .page-total{margin:-4px 0 2px}.page-total .v{font-family:var(--f-display);font-size:1.9rem;font-weight:700;font-variant-numeric:tabular-nums}
 .prop-addr{margin:-4px 0 10px;font-size:.85rem}
 .pc{font-size:.78em;letter-spacing:0}
-.splash{position:fixed;inset:0;z-index:200;background:#0F1A2E;transition:opacity .35s ease}
+.splash{position:fixed;inset:0;z-index:200;background:#0F1A2E;transition:opacity .5s ease}
 .splash img{position:absolute;left:50%;top:50%;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:24px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
 .splash p{position:absolute;left:24px;right:24px;top:calc(50% + 70px);margin:0;text-align:center;color:#B9C6DD;font-size:.95rem;font-weight:500;letter-spacing:.03em;opacity:0;animation:splashTxt .3s ease .6s forwards}
 .splash.loading p{opacity:1;animation:none}
@@ -1317,7 +1319,7 @@ html[data-look="b"] body #view .todo>b{font-family:var(--f-body)!important;font-
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '155'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '156'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1909,12 +1911,20 @@ function addFolds(r) {
 function splash(show, msg) {
   const el = $('#splash'); if (!el) return;
   if (show) {
-    el.classList.remove('out');
+    delete el.dataset.hiding; el.classList.remove('out');
     if (msg) { $('#splash-msg').textContent = msg; el.classList.add('loading'); }
     return;
   }
-  if (el.classList.contains('out')) return;
-  el.classList.add('out'); applyTheme(); setTimeout(() => el.remove(), 400);
+  if (el.classList.contains('out') || el.dataset.hiding) return;
+  // aspetta i caratteri (al massimo 1,2 secondi) e due fotogrammi, così l'app compare già nella sua forma finale
+  el.dataset.hiding = '1';
+  const gf = document.getElementById('gfonts');
+  const css = !gf || gf.media === 'all' ? Promise.resolve() : new Promise(r => { gf.addEventListener('load', r, { once: true }); gf.addEventListener('error', r, { once: true }); });
+  const fonts = css.then(() => document.fonts && document.fonts.ready);
+  Promise.race([fonts, new Promise(r => setTimeout(r, 1200))]).then(() => requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (!el.dataset.hiding) return;
+    el.classList.add('out'); applyTheme(); setTimeout(() => el.remove(), 550);
+  })));
 }
 function demoBanner() {
   return `<div class="banner"><div><b>Stai vedendo dati di esempio.</b> <span class="muted">Servono a mostrarti come funziona. Eliminali quando vuoi iniziare con i tuoi.</span></div><button class="btn small danger" data-act="del-demo" id="btn-del-demo">Elimina dati di esempio</button></div>`;
