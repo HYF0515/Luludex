@@ -1068,7 +1068,7 @@ table.eqcols td.r>.input{width:100%;max-width:92px;margin-left:auto;display:bloc
 :root[data-look="b"] .head .month-nav{background:rgba(255,255,255,.1)!important;border:1px solid rgba(255,255,255,.25)!important;color:#fff!important;border-radius:3px!important}
 :root[data-look="b"] .head .nav-pick,:root[data-look="b"] .head .cal-range{color:#fff!important}
 :root[data-look="b"] .head .nav-pick option{color:#0F1A2E}
-:root[data-look="b"] .head+.kpis,:root[data-look="b"] .head+.hero{background:var(--band)!important;border:0!important;box-shadow:none!important;border-radius:0 0 4px 4px!important;margin-top:-20px!important;padding:0 20px 18px!important}
+:root[data-look="b"] .head+.kpis,:root[data-look="b"] .head+.hero{background:var(--band)!important;border:0!important;box-shadow:none!important;border-radius:0 0 4px 4px!important;margin-top:calc(-1 * var(--box, 20px))!important;padding:0 20px 18px!important}
 :root[data-look="b"] .head+.kpis{gap:0!important;border-top:1px solid rgba(255,255,255,.16)!important}
 :root[data-look="b"] .head+.kpis .kpi{background:transparent!important;padding:12px 10px 0 0!important;align-items:flex-start!important;text-align:left!important}
 :root[data-look="b"] .head+.kpis .kpi+.kpi{padding-left:12px!important;border-left:1px solid rgba(255,255,255,.16)}
@@ -1245,6 +1245,17 @@ html[data-look="b"] body #view .panel-b:has(>.catrow){gap:0!important}
 html[data-look="b"] body #view .panel-b:has(>.bb-row){gap:var(--row)!important}
 html[data-look="b"] body #view :is(.goals,.ck-groups){gap:var(--row)!important}
 html[data-look="b"] body #view .ck-group+.ck-group{margin-top:0}
+
+/* ===== v148 · Spigoli squadrati in tutta l'app ===== */
+/* riquadri, schede e finestre: 4 px; righe dentro un riquadro: nessun arrotondamento */
+html[data-look="b"] body :is(.acc,.banner,.bulk-bar,.cal-cell,.cbox-list,.ck-list,.cl,.cl-list,.gcal-bar,.hero,.hero-tile,.kpis,.msel-pop,.panel,.pv,.rc-form,.rc-ko,.rc-last,.rc-ok,.sheet,.modal,.st-sum,.toast,.tx-box,.tx-seltot,.vs,details.sec,.pay-status-box,.pac-due,.cl-left,.wk-d,.nav a,.more-link,a.more,.fold-btn,.fab){border-radius:4px!important}
+html[data-look="b"] body #view section.panel.boxed>.panel-b{border-radius:4px!important}
+html[data-look="b"] body :is(.tx,.cl-sum,.cl.open .cl-sum,.vs-row,.cl-list>.cl){border-radius:0!important}
+/* comandi: 3 px */
+html[data-look="b"] body :is(.btn,.btn.small,.input,select.input,textarea.input,.seg,.month-nav,.nav-pick,.icon-pick span){border-radius:3px!important}
+@media (max-width:760px){html[data-look="b"] body .sheet{border-radius:4px 4px 0 0!important}}
+/* desktop: la regola dei 70 caratteri non vale per la riga degli alert, così la freccia resta a destra */
+html[data-look="b"] body #view .alert-box>summary>span.muted{max-width:none!important}
 </style>
 
 <div class="app">
@@ -1277,7 +1288,7 @@ html[data-look="b"] body #view .ck-group+.ck-group{margin-top:0}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '147'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '148'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
