@@ -1135,6 +1135,23 @@ details.sec>summary .sec-meta+.chev{margin-left:0}
   /* nome del cliente: area di tocco alta 44px senza cambiare l'aspetto della riga */
   .cl-list .cl-sum .cl-name{padding-top:11px;padding-bottom:11px;margin-top:-11px;margin-bottom:-11px}
 }
+/* ================= Telefono: pulsanti compatti, area di tocco comunque da 44px =================
+   I pulsanti si vedono più piccoli (36px, 34px quelli piccoli, campi 40px) per non appesantire la pagina;
+   un margine invisibile intorno a ciascuno porta l'area di tocco a 44px. Su iPad restano 44px visibili. */
+@media (max-width:760px){
+  .btn,a.btn,
+  body[data-view="clienti"] #view .btn,.sheet[data-sheet-client] .btn{min-height:36px;height:auto;padding-top:6px;padding-bottom:6px;position:relative}
+  .btn.small,body[data-view="clienti"] #view .btn.small,.sheet[data-sheet-client] .btn.small{min-height:34px;padding-top:5px;padding-bottom:5px}
+  .btn.small.pk-mini,body[data-view="clienti"] #view .btn.small.pk-mini,.sheet[data-sheet-client] .btn.small.pk-mini{min-height:34px;min-width:40px;padding-left:10px;padding-right:10px}
+  .btn::after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
+  .seg button,body[data-view="clienti"] #view .seg button{min-height:36px;position:relative}
+  .seg button::after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
+  .input,select.input{min-height:40px}
+  .icon-btn,body[data-view="clienti"] #view .icon-btn,.sheet[data-sheet-client] .icon-btn,body[data-view="clienti"] #view .cl-chev{width:40px;height:40px;min-width:0;min-height:0;position:relative}
+  .icon-btn::after,.cl-chev::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
+  .alert-box>summary,.ck-who{min-height:40px}
+  .fab-menu .btn{min-height:44px}
+}
 </style>
 
 <div class="app">
@@ -1168,7 +1185,7 @@ details.sec>summary .sec-meta+.chev{margin-left:0}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '144'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '145'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
