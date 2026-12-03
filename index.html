@@ -1052,7 +1052,7 @@ const eur = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' 
 const eur0 = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
 const nf = { format: v => { const t = (+v || 0).toFixed(4).replace(/0+$/, '').replace(/\.$/, ''); const [i, d] = t.split('.'); return grp(+i, 0) + (d ? ',' + d : ''); } };
 // Numeri all'italiana con separatore delle migliaia sempre presente: 1.700 €, 12.345,67 €
-const grp = (v, dec) => { const n = +v || 0, neg = n < 0 && Math.abs(n).toFixed(dec) !== (0).toFixed(dec); let [i, d] = Math.abs(n).toFixed(dec).split('.'); i = i.replace(/\B(?=(\d{3})+(?!\d))/g, '.'); return (neg ? '-' : '') + i + (d ? ',' + d : ''); };
+const grp = (v, dec) => { const n = +v || 0, neg = n < 0 && Math.abs(n).toFixed(dec) !== (0).toFixed(dec); let [i, d] = Math.abs(n).toFixed(dec).split('.'); i = i.replace(/\B(?=(\d{3})+(?!\d))/g, '.'); return (neg ? '\u2212' : '') + i + (d ? ',' + d : ''); };
 const money = v => grp(v, 2) + '\u00a0€';
 const money0 = v => grp(Math.round(+v || 0), 0) + '\u00a0€';
 const pctT = v => Number.isFinite(v) ? (v * 100).toLocaleString('it-IT', { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + '%' : '—';
@@ -1067,7 +1067,7 @@ const addMonths = (ym, n) => { let [y, m] = ym.split('-').map(Number); m += n; y
 const MESI = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
 const MESI_B = ['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];
 // Giorni della settimana e mesi sempre con la maiuscola (es. "Lunedì 30 Novembre", "14 Set 2026")
-const capD = str => str.replace(/\p{L}+/gu, w => w[0].toUpperCase() + w.slice(1));
+const capD = str => str.charAt(0).toUpperCase() + str.slice(1);
 const ymLabel = ym => MESI[+ym.slice(5) - 1] + ' ' + ym.slice(0, 4);
 const ymShort = ym => MESI_B[+ym.slice(5) - 1];
 const dayLabel = iso => capD(new Date(iso + 'T00:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }));
@@ -1077,7 +1077,7 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const daysBetween = (a, b) => Math.round((new Date(b + 'T00:00') - new Date(a + 'T00:00')) / 864e5);
 function parseNum(s) {
   if (typeof s === 'number') return s;
-  s = String(s ?? '').trim().replace(/[\s€]/g, '').replace(/^\+/, '');
+  s = String(s ?? '').trim().replace(/\u2212/g, '-').replace(/[\s€]/g, '').replace(/^\+/, '');
   if (!s) return NaN;
   let neg = false;
   if (/^\(.*\)$/.test(s)) { neg = true; s = s.slice(1, -1); }
@@ -2587,7 +2587,7 @@ VIEWS.calendario = () => {
     body = `<section class="panel"><div class="cal-grid">${cells}</div><p class="muted" style="margin:10px 0 0;font-size:.82rem">Tocca un giorno per vedere la sua settimana.</p></section>`;
   } else {
     const ws = weekStart(anchor), we = addDays(ws, 6);
-    range = `${+ws.slice(8)} ${MESI_B[+ws.slice(5, 7) - 1]} – ${+we.slice(8)} ${MESI_B[+we.slice(5, 7) - 1]} ${we.slice(0, 4)}`;
+    range = `${+ws.slice(8)} ${MESI_B[+ws.slice(5, 7) - 1].toLowerCase()} – ${+we.slice(8)} ${MESI_B[+we.slice(5, 7) - 1].toLowerCase()} ${we.slice(0, 4)}`;
     const sel = S.ui.calSel && S.ui.calSel >= ws && S.ui.calSel <= we ? S.ui.calSel : (today >= ws && today <= we ? today : ws);
     const strip = `<div class="wk-strip">${Array.from({ length: 7 }, (_, i) => addDays(ws, i)).map((d, i) => { const n = S.appointments.filter(a => a.date === d).length;
       return `<button type="button" class="wk-d ${d === sel ? 'on' : ''} ${d === today ? 'today' : ''}" data-act="cal-sel" data-d="${d}" aria-label="${dayLabel(d)}: ${n} appuntament${n === 1 ? 'o' : 'i'}"><span>${['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'][i]}</span><b>${+d.slice(8)}</b><i class="${n ? 'has' : ''}"></i></button>`; }).join('')}</div>`;
@@ -3404,7 +3404,7 @@ VIEWS.patrimonio = () => {
         <div style="display:flex;gap:8px;align-items:center;margin-left:auto"><span class="num ${due > 0.005 ? 'neg' : due < -0.005 ? 'pos' : 'muted'}" style="font-weight:600">${due > 0.005 ? 'Da pagare ' + money(due) : due < -0.005 ? 'A credito ' + money(-due) : 'Saldata'}</span>${due > 0.005 ? `<button class="btn small primary" data-act="card-pay" data-id="${esc(a.id)}">Registra addebito</button>` : ''}</div></div>`;
     }).join('')}</section>`; })()}
   <section class="panel"><div class="panel-h"><h2>Conti</h2><span class="muted num">Totale ${money(accs.filter(a => a.type !== 'credito').reduce((s, a) => s + (bal[a.id] || 0), 0))}</span></div>
-    ${accs.filter(a => a.type !== 'credito').length ? `<div class="acc-list">${accs.filter(a => a.type !== 'credito').map(a => `<button class="acc" data-act="acc-stmt" data-id="${esc(a.id)}"><div class="acc-top">${bankLogo(a)}<span class="pill">${esc(ACC_TYPES[a.type] || a.type)}</span></div><b>${esc(a.name)}</b><span class="v num ${bal[a.id] < 0 ? 'neg' : ''}">${accCur(a.id) !== BASE ? moneyC(balN[a.id] || 0, accCur(a.id)) : money(bal[a.id] || 0)}</span>${accCur(a.id) !== BASE ? `<span class="muted num" style="font-size:.8rem">${rateOf(accCur(a.id)) ? '≈ ' + money(bal[a.id] || 0) : 'Cambio ' + accCur(a.id) + ' mancante'}</span>` : ''}</button>`).join('')}</div>`
+    ${accs.filter(a => a.type !== 'credito').length ? `<div class="acc-list">${accs.filter(a => a.type !== 'credito').map(a => `<button class="acc" data-act="acc-stmt" data-id="${esc(a.id)}"><div class="acc-top">${bankLogo(a)}<span class="pill">${esc(ACC_TYPES[a.type] || a.type)}</span></div><b>${esc(a.name)}</b><span class="v num ${bal[a.id] < 0 ? 'neg' : ''}">${accCur(a.id) !== BASE ? moneyC(balN[a.id] || 0, accCur(a.id), 0) : money0(bal[a.id] || 0)}</span>${accCur(a.id) !== BASE ? `<span class="muted num" style="font-size:.8rem">${rateOf(accCur(a.id)) ? '≈ ' + money(bal[a.id] || 0) : 'Cambio ' + accCur(a.id) + ' mancante'}</span>` : ''}</button>`).join('')}</div>`
       : `<div class="empty"><p>Aggiungi il tuo primo conto: conto corrente, carta, contanti o conto titoli.</p><button class="btn primary" data-act="new-acc">+ Conto</button></div>`}
   </section>
   <section class="panel"><div class="panel-h"><h2>Portafoglio investimenti</h2>
