@@ -683,13 +683,13 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
    Intestazione nero → blu notte con riga azzurra, riepilogo bianco che vi si sovrappone,
    titoli condensati maiuscoli, etichette dorate, azzurro per le azioni, oro al limite, corallo oltre. */
 :root[data-palette="inter"]{
-  --nz-black:#07090C; --nz-navy:#0F1F3D; --nz-blue:#1F6FC5; --nz-blue-2:#5FA4EC; --nz-gold:#B8963E; --nz-gold-txt:#94762C; --nz-gold-2:#E0C27A;
+  --nz-black:#07090C; --nz-navy:#0F1F3D; --nz-blue:#1F6FC5; --nz-blue-2:#5FA4EC; --nz-gold:#B8963E; --nz-gold-txt:#7A6020; --nz-gold-2:#E0C27A;
   --nz-band:linear-gradient(155deg,#07090C 0%,#0B1428 55%,#14284F 100%);
   --nz-head-fg:#F3EEE5; --nz-head-mute:#D9C27E; --nz-kp:rgba(15,31,61,.82);
   --f-cond:"Barlow Condensed","Arial Narrow","Inter",system-ui,sans-serif;
   --bg:#F0F2F5; --surface:#FFFFFF; --surface-2:#E8EBEF; --line:#DADEE4; --fg:#10141B; --muted:#5B6470;
   --accent:#0F1F3D; --accent-soft:#E1ECF8; --on-accent:#FFFFFF;
-  --pos:rgba(78,130,104,.92); --neg:rgba(178,94,78,.92); --warn:#9A7A2E; --pos-soft:rgba(78,130,104,.12); --neg-soft:rgba(178,94,78,.12); --warn-soft:#F4EEDC;
+  --pos:#3F6E56; --neg:#A04B3B; --warn:#7A6020; --pos-soft:rgba(78,130,104,.12); --neg-soft:rgba(178,94,78,.12); --warn-soft:#F4EEDC;
   --bar:#1F6FC5; --bar-ok:#1F6FC5; --bar-near:#B8963E; --bar-over:#C0705F;
   --hero:var(--surface);--hero-fg:var(--fg);--hero-tile:transparent;--hero-muted:var(--muted);--hero-pos:var(--pos);--hero-neg:var(--neg);--hero-neu:transparent;
   --tag-in:transparent;--tag-in-fg:var(--muted);--tag-out:transparent;--tag-out-fg:var(--muted);--tag-sav:transparent;--tag-sav-fg:var(--muted);
@@ -1114,6 +1114,44 @@ details.sec>summary .sec-meta+.chev{margin-left:0}
   .cl-list>.cl .cl-sum:hover{background:var(--surface-2)}
   .cl-list .cl-name:hover,.cl-list .cl-name:focus-visible{text-decoration:underline!important;text-decoration-color:currentColor!important;text-underline-offset:3px}
 }
+/* ================= Schermi touch: bersagli da almeno 44px in tutta l'app =================
+   Pulsanti, selettori e campi crescono davvero; frecce e icone piccole nelle intestazioni
+   mantengono l'aspetto ma ricevono un'area di tocco invisibile di 44x44. */
+@media (pointer:coarse){
+  .btn,.btn.small,.btn.small.pk-mini,a.btn{min-height:44px}
+  .seg button{min-height:44px}
+  .input,select.input{min-height:44px}
+  .icon-btn{min-width:44px;min-height:44px}
+  .nav a{min-height:48px}
+  .vs-row,.ap-main{min-height:44px}
+  button.ap-mark{position:relative}
+  button.ap-mark::after{content:"";position:absolute;left:-4px;right:-4px;top:50%;height:44px;transform:translateY(-50%)}
+  button.pill{min-height:40px;position:relative}
+  button.pill::after{content:"";position:absolute;left:0;right:0;top:-2px;bottom:-2px}
+  .month-nav .icon-btn,.eye-btn,.head .icon-btn{position:relative;min-width:0;min-height:0}
+  .month-nav .icon-btn::after,.eye-btn::after,.head .icon-btn::after,.fold-btn::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
+  .month-nav .nav-pick{min-height:44px}
+  .alert-box>summary,.ck-who{min-height:44px}
+  /* nome del cliente: area di tocco alta 44px senza cambiare l'aspetto della riga */
+  .cl-list .cl-sum .cl-name{padding-top:11px;padding-bottom:11px;margin-top:-11px;margin-bottom:-11px}
+}
+/* ================= Telefono: pulsanti compatti, area di tocco comunque da 44px =================
+   I pulsanti si vedono più piccoli (36px, 34px quelli piccoli, campi 40px) per non appesantire la pagina;
+   un margine invisibile intorno a ciascuno porta l'area di tocco a 44px. Su iPad restano 44px visibili. */
+@media (max-width:760px){
+  .btn,a.btn,
+  body[data-view="clienti"] #view .btn,.sheet[data-sheet-client] .btn{min-height:36px;height:auto;padding-top:6px;padding-bottom:6px;position:relative}
+  .btn.small,body[data-view="clienti"] #view .btn.small,.sheet[data-sheet-client] .btn.small{min-height:34px;padding-top:5px;padding-bottom:5px}
+  .btn.small.pk-mini,body[data-view="clienti"] #view .btn.small.pk-mini,.sheet[data-sheet-client] .btn.small.pk-mini{min-height:34px;min-width:40px;padding-left:10px;padding-right:10px}
+  .btn::after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
+  .seg button,body[data-view="clienti"] #view .seg button{min-height:36px;position:relative}
+  .seg button::after{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
+  .input,select.input{min-height:40px}
+  .icon-btn,body[data-view="clienti"] #view .icon-btn,.sheet[data-sheet-client] .icon-btn,body[data-view="clienti"] #view .cl-chev{width:40px;height:40px;min-width:0;min-height:0;position:relative}
+  .icon-btn::after,.cl-chev::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
+  .alert-box>summary,.ck-who{min-height:40px}
+  .fab-menu .btn{min-height:44px}
+}
 </style>
 
 <div class="app">
@@ -1147,7 +1185,7 @@ details.sec>summary .sec-meta+.chev{margin-left:0}
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '143'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '145'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
