@@ -1,6 +1,7 @@
 // Service worker: rende l'app installabile e utilizzabile offline.
-// I file dell'app vengono sempre ricontrollati sul server (senza la cache HTTP del browser),
-// così gli aggiornamenti arrivano subito; la copia in cache si usa solo quando sei offline.
+// All'apertura i file dell'app arrivano subito dalla copia salvata sul telefono (apertura istantanea),
+// e intanto vengono ricontrollati sul server in sottofondo. Ogni versione nuova cambia questo file:
+// il telefono la scarica tutta all'apertura e l'app si ricarica da sola (vedi 'controllerchange' in index.html).
 // Le chiamate a Firebase non passano mai dalla cache.
 const CACHE = 'luludex-v157';
 const SHELL = ['./', 'index.html', 'config.js', 'vendor/firebase-app-compat.js', 'vendor/firebase-auth-compat.js', 'vendor/firebase-firestore-compat.js', 'manifest.webmanifest',
@@ -18,11 +19,17 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin === location.origin) {
-    // "no-cache": il browser chiede sempre al server se il file è cambiato (risposta veloce se non lo è)
-    e.respondWith(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then(res => {
-      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+    const nav = req.mode === 'navigate';
+    const key = nav ? 'index.html' : req;
+    const fresh = fetch(nav ? 'index.html' : req.url, { cache: 'no-cache', credentials: 'same-origin' }).then(res => {
+      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(key, copy)); }
       return res;
-    }).catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || caches.match('index.html'))));
+    });
+    // prima la copia salvata (istantanea), altrimenti la rete; l'aggiornamento in sottofondo vale per l'apertura successiva
+    e.respondWith(caches.match(key, { ignoreSearch: nav }).then(r => r || caches.match(req, { ignoreSearch: true })).then(r => {
+      if (r) { e.waitUntil(fresh.catch(() => {})); return r; }
+      return fresh.catch(() => caches.match('index.html'));
+    }));
   } else if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
     e.respondWith(caches.match(req).then(r => r || fetch(req).then(res => {
       const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); return res;
