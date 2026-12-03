@@ -7,7 +7,7 @@
 <style>html{background:#0F1A2E}</style>
 <meta name="theme-color" content="#0F1A2E" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0F1A2E" media="(prefers-color-scheme: dark)">
-<script>document.documentElement.dataset.palette='inter';document.documentElement.dataset.look='b';try{var t=localStorage.getItem('luludex.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{document.documentElement.style.setProperty('--sh',screen.height+'px')}catch(e){}document.documentElement.dataset.palette='inter';document.documentElement.dataset.look='b';try{var t=localStorage.getItem('luludex.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -479,6 +479,12 @@ body.locked .app{grid-template-columns:minmax(0,1fr)}
 /* la scritta compare solo se il caricamento dura più di un attimo */
 @keyframes splashTxt{to{opacity:1}}
 .splash.out{opacity:0;pointer-events:none}
+@media (display-mode: standalone) and (max-width:760px) and (orientation:portrait){
+  .splash .logo{top:calc(var(--sh, 100vh) / 2)}
+  .splash p{top:calc(var(--sh, 100vh) / 2 + 70px)}
+}
+/* durante il caricamento anche il fondo della pagina è blu notte: niente strisce chiare */
+body:has(#splash:not(.out)){background:#0F1A2E!important}
 /* uscita in due tempi: prima il logo si rimpicciolisce e svanisce, poi lo sfondo blu sfuma mentre la pagina sale piano */
 .splash{transition:opacity .7s cubic-bezier(.4,0,.2,1) .18s!important}
 .splash .logo{transition:transform .45s cubic-bezier(.4,0,.2,1),opacity .35s ease}
@@ -1327,7 +1333,7 @@ html[data-look="b"] body #view .todo>b{font-family:var(--f-body)!important;font-
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '157'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '158'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1694,7 +1700,9 @@ function updateSync() {
 let unsubs = [];
 function listen() {
   unsubs.forEach(u => u()); unsubs = [];
-  const fromServer = new Set();
+  const fromServer = new Set(), loaded = new Set();
+  // se i dati salvati tardano (telefono appena installato, rete assente) non si resta bloccati sul caricamento
+  setTimeout(() => { if (!S.allLoaded) { S.allLoaded = true; schedule(); } }, 4000);
   for (const col of [...COLS, 'settings']) {
     unsubs.push(userCol(col).onSnapshot({ includeMetadataChanges: true }, snap => {
       if (col === 'settings') { const m = snap.docs.find(d => d.id === 'main'); S.settings = m ? { ...m.data() } : {}; }
@@ -1702,6 +1710,7 @@ function listen() {
       if (snap.metadata.hasPendingWrites) pendingCols.add(col); else pendingCols.delete(col);
       pendingWrites = pendingCols.size > 0;
       if (!snap.metadata.fromCache) fromServer.add(col);
+      loaded.add(col); if (loaded.size === COLS.length + 1) S.allLoaded = true;
       if (!S.synced && fromServer.size === COLS.length + 1) { S.synced = true; onFirstSync(); }
       schedule(); updateSync();
     }, e => toast(fbErr(e), true)));
@@ -1871,7 +1880,7 @@ function render() {
   const v = $('#view');
   const locked = S.status === 'setup' || S.status === 'auth';
   document.body.classList.toggle('locked', locked);
-  if (S.status === 'setup' || S.status === 'auth' || S.synced || S.accounts.length || S.transactions.length || S.categories.length) splash(false);
+  if (S.status === 'setup' || S.status === 'auth' || S.synced || S.allLoaded) splash(false);
   if (S.status === 'setup') { if (!$('#setup-form')) v.innerHTML = setupView(); return; }
   if (S.status === 'auth') { if (!$('#auth-form')) v.innerHTML = authView(); return; }
   renderNav();
