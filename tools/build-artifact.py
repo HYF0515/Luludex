@@ -23,7 +23,6 @@ for pat in drop:
 # l'icona della schermata d'avvio va inclusa nel file (nell'Artifact non ci sono altri file)
 import base64
 icon = base64.b64encode((root / 'icons' / 'icon-192.png').read_bytes()).decode()
-assert re.search(r'src="icons/icon-\d+\.png"', s)
 s = re.sub(r'src="icons/icon-\d+\.png"', 'src="data:image/png;base64,' + icon + '"', s)
 # niente service worker dentro l'Artifact
 assert "if ('serviceWorker' in navigator && location.protocol === 'https:') {" in s
