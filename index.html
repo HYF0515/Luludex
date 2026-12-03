@@ -1265,13 +1265,13 @@ html[data-look="b"] body #view .bcard-cols>div{justify-content:space-between!imp
   /* la fascia dietro ora e batteria resta blu notte anche quando la pagina scorre */
   html[data-look="b"] body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--band);z-index:10000;pointer-events:none}
   /* sotto le voci del menu solo lo spazio che serve alla lineetta di iOS */
-  html[data-look="b"] body .side{padding-top:3px!important;padding-bottom:max(4px, calc(env(safe-area-inset-bottom,0px) - 18px))!important}
+  html[data-look="b"] body .side{padding-top:3px!important;padding-bottom:max(8px, calc(env(safe-area-inset-bottom,0px) - 10px))!important}
   html[data-look="b"] body .nav a{padding:4px 0 3px!important;gap:2px!important}
   html[data-look="b"] body .nav a svg{width:21px!important;height:21px!important}
   html[data-look="b"] body .nav-badge{top:2px!important}
-  html[data-look="b"] body .fab{bottom:calc(60px + max(4px, calc(env(safe-area-inset-bottom,0px) - 18px)))!important}
-  html[data-look="b"] body .toast{bottom:calc(68px + max(4px, calc(env(safe-area-inset-bottom,0px) - 18px)))!important}
-  html[data-look="b"] body .bulk-bar{bottom:calc(68px + max(4px, calc(env(safe-area-inset-bottom,0px) - 18px)))!important}
+  html[data-look="b"] body .fab{bottom:calc(60px + max(8px, calc(env(safe-area-inset-bottom,0px) - 10px)))!important}
+  html[data-look="b"] body .toast{bottom:calc(68px + max(8px, calc(env(safe-area-inset-bottom,0px) - 10px)))!important}
+  html[data-look="b"] body .bulk-bar{bottom:calc(68px + max(8px, calc(env(safe-area-inset-bottom,0px) - 10px)))!important}
 }
 </style>
 
@@ -1305,7 +1305,7 @@ html[data-look="b"] body #view .bcard-cols>div{justify-content:space-between!imp
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '149'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '150'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
