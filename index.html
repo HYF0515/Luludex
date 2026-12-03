@@ -1071,7 +1071,7 @@ const capD = str => str.charAt(0).toUpperCase() + str.slice(1);
 const ymLabel = ym => MESI[+ym.slice(5) - 1] + ' ' + ym.slice(0, 4);
 const ymShort = ym => MESI_B[+ym.slice(5) - 1];
 const dayLabel = iso => capD(new Date(iso + 'T00:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }));
-const dShort = iso => iso ? capD(new Date(iso + 'T00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' })) : '—';
+const dShort = iso => iso ? capD(new Date(iso + 'T00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'short', ...(iso.slice(0, 4) !== String(new Date().getFullYear()) ? { year: 'numeric' } : {}) })) : '—';
 const lastDayOf = ym => { const [y, m] = ym.split('-').map(Number); return ym + '-' + pad(new Date(y, m, 0).getDate()); };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const daysBetween = (a, b) => Math.round((new Date(b + 'T00:00') - new Date(a + 'T00:00')) / 864e5);
@@ -2552,6 +2552,7 @@ const apptClients = a => [a.clientId, a.service === 'pt' ? a.clientId2 : ''].fil
 const apptHas = (a, id) => a.clientId === id || (a.service === 'pt' && a.clientId2 === id);
 const apptNames = a => apptClients(a).map(id => byId('clients', id)?.name || 'Cliente eliminato').join(' + ');
 const nextAppt = clientId => apptsSorted(S.appointments.filter(a => apptHas(a, clientId) && !a.done && !apptPast(a)))[0];
+const durLabel = m => { m = +m || 0; if (m <= 60) return m + ' min'; const h = Math.floor(m / 60), r = m % 60; return h + ' h' + (r ? ' ' + r + ' min' : ''); };
 const apptWhen = a => `${capD(new Date(a.date + 'T12:00:00').toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' }))} ${a.time || ''}`.trim();
 // abbonamento PT a cui contare la lezione: quello attivo in quella data, altrimenti quello in corso
 function ptPkgFor(clientId, date) {
@@ -2561,7 +2562,7 @@ function ptPkgFor(clientId, date) {
 function apptRow(a) {
   const c = byId('clients', a.clientId), sv = SERVICES[a.service] || SERVICES.pt, late = !a.done && apptPast(a);
   const p = a.packageId ? byId('packages', a.packageId) : null;
-  const sub = `${sv.l}${apptClients(a).length > 1 ? ' · in due' : ''}${a.duration ? ' · ' + a.duration + ' min' : ''}`;
+  const sub = `${sv.l}${apptClients(a).length > 1 ? ' · in due' : ''}${a.duration ? ' · ' + durLabel(a.duration) : ''}`;
   return `<div class="ap-row ${a.done ? 'done' : ''} ${late ? 'late' : ''}" data-svc="${esc(a.service || 'pt')}">
     <button type="button" class="ap-main" data-act="edit-appt" data-id="${esc(a.id)}"><span class="ap-time">${esc(a.time || '—')}</span><span class="l"><b>${esc(apptNames(a))}</b><small>${esc(sub)}</small></span></button>
     <span class="ap-side">${a.done ? '<span class="pill pos">Fatto</span>'
