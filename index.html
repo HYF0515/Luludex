@@ -660,8 +660,8 @@ html{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}
   .vs-row{padding-block:10px}
   .nav a{min-height:48px}
 }
-/* Telefono, schermata Clienti e scheda cliente: pulsanti alti almeno 44px, comodi da toccare col dito */
-@media (max-width:760px){
+/* Telefono e iPad (schermi touch), schermata Clienti e scheda cliente: pulsanti alti almeno 44px, comodi da toccare col dito */
+@media (max-width:760px),(pointer:coarse){
   body[data-view="clienti"] #view .btn,body[data-view="clienti"] #view .btn.small,body[data-view="clienti"] #view .btn.small.pk-mini,
   .sheet[data-sheet-client] .btn,.sheet[data-sheet-client] .btn.small,.sheet[data-sheet-client] .btn.small.pk-mini{min-height:44px;height:auto;padding-top:6px;padding-bottom:6px}
   body[data-view="clienti"] #view .btn.small.pk-mini,.sheet[data-sheet-client] .btn.small.pk-mini{min-width:44px;padding-left:12px;padding-right:12px}
@@ -1022,6 +1022,60 @@ table.eqcols td.r>.input{width:100%;max-width:92px;margin-left:auto;display:bloc
 .lock-pad .lk-bio[hidden]{display:none}
 .lock .brand-mark{transform:scale(1.2)}
 .fld-tip{display:block;font-size:.76rem;margin-top:4px;line-height:1.35}
+/* ================= Clienti: finestre, contrasti, selezione, ricerca ================= */
+/* testo colorato su sfondi tinti: tonalità più scure nel tema chiaro (contrasto AA), quelle normali nel tema scuro */
+:root[data-palette="inter"]{--pos-txt:#3D6B53;--neg-txt:#9A4636;--warn-txt:#6E5518;--pt-txt:#17589E;--nu-txt:#6E5518}
+@media (prefers-color-scheme: dark){:root[data-palette="inter"]:not([data-theme="light"]){--pos-txt:var(--pos);--neg-txt:var(--neg);--warn-txt:var(--warn);--pt-txt:#8EC2F5;--nu-txt:var(--nz-gold-txt)}}
+:root[data-palette="inter"][data-theme="dark"]{--pos-txt:var(--pos);--neg-txt:var(--neg);--warn-txt:var(--warn);--pt-txt:#8EC2F5;--nu-txt:var(--nz-gold-txt)}
+:root[data-palette="inter"] .ctag.pt{color:var(--pt-txt)}
+:root[data-palette="inter"] .ctag.nu{color:var(--nu-txt)}
+:root[data-palette="inter"] .pill.warn{color:var(--warn-txt)}
+:root[data-palette="inter"] .pill.pos,:root[data-palette="inter"] .cl-sum .t small .pos{color:var(--pos-txt)}
+:root[data-palette="inter"] .pill.neg,:root[data-palette="inter"] .cl-sum .t small .neg{color:var(--neg-txt)}
+/* barra della selezione multipla: pulsanti con i colori invertiti rispetto alla barra, leggibili in chiaro e in scuro */
+.bulk-bar .btn.primary{background:var(--bg)!important;border-color:var(--bg)!important;color:var(--fg)!important}
+.bulk-bar .btn.ghost,.bulk-bar .btn:not(.primary){border-color:color-mix(in srgb,currentColor 45%,transparent)!important}
+/* selezione multipla: comando separato dai filtri */
+.srch-row .sel-btn{flex:0 0 auto;color:var(--muted)}
+.srch-row .sel-btn.on{background:var(--accent-soft)!important;color:var(--accent)!important}
+.cl-selbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 4px}
+/* ricerca sempre a portata: resta in alto mentre si scorre la lista (non quando i filtri sono aperti) */
+body[data-view="clienti"] .cl-tools:not(:has(.flt-box:not([hidden]))){position:sticky;top:0;z-index:15;background:var(--bg);padding-top:max(8px, env(safe-area-inset-top,0px));padding-bottom:8px;margin-top:-8px;margin-bottom:-8px}
+/* tasto + : si toglie di mezzo mentre si scorre verso il basso, torna appena si risale */
+.fab{transition:transform .2s ease,opacity .2s ease}
+body.fab-away .fab{transform:translateY(calc(100% + 100px));opacity:0;pointer-events:none}
+/* numeri in alto su telefono: etichette leggibili e cifre che non vengono tagliate */
+@media (max-width:760px){
+  :root[data-palette="inter"] .kpis.k3 .kpi .eyebrow{font-size:.7rem;letter-spacing:.05em;line-height:1.2;white-space:normal}
+  :root[data-palette="inter"] .kpis.k3 .kpi .v{font-size:clamp(1.05rem,5.4vw,1.6rem)}
+}
+/* finestre: intestazione e pulsanti di conferma restano visibili mentre si scorre */
+.modal{--m-pt:6vh;--m-pb:24px}
+@media (max-width:760px){.modal{--m-pt:16px}}
+#modal.m-client,#modal.side-panel{--m-pt:0px;--m-pb:0px}
+.sheet>header{position:sticky;top:calc(-1 * var(--m-pt));z-index:3;background:var(--surface);border-radius:14px 14px 0 0}
+#m-form>footer{position:sticky;bottom:calc(-1 * var(--m-pb));z-index:3;background:var(--surface);margin:0 -18px -18px;padding:12px 18px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);border-radius:0 0 14px 14px}
+#m-title:focus{outline:none}
+/* telefono: la scheda cliente occupa tutto lo schermo, rispettando tacca e barra di sistema */
+@media (max-width:760px){
+  #modal.m-client{padding:0;background:var(--bg)}
+  #modal.m-client>.sheet{max-width:none;min-height:100%;border:0;border-radius:0;box-shadow:none;padding-bottom:env(safe-area-inset-bottom,0px)}
+  #modal.m-client>.sheet>header{border-radius:0;padding-top:calc(12px + env(safe-area-inset-top,0px))!important;padding-left:max(16px, env(safe-area-inset-left,0px))!important;padding-right:max(10px, env(safe-area-inset-right,0px))!important}
+  #modal.m-client>.sheet>.body{padding-left:max(14px, env(safe-area-inset-left,0px));padding-right:max(14px, env(safe-area-inset-right,0px))}
+}
+/* iPad orizzontale e computer: la scheda cliente si apre come pannello a destra, la lista resta visibile e usabile */
+@media (min-width:1024px){
+  #modal.side-panel{left:auto;width:min(540px,44vw);background:var(--bg);padding:0;display:block;border-left:1px solid var(--line);box-shadow:-14px 0 34px rgba(10,14,20,.14);padding-right:env(safe-area-inset-right,0px)}
+  #modal.side-panel>.sheet{max-width:none;min-height:100%;border:0;border-radius:0;box-shadow:none}
+  #modal.side-panel>.sheet>header{border-radius:0}
+  body.cl-panel .main{padding-right:calc(min(540px,44vw) + 24px)}
+  body.cl-panel .fab{display:none!important}
+}
+/* computer: contenuti aperti e ricerca non si allungano per tutta la larghezza */
+@media (min-width:1101px){
+  body[data-view="clienti"] .srch-row{max-width:760px}
+  .cl-list .cl-body>*{max-width:820px}
+}
 </style>
 
 <div class="app">
@@ -2703,7 +2757,7 @@ const clientIsCoachNow = id => { const k = pkgKindsNow(id); return k ? k.has('co
 const clientTags = id => `${clientIsPTNow(id) ? '<span class="ctag pt">PT</span>' : ''}${clientIsCoachNow(id) ? '<span class="ctag co">Coaching</span>' : ''}${clientIsNutri(id) ? '<span class="ctag nu">Nutrizione</span>' : ''}`;
 // Selezione di più clienti: disattiva, riattiva o elimina insieme
 const clSel = new Set();
-window.addEventListener('hashchange', () => { clSel.clear(); if (location.hash === '#clienti') openClients.clear(); });
+window.addEventListener('hashchange', () => { clSel.clear(); S.ui.clSelOn = false; if (location.hash === '#clienti') openClients.clear(); const m = $('#modal'); if (m && !m.hidden && m.classList.contains('side-panel')) closeModal(); });
 function clBulkBar() {
   const bar = $('#clbulk'); if (!bar) return;
   const sel = [...clSel].map(id => byId('clients', id)).filter(Boolean), n = sel.length, act = sel.filter(c => !c.inactive).length, ina = n - act;
@@ -2831,14 +2885,15 @@ VIEWS.clienti = () => {
       ${group(vd.length === 1 ? '1 visita da saldare' : vd.length + ' visite da saldare', vd.map(v => ckRow(v.clientId, `${VISIT[v.kind]?.l || 'Visita'} del ${dShort(v.date)} · da saldare ${money0(visitDue(v))}`, `<button type="button" class="btn small pk-mini" data-act="visit-pay" data-id="${esc(v.id)}">Registra pagamento</button>`)))}
     </div></details>${ckBox}`; })()}
   <div class="cl-tools">
-    <div class="srch-row"><input class="input" id="c-q" type="search" placeholder="Cerca cliente…" aria-label="Cerca cliente" value="${esc(S.ui.cq || '')}"><button type="button" class="icon-btn flt-btn ${S.ui.clFlt || S.ui.cType || f !== 'attivi' ? 'on' : ''}" data-act="cl-flt" aria-expanded="${!!S.ui.clFlt}" aria-label="Filtri" title="Filtri"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18l-7 8v5l-4 2v-7z"/></svg></button></div>
+    <div class="srch-row"><input class="input" id="c-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="Cerca cliente…" aria-label="Cerca cliente" value="${esc(S.ui.cq || '')}"><button type="button" class="icon-btn flt-btn ${S.ui.clFlt || S.ui.cType || f !== 'attivi' ? 'on' : ''}" data-act="cl-flt" aria-expanded="${!!S.ui.clFlt}" aria-label="Filtri" title="Filtri"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18l-7 8v5l-4 2v-7z"/></svg></button><button type="button" class="icon-btn sel-btn ${S.ui.clSelOn ? 'on' : ''}" data-act="cl-selmode" aria-pressed="${!!S.ui.clSelOn}" aria-label="Seleziona più clienti" title="Seleziona più clienti"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12l3 3 5-6"/></svg></button></div>
     <div class="flt-box" ${S.ui.clFlt ? '' : 'hidden'}>
     <div class="seg" role="group" aria-label="Filtra clienti" style="min-width:min(100%,420px)">${[['tutti', 'Tutti'], ['attivi', 'In corso'], ['da-saldare', 'Da saldare'], ['disattivati', 'Disattivati']].map(([v, l]) => `<button type="button" data-act="cfilter" data-v="${v}" aria-pressed="${f === v}">${l}</button>`).join('')}</div>
     <div class="seg" role="group" aria-label="Tipo di cliente" style="min-width:min(100%,420px)">${[['', 'Tutti i tipi'], ['pt', 'PT'], ['coach', 'Coaching'], ['nutri', 'Nutrizione']].map(([v, l]) => `<button type="button" data-act="ctype" data-v="${v}" aria-pressed="${(S.ui.cType || '') === v}">${l}</button>`).join('')}</div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:space-around"><button type="button" class="btn small ghost" data-act="cl-all" data-v="open">Apri tutti</button><button type="button" class="btn small ghost" data-act="cl-all" data-v="close">Chiudi tutti</button><label class="check" style="margin-left:4px"><input type="checkbox" id="cl-sel-all"> Seleziona tutti</label></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:space-around"><button type="button" class="btn small ghost" data-act="cl-all" data-v="open">Apri tutti</button><button type="button" class="btn small ghost" data-act="cl-all" data-v="close">Chiudi tutti</button></div>
     </div>
   </div>
-  ${S.clients.length ? `<div class="cl-list ${S.ui.clFlt || clSel.size ? 'selmode' : ''}" id="cl-list">${clientCards()}</div><div class="bulk-bar" id="clbulk" hidden></div>` : `<section class="panel"><div class="empty"><p>Qui tieni traccia dei clienti: pacchetti PT e Coaching, lezioni fatte, visite nutrizionali e pagamenti.</p><button class="btn primary" data-act="new-client">Aggiungi il primo cliente</button></div></section>`}`;
+  ${S.clients.length && (S.ui.clSelOn || clSel.size) ? `<div class="cl-selbar"><label class="check"><input type="checkbox" id="cl-sel-all"> Seleziona tutti</label><button type="button" class="btn small" data-act="cl-selmode">Fine</button></div>` : ''}
+  ${S.clients.length ? `<div class="cl-list ${S.ui.clSelOn || clSel.size ? 'selmode' : ''}" id="cl-list">${clientCards()}</div><div class="bulk-bar" id="clbulk" hidden></div>` : `<section class="panel"><div class="empty"><p>Qui tieni traccia dei clienti: pacchetti PT e Coaching, lezioni fatte, visite nutrizionali e pagamenti.</p><button class="btn primary" data-act="new-client">Aggiungi il primo cliente</button></div></section>`}`;
 };
 function clientForm(c) {
   const isNew = !c; c = c || {};
@@ -3717,13 +3772,54 @@ function keepModalScroll(sameView) {
   const top = m.scrollTop, inner = $$('#modal .tbl-wrap, #modal .gi-list, #modal .sheet').map(x => [x.scrollTop, x.scrollLeft]);
   return () => requestAnimationFrame(() => { m.scrollTop = top; $$('#modal .tbl-wrap, #modal .gi-list, #modal .sheet').forEach((x, i) => { if (inner[i]) { x.scrollTop = inner[i][0]; x.scrollLeft = inner[i][1]; } }); });
 }
-// Con una finestra aperta la pagina sotto non scorre (su iPhone serve fissare il body e ricordare la posizione)
-let modalLockY = 0;
+// Con una finestra aperta la pagina sotto non scorre (su iPhone serve fissare il body e ricordare la posizione).
+// Eccezione: da 1024px la scheda cliente si apre come pannello a destra e la lista resta usabile.
+let modalLockY = 0, modalWasOpen = false, modalOpener = null, modalFocusKey = '';
+// "chiave" per ritrovare un pulsante anche dopo che la pagina è stata ridisegnata
+const focusKey = el => { if (!el || el === document.body) return ''; if (el.id) return '#' + CSS.escape(el.id); if (el.dataset?.act) return `[data-act="${CSS.escape(el.dataset.act)}"]` + (el.dataset.id ? `[data-id="${CSS.escape(el.dataset.id)}"]` : '') + (el.dataset.client ? `[data-client="${CSS.escape(el.dataset.client)}"]` : ''); const d = el.matches('summary') && el.closest('details[data-sec]'); return d ? `details[data-sec="${CSS.escape(d.dataset.sec)}"]>summary` : ''; };
+const focusTitle = m => { const t = m.querySelector('#m-title'); if (t) { t.tabIndex = -1; t.focus({ preventScroll: true }); } };
+const modalFocusables = m => [...m.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])')].filter(x => x.offsetParent || x.getClientRects().length);
+function syncModalMode() {
+  const m = $('#modal'); if (!m) return false;
+  const open = !m.hidden, client = open && !!m.querySelector(':scope>.sheet[data-sheet-client]');
+  const panel = client && route() === 'clienti' && matchMedia('(min-width:1024px)').matches;
+  m.classList.toggle('m-client', client); m.classList.toggle('side-panel', panel); document.body.classList.toggle('cl-panel', panel);
+  return panel;
+}
 new MutationObserver(() => {
-  const m = $('#modal'), open = m && !m.hidden, b = document.body;
-  if (open && !b.classList.contains('modal-lock')) { modalLockY = window.scrollY; b.style.top = -modalLockY + 'px'; b.classList.add('modal-lock'); }
-  else if (!open && b.classList.contains('modal-lock')) { b.classList.remove('modal-lock'); b.style.top = ''; window.scrollTo(0, modalLockY); }
-}).observe(document.getElementById('modal'), { attributes: true, attributeFilter: ['hidden'] });
+  const m = $('#modal'), open = m && !m.hidden, b = document.body, panel = syncModalMode(), lock = open && !panel;
+  if (lock && !b.classList.contains('modal-lock')) { modalLockY = window.scrollY; b.style.top = -modalLockY + 'px'; b.classList.add('modal-lock'); }
+  else if (!lock && b.classList.contains('modal-lock')) { b.classList.remove('modal-lock'); b.style.top = ''; window.scrollTo(0, modalLockY); }
+  // con la finestra aperta il resto della pagina non si raggiunge con la tastiera né con i lettori di schermo
+  if (!isLocked) ['.app', '#fab'].forEach(q => { const el = document.querySelector(q); if (el) el.inert = lock; });
+  if (open && !modalWasOpen) { const ae = document.activeElement; modalOpener = ae && !m.contains(ae) && ae !== b ? { el: ae, key: focusKey(ae) } : null; modalFocusKey = ''; modalFocusIn = false; }
+  const justOpened = open && !modalWasOpen;
+  if (open) requestAnimationFrame(() => {
+    if (m.hidden) return;
+    const ae = document.activeElement, lost = !ae || ae === b;
+    if (justOpened) { if (!m.contains(ae)) focusTitle(m); }                       // appena aperta: il focus entra nella finestra
+    else if (lost && modalFocusIn) { const back = modalFocusKey && m.querySelector(modalFocusKey); back ? back.focus({ preventScroll: true }) : focusTitle(m); } // ridisegnata: torna dov'era
+  });
+  if (!open && modalWasOpen) {                                                      // chiusa: il focus torna al pulsante che l'ha aperta
+    const o = modalOpener; modalOpener = null; modalFocusIn = false;
+    const el = o && (o.el.isConnected ? o.el : o.key && document.querySelector(o.key));
+    if (el && !el.closest('[inert]')) el.focus({ preventScroll: true });
+  }
+  modalWasOpen = open;
+}).observe(document.getElementById('modal'), { attributes: true, attributeFilter: ['hidden'], childList: true });
+let modalFocusIn = false;
+document.addEventListener('focusin', e => { const m = $('#modal'); if (!m || m.hidden) return; modalFocusIn = m.contains(e.target); if (modalFocusIn) modalFocusKey = focusKey(e.target); });
+// Tab e Maiusc+Tab girano dentro la finestra (non nel pannello laterale, che lascia usare la lista)
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Tab') return;
+  const m = $('#modal'); if (!m || m.hidden || m.classList.contains('side-panel')) return;
+  const f = modalFocusables(m); if (!f.length) return;
+  const first = f[0], last = f[f.length - 1], ae = document.activeElement;
+  if (e.shiftKey && (ae === first || !m.contains(ae) || ae.id === 'm-title')) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && (ae === last || !m.contains(ae))) { e.preventDefault(); first.focus(); }
+});
+// cambio di larghezza (es. iPad ruotato): la scheda passa da pannello a finestra e viceversa
+window.addEventListener('resize', () => { const m = $('#modal'); if (m && !m.hidden) { const was = m.classList.contains('side-panel'); if (syncModalMode() !== was) { const b = document.body, lock = !m.classList.contains('side-panel'); if (lock && !b.classList.contains('modal-lock')) { modalLockY = window.scrollY; b.style.top = -modalLockY + 'px'; b.classList.add('modal-lock'); } else if (!lock && b.classList.contains('modal-lock')) { b.classList.remove('modal-lock'); b.style.top = ''; window.scrollTo(0, modalLockY); } if (!isLocked) ['.app', '#fab'].forEach(q => { const el = document.querySelector(q); if (el) el.inert = lock; }); } } });
 function closeModal() { const m = $('#modal'); m.hidden = true; m.innerHTML = ''; formState = null; }
 const setSeg = (form, id, val) => { if (!form.elements[id]) return; form.elements[id].value = val; $$(`[data-seg="${id}"]`, form).forEach(x => x.setAttribute('aria-pressed', x.dataset.v === val)); };
 const showField = (form, id, on) => { const f = form.querySelector(`[data-f="${id}"]`); if (f) f.hidden = !on; };
@@ -4424,6 +4520,7 @@ document.addEventListener('click', e => {
   if (a === 'visit-pay') return visitPay(byId('visits', id));
   if (a === 'cfilter') { S.ui.cFilter = t.dataset.v; render(); return; }
   if (a === 'cl-flt') { S.ui.clFlt = !S.ui.clFlt; render(); return; }
+  if (a === 'cl-selmode') { S.ui.clSelOn = !(S.ui.clSelOn || clSel.size); if (!S.ui.clSelOn) clSel.clear(); render(); return; }
   if (a === 'tx-flt') { S.ui.txFlt = !S.ui.txFlt; render(); return; }
   if (a === 'tx-kind') { S.ui.fKind = t.dataset.v; const ok = new Set(fCatChoices().flatMap(([, cs]) => cs.map(c => c.id))); S.ui.fCats = S.ui.fCats.filter(id => ok.has(id)); render(); return; }
   if (a === 'ctype') { S.ui.cType = t.dataset.v; render(); return; }
@@ -4563,7 +4660,13 @@ document.addEventListener('submit', e => {
   if (e.target.id === 'setup-form') { e.preventDefault(); setupSubmit(); }
   if (e.target.id === 'auth-form') { e.preventDefault(); authSubmit('login'); }
 });
-window.addEventListener('hashchange', () => { window.scrollTo(0, 0); render(); });
+window.addEventListener('hashchange', () => { window.scrollTo(0, 0); document.body.classList.remove('fab-away'); render(); });
+{ let fabY = window.scrollY; window.addEventListener('scroll', () => {
+  const y = window.scrollY, b = document.body;
+  if (b.dataset.view !== 'clienti' || b.classList.contains('modal-lock')) { b.classList.remove('fab-away'); fabY = y; return; }
+  if (y > fabY + 8 && y > 120) { b.classList.add('fab-away'); fabY = y; }
+  else if (y < fabY - 8 || y < 60) { b.classList.remove('fab-away'); fabY = y; }
+}, { passive: true }); }
 let rT; window.addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(() => { drawCharts(); renderNav(); }, 150); });
 window.addEventListener('online', () => { netDown = false; updateSync(); });
 window.addEventListener('offline', () => { netDown = true; updateSync(); schedule(); });
