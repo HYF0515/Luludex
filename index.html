@@ -1342,7 +1342,7 @@ html[data-look="b"] body #view .todo>b{font-family:var(--f-body)!important;font-
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '176'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '177'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -3571,11 +3571,9 @@ function spentIn(id, prefix) {
 const prevHint = (label, v) => `<small class="muted money" style="display:block;font-size:.75rem;margin-top:3px;white-space:nowrap">${label}: ${v == null ? '—' : money0(v)}</small>`;
 const hasMonthOverride = (id, ym) => { const bm = (S.settings.budgetsMonth || {})[ym]; return !!(bm && bm[id] != null); };
 // Budget annuale: quello dedicato se c'è, altrimenti la somma dei 12 budget mensili.
-// PT e Coaching: nell'annuale sempre la somma dei mesi (si prevedono mese per mese con i rinnovi)
-const SUM_ONLY = ['c-pt', 'c-coaching'];
 function annualBudget(id, year = S.ui.budgetYear) {
   const yb = S.settings.budgetsYear || {};
-  if (+yb[id] > 0 && !SUM_ONLY.includes(id)) return +yb[id];
+  if (+yb[id] > 0) return +yb[id];
   let t = 0; for (let m = 1; m <= 12; m++) t += monthBudget(id, year + '-' + pad(m)); return t;
 }
 const budgetModeSeg = () => `<div class="seg" role="group" aria-label="Tipo di budget" style="min-width:210px"><button type="button" data-act="budget-mode" data-v="mese" aria-pressed="${S.ui.budgetMode !== 'anno'}">Mensile</button><button type="button" data-act="budget-mode" data-v="anno" aria-pressed="${S.ui.budgetMode === 'anno'}">Annuale</button></div>`;
@@ -3778,10 +3776,10 @@ function budgetYearView() {
       <td class="r num">${plan ? money0(plan - act) : '<span class="muted">—</span>'}</td></tr>`;
   // entrate previste: si possono scrivere qui per tutto l'anno; vuoto = somma delle previsioni dei 12 mesi
   const inRow = c => {
-    const so = SUM_ONLY.includes(c.id), own = !so && +yb[c.id] > 0, plan = annualBudget(c.id, year), act = actualIn(c.id, year) || 0, sumM = ySum(c.id);
-    return `<tr><td><div class="catname"><i class="dot" style="background:${esc(c.color)}"></i><span>${esc(c.name)}</span></div>${so ? '<small class="muted" style="display:block;font-size:.75rem">Somma dei 12 mesi</small>' : ''}
+    const own = +yb[c.id] > 0, plan = annualBudget(c.id, year), act = actualIn(c.id, year) || 0, sumM = ySum(c.id);
+    return `<tr><td><div class="catname"><i class="dot" style="background:${esc(c.color)}"></i><span>${esc(c.name)}</span></div>${!own && sumM ? '<small class="muted" style="display:block;font-size:.75rem">Somma dei 12 mesi</small>' : ''}
       ${plan ? `<div class="bar ${act >= plan ? '' : 'near'}" style="margin-top:8px"><i style="width:${Math.min(100, act / plan * 100).toFixed(1)}%;background:var(--chart-in)"></i></div>` : ''}</td>
-      <td class="r">${so ? `<b class="num">${sumM ? money0(sumM) : '<span class="muted">—</span>'}</b>` : `<input class="input num" style="text-align:right" id="by-${esc(c.id)}" data-budget-year="${esc(c.id)}" inputmode="decimal" placeholder="${sumM ? String(Math.round(sumM * 100) / 100).replace('.', ',') : '—'}" value="${own ? String(+yb[c.id]).replace('.', ',') : ''}" aria-label="Entrate previste nell'anno ${esc(c.name)}">`}${prevHint('Incassato ' + (+year - 1), actualIn(c.id, String(+year - 1)))}</td>
+      <td class="r"><input class="input num" style="text-align:right" id="by-${esc(c.id)}" data-budget-year="${esc(c.id)}" inputmode="decimal" placeholder="${sumM ? String(Math.round(sumM * 100) / 100).replace('.', ',') : '—'}" value="${own ? String(+yb[c.id]).replace('.', ',') : ''}" aria-label="Entrate previste nell'anno ${esc(c.name)}">${prevHint('Incassato ' + (+year - 1), actualIn(c.id, String(+year - 1)))}</td>
       <td class="r num">${money0(act)}${plan ? `<br><span class="muted" style="font-size:.78rem">${pct(act / plan)}</span>` : ''}</td>
       <td class="r num">${plan ? money0(plan - act) : '<span class="muted">—</span>'}</td></tr>`;
   };
