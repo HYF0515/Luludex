@@ -1036,7 +1036,7 @@ table.eqcols td.r>.input{width:100%;max-width:92px;margin-left:auto;display:bloc
 .act-prev{display:block;font-size:.75rem;margin-top:3px;white-space:nowrap}.act-prev b{font-weight:600;color:var(--fg)}
 .fc-det{margin-top:12px}.fc-det summary{cursor:pointer;font-weight:600;padding:6px 0}
 .fc-row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.fc-row>span{display:flex;flex-direction:column;min-width:0}.fc-row small{font-size:.76rem}
-.fc-tbl{font-size:.86rem}.fc-tbl th{letter-spacing:0;font-size:.66rem}.fc-tbl>thead>tr>th:first-child{width:18%!important}
+.fc-tbl{font-size:.86rem}.fc-tbl th{letter-spacing:0;font-size:.66rem}.fc-tbl>thead>tr>th:first-child{width:18%!important}.fc-cat>thead>tr>th:first-child{width:31%!important}
 .fld-tip{display:block;font-size:.76rem;margin-top:4px;line-height:1.35}
 
 /* ================= v146 · Restyling "Palestra" (palette Nerazzurra 2.0) e regole tipografiche ================= */
@@ -1342,7 +1342,7 @@ html[data-look="b"] body #view .todo>b{font-family:var(--f-body)!important;font-
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '168'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '169'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -3658,7 +3658,7 @@ function lessonPace(p) {
 const addMonthsISO = (iso, m) => { const d = new Date(iso + 'T12:00:00'), day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + Math.floor(m)); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return addDays(isoOf(d), Math.round((m - Math.floor(m)) * 30)); };
 const RENEW_DELAY = 7; // giorni tra la scadenza e il rinnovo pagato
 function renewalForecast(year, rate = 1, vrate = 1) {
-  const months = Array.from({ length: 12 }, () => ({ pt: 0, coaching: 0, ctrl: 0 })), rows = [], today = todayISO(), yEnd = year + '-12-31';
+  const months = Array.from({ length: 12 }, () => ({ pt: 0, coaching: 0, ctrl: 0, nLez: 0, nCo: 0, nCtrl: 0 })), rows = [], today = todayISO(), yEnd = year + '-12-31';
   const last = {};
   for (const p of S.packages) {
     if (isInactive(p.clientId) || !byId('clients', p.clientId)) continue;
@@ -3679,9 +3679,11 @@ function renewalForecast(year, rate = 1, vrate = 1) {
     if (next < today) next = today;
     const dates = [];
     while (next <= yEnd && guard++ < 60) {
-      if (next.slice(0, 4) === String(year)) { months[+next.slice(5, 7) - 1][p.kind === 'coaching' ? 'coaching' : 'pt'] += (+p.price) * rate; dates.push(next); }
+      if (next.slice(0, 4) === String(year)) { const m = months[+next.slice(5, 7) - 1]; m[p.kind === 'coaching' ? 'coaching' : 'pt'] += (+p.price) * rate; if (p.kind === 'coaching') m.nCo += rate; dates.push(next); }
       next = addDays(addMonthsISO(next, dur), RENEW_DELAY);
     }
+    // lezioni al mese che il cliente continua a fare (per confrontarle con l'obiettivo di lezioni PT)
+    if (dates.length && p.kind === 'pt') { const lpm = lp ? pace : (+p.lessons && +p.months ? +p.lessons / +p.months : (+p.perWeek || 1) * 4); months.forEach(m => { m.nLez += lpm * rate; }); }
     if (dates.length) rows.push({ kind: p.kind, name: byId('clients', p.clientId)?.name || '', what: `${pkgShort(p)} · ${money0(+p.price)}${lp ? ` · circa ${String(Math.round(pace * 10) / 10).replace('.', ',')} lezioni al mese` : ''}`, dates, amount: dates.length * (+p.price) * rate });
   }
   // Visite di controllo: stesse regole degli alert (3 settimane dopo la prima visita, 5 dopo un controllo,
@@ -3698,7 +3700,7 @@ function renewalForecast(year, rate = 1, vrate = 1) {
     if (next < today) next = today;
     const dates = []; let guard = 0;
     while (next <= yEnd && guard++ < 80) {
-      if (next.slice(0, 4) === String(year)) { months[+next.slice(5, 7) - 1].ctrl += price * vrate; dates.push(next); }
+      if (next.slice(0, 4) === String(year)) { const m = months[+next.slice(5, 7) - 1]; m.ctrl += price * vrate; m.nCtrl += vrate; dates.push(next); }
       next = addDays(next, 7 * CHECK_WEEKS.controllo);
     }
     if (dates.length) rows.push({ kind: 'ctrl', name: c.name, what: `Visite di controllo · ${money0(price)} ogni ${CHECK_WEEKS.controllo} settimane`, dates, amount: dates.length * price * vrate });
@@ -3706,35 +3708,63 @@ function renewalForecast(year, rate = 1, vrate = 1) {
   rows.sort((a, b) => a.dates[0].localeCompare(b.dates[0]) || a.name.localeCompare(b.name, 'it'));
   return { months, rows };
 }
-function forecastHTML(year, rate, vrate) {
-  const { months, rows } = renewalForecast(year, rate, vrate), T = k => months.reduce((a, m) => a + m[k], 0);
-  if (!rows.length) return `<p class="muted" style="margin:0">Nessun rinnovo o controllo previsto nel ${year}: servono abbonamenti in corso (o finiti da poco) con un prezzo, oppure clienti di nutrizione seguiti.</p>`;
-  const cell = v => v ? money0(v) : '<span class="muted">—</span>', cur = ym => ['c-pt', 'c-coaching', 'c-visita-ctrl'].reduce((a, id) => a + monthBudget(id, ym), 0);
+// Obiettivi di attività del mese per la previsione: quelli del mese, altrimenti l'obiettivo annuale diviso per 12
+function fcTargets(year) {
+  const yt = (S.settings.targetsYear || {})[year] || {};
+  return Array.from({ length: 12 }, (_, i) => { const g = monthTargets(year + '-' + pad(i + 1)), o = {};
+    TARGETS.forEach(t => { const anyM = [...Array(12)].some((_, k) => +monthTargets(year + '-' + pad(k + 1))[t.k] > 0); o[t.k] = anyM ? (+g[t.k] || 0) : (+yt[t.k] || 0) / 12; }); return o; });
+}
+// Previsione completa: clienti attuali + quanto manca per arrivare agli obiettivi, ai prezzi fissi scritti a mano
+function fullForecast(year, rate, vrate, pr) {
+  const base = renewalForecast(year, rate, vrate), tg = fcTargets(year);
+  const months = base.months.map((m, i) => {
+    const g = tg[i], gap = (goal, have) => Math.max(0, goal - have);
+    const x = { pt: m.pt, coaching: m.coaching, ctrl: m.ctrl, prima: 0 };
+    const add = { pt: gap(g.lezioni, m.nLez) * (pr.lezione || 0), coaching: gap(g.coaching, m.nCo) * (pr.coaching || 0), ctrl: gap(g.controlli, m.nCtrl) * (pr.controllo || 0), prima: g.prime * (pr.prima || 0) };
+    return { cur: x, obj: add, tot: Object.fromEntries(Object.keys(x).map(k => [k, x[k] + add[k]])), gapN: { lezioni: gap(g.lezioni, m.nLez), coaching: gap(g.coaching, m.nCo), controlli: gap(g.controlli, m.nCtrl), prime: g.prime } };
+  });
+  return { months, rows: base.rows, hasTargets: tg.some(g => TARGETS.some(t => g[t.k] > 0)) };
+}
+function forecastHTML(year, rate, vrate, pr) {
+  const { months, rows, hasTargets } = fullForecast(year, rate, vrate, pr), S0 = o => o.pt + o.coaching + o.ctrl + o.prima;
+  const sum = (k, f) => months.reduce((a, m) => a + m[k][f], 0), cell = v => v ? money0(v) : '<span class="muted">—</span>';
+  const curT = months.reduce((a, m) => a + S0(m.cur), 0), objT = months.reduce((a, m) => a + S0(m.obj), 0);
+  const cats = [['pt', 'PT', 'lezioni', 'lezione'], ['coaching', 'Coaching', 'coaching', 'coaching'], ['ctrl', 'Visite di controllo', 'controlli', 'controllo'], ['prima', 'Prime visite', 'prime', 'prima']];
+  const missing = cats.filter(([k, , g, p]) => months.some(m => m.gapN[g] > 0) && !(pr[p] > 0)).map(c => c[1]);
   const cnt = k => [...new Set(rows.filter(x => k === 'ctrl' ? x.kind === 'ctrl' : x.kind !== 'ctrl').map(x => x.name))].length;
-  return `<div class="tbl-wrap"><table class="eqcols fc-tbl"><thead><tr><th>Mese</th><th class="r">PT</th><th class="r">Coaching</th><th class="r">Controlli</th><th class="r">Totale</th></tr></thead><tbody>
-    ${months.map((m, i) => { const old = cur(year + '-' + pad(i + 1)); return `<tr><td>${MESI_B[i]}${old ? `<small class="muted money" style="display:block;font-size:.7rem">ora ${money0(old)}</small>` : ''}</td><td class="r num">${cell(m.pt)}</td><td class="r num">${cell(m.coaching)}</td><td class="r num">${cell(m.ctrl)}</td><td class="r num"><b>${money0(m.pt + m.coaching + m.ctrl)}</b></td></tr>`; }).join('')}
-    </tbody><tfoot><tr><td><b>${year}</b></td><td class="r num"><b>${money0(T('pt'))}</b></td><td class="r num"><b>${money0(T('coaching'))}</b></td><td class="r num"><b>${money0(T('ctrl'))}</b></td><td class="r num"><b>${money0(T('pt') + T('coaching') + T('ctrl'))}</b></td></tr></tfoot></table></div>
-    <details class="fc-det"><summary>Da quali clienti (${cnt('pkg')} abbonamenti, ${cnt('ctrl')} in nutrizione)</summary>
+  return `${!hasTargets ? `<p class="muted" style="margin:0 0 8px;font-size:.84rem">Nessun obiettivo di attività per il ${year}: la previsione usa solo i clienti attuali.</p>` : missing.length ? `<p class="neg" style="margin:0 0 8px;font-size:.84rem">Manca il prezzo per: ${missing.join(', ')}. Senza prezzo quella parte degli obiettivi non viene contata.</p>` : ''}
+    <div class="tbl-wrap"><table class="eqcols fc-tbl"><thead><tr><th>Mese</th><th class="r">Clienti attuali</th><th class="r">Obiettivi</th><th class="r">Totale</th></tr></thead><tbody>
+    ${months.map((m, i) => { const ym = year + '-' + pad(i + 1), old = ['c-pt', 'c-coaching', 'c-visita-ctrl', 'c-prima-visita'].reduce((a, id) => a + monthBudget(id, ym), 0); return `<tr><td>${MESI_B[i]}${old ? `<small class="muted money" style="display:block;font-size:.7rem">ora ${money0(old)}</small>` : ''}</td><td class="r num">${cell(S0(m.cur))}</td><td class="r num">${cell(S0(m.obj))}</td><td class="r num"><b>${money0(S0(m.tot))}</b></td></tr>`; }).join('')}
+    </tbody><tfoot><tr><td><b>${year}</b></td><td class="r num"><b>${money0(curT)}</b></td><td class="r num"><b>${money0(objT)}</b></td><td class="r num"><b>${money0(curT + objT)}</b></td></tr></tfoot></table></div>
+    <div class="tbl-wrap" style="margin-top:12px"><table class="eqcols fc-tbl fc-cat"><thead><tr><th>Categoria</th><th class="r">Clienti attuali</th><th class="r">Obiettivi</th><th class="r">Totale</th></tr></thead><tbody>
+    ${cats.map(([k, l, g]) => { const gn = months.reduce((a, m) => a + m.gapN[g], 0); return `<tr><td>${l}${gn ? `<small class="muted" style="display:block;font-size:.7rem">+${Math.round(gn)} ${g === 'lezioni' ? 'lezioni' : g === 'coaching' ? 'coaching' : 'visite'}</small>` : ''}</td><td class="r num">${cell(sum('cur', k))}</td><td class="r num">${cell(sum('obj', k))}</td><td class="r num"><b>${money0(sum('tot', k))}</b></td></tr>`; }).join('')}
+    </tbody></table></div>
+    <details class="fc-det"><summary>Clienti attuali (${cnt('pkg')} abbonamenti, ${cnt('ctrl')} in nutrizione)</summary>
     ${rows.map(x => `<div class="fc-row"><span><b>${esc(x.name)}</b><small class="muted">${esc(x.what)}</small><small class="muted">${x.kind === 'ctrl' ? 'Controlli' : 'Rinnovi'}: ${(() => { const c = {}; x.dates.forEach(d => { const m = MESI_B[+d.slice(5, 7) - 1]; c[m] = (c[m] || 0) + 1; }); return Object.entries(c).map(([m, n]) => n > 1 ? m + ' ×' + n : m).join(', '); })()}</small></span><b class="num">${money0(x.amount)}</b></div>`).join('')}
     </details>`;
 }
 function forecastForm() {
   const year = S.ui.budgetYear, pctOpts = [['1', 'Tutti (100%)'], ['0.9', '9 su 10 (90%)'], ['0.8', '8 su 10 (80%)'], ['0.7', '7 su 10 (70%)'], ['0.6', '6 su 10 (60%)'], ['0.5', 'Metà (50%)']].map(([v, l]) => ({ v, l }));
+  const sp = S.settings.fcPrices || {}, pv = k => sp[k] ? String(sp[k]).replace('.', ',') : '';
+  const prices = v => { const n = x => { const k = parseNum(x); return k > 0 ? k : 0; }; return { lezione: n(v.pLez), coaching: n(v.pCo), controllo: n(v.pCtrl), prima: n(v.pPrima) }; };
   openForm({
     title: `Previsione ${year}`,
-    intro: `<p class="muted" style="margin:0;font-size:.86rem">Abbonamenti PT e Coaching rinnovati e pagati una settimana dopo la scadenza, con stessa durata e prezzo; i pacchetti a lezioni finiscono secondo il ritmo delle lezioni degli ultimi mesi. Controlli con la frequenza degli alert (poi ogni 5 settimane), al prezzo dell'ultimo controllo. Esclusi clienti nuovi e prime visite.</p>`,
+    intro: `<p class="muted" style="margin:0;font-size:.86rem">Clienti attuali: abbonamenti PT e Coaching rinnovati e pagati una settimana dopo la scadenza, controlli con la frequenza degli alert. Per gli obiettivi: quello che manca agli obiettivi di attività del ${year}, ai prezzi che scrivi qui sotto.</p>`,
     fields: [
       [{ id: 'rate', type: 'select', label: 'Rinnovi da contare', value: '0.9', options: pctOpts }, { id: 'vrate', type: 'select', label: 'Controlli da contare', value: '0.8', options: pctOpts }],
-      { id: 'out', type: 'html', html: forecastHTML(year, .9, .8) }
+      [{ id: 'pLez', label: 'Prezzo a lezione PT (€)', num: true, value: pv('lezione'), placeholder: '0,00' }, { id: 'pCo', label: 'Prezzo di un Coaching (€)', num: true, value: pv('coaching'), placeholder: '0,00' }],
+      [{ id: 'pCtrl', label: 'Prezzo di un controllo (€)', num: true, value: pv('controllo'), placeholder: '0,00' }, { id: 'pPrima', label: 'Prezzo prima visita (€)', num: true, value: pv('prima'), placeholder: '0,00' }],
+      { id: 'out', type: 'html', html: forecastHTML(year, .9, .8, { lezione: +sp.lezione || 0, coaching: +sp.coaching || 0, controllo: +sp.controllo || 0, prima: +sp.prima || 0 }) }
     ],
-    onChange(v) { const o = document.getElementById('fld-out'); if (o) o.innerHTML = forecastHTML(year, +v.rate, +v.vrate); },
+    onChange(v) { const o = document.getElementById('fld-out'); if (o) o.innerHTML = forecastHTML(year, +v.rate, +v.vrate, prices(v)); },
+    live: ['pLez', 'pCo', 'pCtrl', 'pPrima'],
     submitLabel: 'Usa come entrate previste',
     async onSubmit(v) {
-      const { months } = renewalForecast(year, +v.rate, +v.vrate), all = { ...(S.settings.budgetsMonth || {}) };
-      months.forEach((m, i) => { const ym = year + '-' + pad(i + 1), x = { ...(all[ym] || {}) }; x['c-pt'] = Math.round(m.pt); x['c-coaching'] = Math.round(m.coaching); x['c-visita-ctrl'] = Math.round(m.ctrl); all[ym] = x; });
-      const by = { ...(S.settings.budgetsYear || {}) }; ['c-pt', 'c-coaching', 'c-visita-ctrl'].forEach(id => delete by[id]);
-      const ok = await saveSettings({ budgetsMonth: all, budgetsYear: by });
-      ok && toast(`Entrate previste del ${year} aggiornate mese per mese: PT, Coaching e controlli`);
+      const pr = prices(v), { months } = fullForecast(year, +v.rate, +v.vrate, pr), all = { ...(S.settings.budgetsMonth || {}) };
+      months.forEach((m, i) => { const ym = year + '-' + pad(i + 1), x = { ...(all[ym] || {}) }; x['c-pt'] = Math.round(m.tot.pt); x['c-coaching'] = Math.round(m.tot.coaching); x['c-visita-ctrl'] = Math.round(m.tot.ctrl); x['c-prima-visita'] = Math.round(m.tot.prima); all[ym] = x; });
+      const by = { ...(S.settings.budgetsYear || {}) }; ['c-pt', 'c-coaching', 'c-visita-ctrl', 'c-prima-visita'].forEach(id => delete by[id]);
+      const ok = await saveSettings({ budgetsMonth: all, budgetsYear: by, fcPrices: pr });
+      ok && toast(`Entrate previste del ${year} aggiornate mese per mese`);
       return ok;
     }
   });
@@ -4266,7 +4296,7 @@ function openForm(o) {
     if (ok !== false) closeModal();
   });
   form.addEventListener('change', e => { if (e.target.classList.contains('cbox-in')) return; o.onChange && o.onChange(formValues(form), form, e); });
-  form.addEventListener('input', e => { if (o.onChange && (e.target.name === 'amount' || e.target.name === 'rate')) o.onChange(formValues(form), form, e); });
+  form.addEventListener('input', e => { if (o.onChange && (e.target.name === 'amount' || e.target.name === 'rate' || (o.live || []).includes(e.target.name))) o.onChange(formValues(form), form, e); });
   form.addEventListener('click', e => {
     const b = e.target.closest('[data-seg]'); if (!b) return;
     form.elements[b.dataset.seg].value = b.dataset.v;
