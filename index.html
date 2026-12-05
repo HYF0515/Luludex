@@ -1338,7 +1338,7 @@ html[data-look="b"] body #view .todo>b{font-family:var(--f-body)!important;font-
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '164'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '165'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -3535,10 +3535,14 @@ function activityPanel(ym) {
 function activityYearPanel(year) {
   const ms = yearMonths(year), tot = {}, goal = {};
   TARGETS.forEach(t => { tot[t.k] = 0; goal[t.k] = 0; });
-  ms.forEach(ym => { const a = monthActivity(ym), g = monthTargets(ym); TARGETS.forEach(t => { tot[t.k] += a[t.k]; goal[t.k] += +g[t.k] || 0; }); });
+  const sumM = {}; TARGETS.forEach(t => { sumM[t.k] = 0; });
+  for (let m = 1; m <= 12; m++) { const g = monthTargets(year + '-' + pad(m)); TARGETS.forEach(t => { sumM[t.k] += +g[t.k] || 0; }); }
+  const yt = (S.settings.targetsYear || {})[year] || {};
+  ms.forEach(ym => { const a = monthActivity(ym); TARGETS.forEach(t => { tot[t.k] += a[t.k]; }); });
+  TARGETS.forEach(t => { goal[t.k] = +yt[t.k] > 0 ? +yt[t.k] : sumM[t.k]; });
   return `<section class="panel"><div class="panel-h"><h2>Attività nel ${year}</h2></div>
     <div class="tbl-wrap"><table class="eqcols"><thead><tr><th>Attività</th><th class="r">Obiettivo</th><th class="r">Fatte</th><th class="r">Stato</th></tr></thead><tbody>
-    ${TARGETS.map(t => { const g = goal[t.k], d = tot[t.k], r = g ? d / g : 0; return `<tr><td><b>${t.l}</b>${g ? `<div class="bar ${r >= 1 ? 'done' : ''}" style="margin-top:8px"><i style="width:${Math.min(100, r * 100).toFixed(1)}%"></i></div>` : ''}</td><td class="r num">${g || '<span class="muted">—</span>'}</td><td class="r num"><b>${d}</b></td><td class="r num">${g ? pct(r) : '<span class="muted">—</span>'}</td></tr>`; }).join('')}
+    ${TARGETS.map(t => { const g = goal[t.k], d = tot[t.k], r = g ? d / g : 0; return `<tr><td><b>${t.l}</b>${g ? `<div class="bar ${r >= 1 ? 'done' : ''}" style="margin-top:8px"><i style="width:${Math.min(100, r * 100).toFixed(1)}%"></i></div>` : ''}</td><td class="r"><input class="input num" style="text-align:right" id="tgy-${t.k}" data-target-year="${t.k}" data-year="${year}" inputmode="numeric" placeholder="${sumM[t.k] || '—'}" value="${+yt[t.k] > 0 ? +yt[t.k] : ''}" aria-label="Obiettivo annuale ${t.l}"></td><td class="r num"><b>${d}</b></td><td class="r num ${g && d >= g ? 'pos' : ''}">${g ? (d >= g ? 'Raggiunto' + (d > g ? ` (+${d - g})` : '') : `<span class="todo"><b>${g - d}</b><small>da fare</small></span>`) : '<span class="muted">—</span>'}</td></tr>`; }).join('')}
     </tbody></table></div></section>`;
 }
 // Budget di una categoria in un mese: quello specifico del mese se c'è, altrimenti il predefinito.
@@ -3658,9 +3662,18 @@ function budgetYearView() {
       <td class="r num">${plan ? money0(plan) : '<span class="muted">—</span>'}</td>
       <td class="r num">${money0(act)}</td>
       <td class="r num">${plan ? money0(plan - act) : '<span class="muted">—</span>'}</td></tr>`;
-  const inRows = inCats.map(c => roRow(c.id, c.name, c.color, ySum(c.id), actualIn(c.id, year) || 0)).join('');
+  // entrate previste: si possono scrivere qui per tutto l'anno; vuoto = somma delle previsioni dei 12 mesi
+  const inRow = c => {
+    const own = +yb[c.id] > 0, plan = annualBudget(c.id, year), act = actualIn(c.id, year) || 0, sumM = ySum(c.id);
+    return `<tr><td><div class="catname"><i class="dot" style="background:${esc(c.color)}"></i><span>${esc(c.name)}</span></div>
+      ${plan ? `<div class="bar ${act >= plan ? '' : 'near'}" style="margin-top:8px"><i style="width:${Math.min(100, act / plan * 100).toFixed(1)}%;background:var(--chart-in)"></i></div>` : ''}</td>
+      <td class="r"><input class="input num" style="text-align:right" id="by-${esc(c.id)}" data-budget-year="${esc(c.id)}" inputmode="decimal" placeholder="${sumM ? String(Math.round(sumM * 100) / 100).replace('.', ',') : '—'}" value="${own ? String(+yb[c.id]).replace('.', ',') : ''}" aria-label="Entrate previste nell'anno ${esc(c.name)}">${prevHint('Incassato ' + (+year - 1), actualIn(c.id, String(+year - 1)))}</td>
+      <td class="r num">${money0(act)}${plan ? `<br><span class="muted" style="font-size:.78rem">${pct(act / plan)}</span>` : ''}</td>
+      <td class="r num">${plan ? money0(plan - act) : '<span class="muted">—</span>'}</td></tr>`;
+  };
+  const inRows = inCats.map(inRow).join('');
   const pacRows = pacs.map(h => roRow('pac:' + h.id, h.name, '#9EB9C9', ySum('pac:' + h.id), actualIn('pac:' + h.id, year) || 0)).join('');
-  const totIn = inCats.reduce((x, c) => x + ySum(c.id), 0), totPac = pacs.reduce((x, h) => x + ySum('pac:' + h.id), 0), sav = totIn - totB - totPac;
+  const totIn = inCats.reduce((x, c) => x + annualBudget(c.id, year), 0), totPac = pacs.reduce((x, h) => x + ySum('pac:' + h.id), 0), sav = totIn - totB - totPac;
   const expSecs = groups.map(([t, cs]) => budgetSection('budget-y', t, cs.reduce((a, c) => a + annualBudget(c.id, year), 0), 4, cs.map(expRow).join(''))).join('');
   return `
   <div class="head with-nav"><div><div class="eyebrow"><span class="lbl-long">Budget annuale</span><span class="lbl-short">Budget</span></div><h1>Anno ${year}</h1></div><div class="head-actions">${eyeBtn()}<div class="month-nav"><button class="icon-btn" data-act="ykey" data-key="budgetYear" data-d="-1" aria-label="Anno precedente">‹</button>${yearPick('budgetYear')}<button class="icon-btn" data-act="ykey" data-key="budgetYear" data-d="1" aria-label="Anno successivo">›</button></div></div></div>
@@ -4995,7 +5008,7 @@ document.addEventListener('toggle', e => { const d = e.target; if (d.id === 'cl-
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && !$('#modal').hidden) closeModal();
   if (e.key === 'Enter' && e.target.matches('.tx[role=button]')) e.target.click();
-  if (e.key === 'Enter' && e.target.matches('[data-budget],[data-budget-year],[data-target]')) e.target.blur();
+  if (e.key === 'Enter' && e.target.matches('[data-budget],[data-budget-year],[data-target],[data-target-year]')) e.target.blur();
 });
 $('#modal').addEventListener('mousedown', e => { if (e.target.id === 'modal') closeModal(); });
 let qT;
@@ -5040,10 +5053,10 @@ document.addEventListener('change', async e => {
   else if (el.dataset.budgetYear) {
     const v = el.value.trim() === '' ? 0 : parseNum(el.value);
     if (isNaN(v) || v < 0) { toast('Inserisci un importo valido.', true); return; }
-    const by = { ...(S.settings.budgetsYear || {}) };
+    const isIn = cat(el.dataset.budgetYear)?.kind === 'entrata', by = { ...(S.settings.budgetsYear || {}) };
     if ((+by[el.dataset.budgetYear] || 0) === v) return;
     if (v) by[el.dataset.budgetYear] = v; else delete by[el.dataset.budgetYear];
-    if (await saveSettings({ budgetsYear: by })) toast(v ? 'Budget annuale aggiornato' : 'Budget annuale rimosso: uso la somma dei budget mensili');
+    if (await saveSettings({ budgetsYear: by })) toast(isIn ? (v ? 'Entrate previste aggiornate' : 'Previsione annuale tolta: uso la somma dei mesi') : v ? 'Budget annuale aggiornato' : 'Budget annuale rimosso: uso la somma dei budget mensili');
   }
   else if (el.dataset.budget) {
     const v = el.value.trim() === '' ? 0 : parseNum(el.value);
@@ -5054,6 +5067,14 @@ document.addEventListener('change', async e => {
     const all = { ...(S.settings.budgetsMonth || {}) }, m = { ...(all[ym] || {}) };
     m[cid] = v; all[ym] = m;
     if (await saveSettings({ budgetsMonth: all })) toast(v ? 'Budget di ' + ymLabel(ym) + ' aggiornato' : 'Budget di ' + ymLabel(ym) + ' tolto');
+  }
+  else if (el.dataset.targetYear) {
+    const v = el.value.trim() === '' ? 0 : Math.round(parseNum(el.value));
+    if (isNaN(v) || v < 0) { toast('Inserisci un numero valido.', true); return; }
+    const y = el.dataset.year, k = el.dataset.targetYear, all = { ...(S.settings.targetsYear || {}) }, m = { ...(all[y] || {}) };
+    if ((+m[k] || 0) === v) return;
+    if (v) m[k] = v; else delete m[k]; all[y] = m;
+    if (await saveSettings({ targetsYear: all })) toast(v ? 'Obiettivo annuale aggiornato' : 'Obiettivo annuale tolto: uso la somma dei mesi');
   }
   else if (el.dataset.target) {
     const v = el.value.trim() === '' ? 0 : Math.round(parseNum(el.value));
