@@ -1338,7 +1338,7 @@ html[data-look="b"] body #view .todo>b{font-family:var(--f-body)!important;font-
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '162'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '163'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -4519,12 +4519,43 @@ async function saveFile(filename, data, mime) {
   const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = filename;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); return true;
 }
-async function exportXLSX() {
+// Esportazione Excel: prima si sceglie il periodo
+function exportForm() {
+  const today = todayISO(), y = today.slice(0, 4), ym = ymOf(today);
+  const first = S.transactions.reduce((m, t) => t.date && t.date < m ? t.date : m, today);
+  const pm = ymOf(addDays(ym + '-01', -1));
+  const P = { mese: [ym + '-01', today], mprec: [pm + '-01', lastDayOf(pm)], anno: [y + '-01-01', today], aprec: [(+y - 1) + '-01-01', (+y - 1) + '-12-31'], tutto: [first, today] };
+  openForm({
+    title: 'Esporta in Excel',
+    intro: '<p class="muted" style="margin:0;font-size:.88rem">Scegli il periodo. Movimenti, visite, fatture e diete sono solo quelli del periodo. Il foglio "Budget vs effettivo" confronta ogni categoria con il budget dello stesso periodo. Conti, clienti e investimenti sono sempre alla situazione di oggi.</p>',
+    fields: [
+      { id: 'per', type: 'select', label: 'Periodo', value: 'anno', options: [{ v: 'mese', l: 'Questo mese' }, { v: 'mprec', l: 'Mese scorso' }, { v: 'anno', l: 'Quest\'anno' }, { v: 'aprec', l: 'Anno scorso' }, { v: 'tutto', l: 'Tutto' }, { v: 'pers', l: 'Scegli le date' }] },
+      [{ id: 'from', label: 'Dal', type: 'date', value: P.anno[0], required: true }, { id: 'to', label: 'Al', type: 'date', value: P.anno[1], required: true }]
+    ],
+    onChange(v, form, ev) { if (ev?.target?.name === 'per' && P[v.per]) { form.elements.from.value = P[v.per][0]; form.elements.to.value = P[v.per][1]; } else if (ev && ['from', 'to'].includes(ev.target?.name)) form.elements.per.value = 'pers'; },
+    validate(v) { if (!v.from || !v.to) return 'Indica le due date.'; if (v.to < v.from) return 'La data finale deve essere dopo quella iniziale.'; },
+    submitLabel: 'Esporta',
+    async onSubmit(v) { await exportXLSX(v.from, v.to); return true; }
+  });
+}
+// Budget di una categoria tra due date: budget dei mesi interi, in proporzione ai giorni per i mesi presi in parte
+function budgetBetween(id, from, to) {
+  let t = 0, ym = ymOf(from);
+  while (ym <= ymOf(to)) {
+    const a = ym + '-01', b = lastDayOf(ym), s0 = from > a ? from : a, e0 = to < b ? to : b, days = +b.slice(8);
+    const n = Math.round((new Date(e0 + 'T12:00:00') - new Date(s0 + 'T12:00:00')) / 864e5) + 1;
+    t += monthBudget(id, ym) * n / days;
+    ym = ymOf(addDays(b, 1));
+  }
+  return t;
+}
+async function exportXLSX(from = '0000-01-01', to = '9999-12-31') {
   let X; try { X = await loadXLSX(); } catch (e) { toast('Non riesco a caricare il modulo Excel: controlla la connessione.', true); return; }
   const K = { spesa: 'Spesa', entrata: 'Entrata', giroconto: 'Giroconto', accantonamento: 'Accantonamento', rettifica: 'Rettifica saldo' };
   const d = iso => iso ? new Date(iso + 'T12:00:00') : '';
   const r2 = v => Math.round((+v || 0) * 100) / 100;
-  const mov = sortTx(S.transactions).reverse().map(t => ({
+  const inP = x => !!x && x >= from && x <= to;
+  const mov = sortTx(S.transactions.filter(t => inP(t.date))).reverse().map(t => ({
     'Data': d(t.date), 'Tipo': K[t.kind] || t.kind, 'Descrizione': t.note || '', 'Categoria': cat(t.categoryId)?.name || '',
     'Importo (€)': r2((t.kind === 'spesa' || t.kind === 'accantonamento' || (t.kind === 'rettifica' && t.dir !== 'in')) ? -t.amount : +t.amount),
     'Valuta': txCur(t), 'Importo originale': r2(txOrig(t)), 'Cambio (€ per unità)': t.rate && txCur(t) !== BASE ? +(+t.rate).toFixed(6) : 1,
@@ -4538,19 +4569,41 @@ async function exportXLSX() {
   const wb = X.utils.book_new();
   const add = (name, rows, fallback) => { const ws = X.utils.json_to_sheet(rows.length ? rows : [fallback], { cellDates: true, dateNF: 'dd/mm/yyyy' }); const keys = Object.keys(rows[0] || fallback); ws['!cols'] = keys.map(k => ({ wch: Math.max(12, k.length + 2, ...rows.slice(0, 200).map(r => String(r[k] instanceof Date ? '00/00/0000' : r[k] ?? '').length + 1)) })); X.utils.book_append_sheet(wb, ws, name); };
   add('Movimenti', mov, { 'Data': '', 'Tipo': '', 'Descrizione': '', 'Categoria': '', 'Importo (€)': '' });
+  { // Budget vs effettivo nel periodo (tutte le spese, di lavoro e personali)
+    const act = {}, txP = S.transactions.filter(t => inP(t.date));
+    for (const t of txP) { const v = +t.amount || 0, k = t.kind === 'entrata' ? 'in:' + (t.categoryId || '') : isOut(t) ? 'out:' + (t.categoryId || '') : ''; if (k) act[k] = (act[k] || 0) + v; }
+    const rows = [], tot = { in: [0, 0], out: [0, 0] };
+    const row = (tipo, amb, c, kind) => {
+      const a = r2(act[kind + ':' + (c?.id || '')]), b = c ? r2(budgetBetween(c.id, from, to)) : 0;
+      if (!a && !b) return; tot[kind][0] += a; tot[kind][1] += b;
+      const diff = kind === 'in' ? a - b : b - a;
+      rows.push({ 'Tipo': tipo, 'Ambito': amb, 'Categoria': c ? c.name : 'Senza categoria', 'Effettivo (€)': a, 'Budget (€)': b || '', 'Scostamento (€)': b ? r2(diff) : '', '% del budget': b ? Math.round(a / b * 1000) / 10 : '', 'Esito': !b ? 'Nessun budget' : kind === 'in' ? (a >= b ? 'Sopra la previsione' : 'Sotto la previsione') : (a > b ? 'Oltre il budget' : 'Entro il budget') });
+    };
+    catsOf('entrata').forEach(c => row('Entrata', '', c, 'in')); if (act['in:']) row('Entrata', '', null, 'in');
+    [['lavoro', 'Lavoro'], ['personale', 'Personale']].forEach(([sc, l]) => catsOf('spesa').filter(c => catScope(c) === sc).forEach(c => row('Spesa', l, c, 'out')));
+    if (act['out:']) row('Spesa', '', null, 'out');
+    const sum = (l, a, b, d) => rows.push({ 'Tipo': '', 'Ambito': '', 'Categoria': l, 'Effettivo (€)': r2(a), 'Budget (€)': r2(b), 'Scostamento (€)': r2(d), '% del budget': b > 0 && l !== 'RISPARMIO' ? Math.round(a / b * 1000) / 10 : '', 'Esito': '' });
+    rows.push({});
+    sum('TOTALE ENTRATE', tot.in[0], tot.in[1], tot.in[0] - tot.in[1]);
+    sum('TOTALE SPESE', tot.out[0], tot.out[1], tot.out[1] - tot.out[0]);
+    sum('RISPARMIO', tot.in[0] - tot.out[0], tot.in[1] - tot.out[1], (tot.in[0] - tot.out[0]) - (tot.in[1] - tot.out[1]));
+    rows.push({}, { 'Tipo': `Periodo dal ${from.split('-').reverse().join('/')} al ${to.split('-').reverse().join('/')}. Scostamento positivo = a favore (spese sotto il budget, entrate sopra la previsione). Budget dei mesi presi in parte calcolato in proporzione ai giorni.` });
+    add('Budget vs effettivo', rows, { 'Categoria': '' });
+    const ws = wb.Sheets['Budget vs effettivo']; ws['!cols'] = [10, 10, 26, 14, 14, 16, 13, 20].map(w => ({ wch: w }));
+  }
   add('Conti', conti, { 'Nome': '' });
   add('Categorie', cats, { 'Nome': '' });
   const pk = S.packages.map(p => ({ 'Cliente': byId('clients', p.clientId)?.name || '', 'Pacchetto': pkgLabel(p), 'Inizio': d(p.startDate), 'Fine': d(pkgEnd(p)), 'Lezioni fatte': p.kind === 'pt' ? pkgDone(p) : '', 'Lezioni totali': p.kind === 'pt' ? +p.lessons || 0 : '', 'Prezzo (€)': r2(p.price), 'Pagato (€)': r2(pkgPaid(p)), 'Da saldare (€)': r2(pkgDue(p)), 'Stato': PKG_STATUS[pkgStatus(p)].l }));
   if (pk.length) add('Clienti', pk, { 'Cliente': '' });
-  const vis = [...S.visits].sort((a, b) => String(a.date).localeCompare(String(b.date))).map(v => ({ 'Data': d(v.date), 'Cliente': byId('clients', v.clientId)?.name || '', 'Tipo': VISIT[v.kind]?.l || '', 'Prezzo (€)': r2(v.price), 'Pagato (€)': r2(visitPaid(v)), 'Da saldare (€)': r2(visitDue(v)), 'Peso (kg)': v.weight ?? '', 'Prossimo controllo': d(v.nextDate), 'Note': v.notes || '' }));
+  const vis = [...S.visits].filter(v => inP(v.date)).sort((a, b) => String(a.date).localeCompare(String(b.date))).map(v => ({ 'Data': d(v.date), 'Cliente': byId('clients', v.clientId)?.name || '', 'Tipo': VISIT[v.kind]?.l || '', 'Prezzo (€)': r2(v.price), 'Pagato (€)': r2(visitPaid(v)), 'Da saldare (€)': r2(visitDue(v)), 'Peso (kg)': v.weight ?? '', 'Prossimo controllo': d(v.nextDate), 'Note': v.notes || '' }));
   if (vis.length) add('Visite', vis, { 'Data': '' });
-  const fat = [...S.invoices].sort((a, b) => String(a.date).localeCompare(String(b.date))).map(i => { const c = byId('clients', i.clientId); return { 'Numero': i.number, 'Data': d(i.date), 'Cliente': c?.name || '', 'Codice Fiscale': c?.cf || '', 'Indirizzo': c?.address || '', 'Importo (€)': i.amount != null ? r2(i.amount) : '', 'File': i.fileName || '' }; });
+  const fat = [...S.invoices].filter(i => inP(i.date)).sort((a, b) => String(a.date).localeCompare(String(b.date))).map(i => { const c = byId('clients', i.clientId); return { 'Numero': i.number, 'Data': d(i.date), 'Cliente': c?.name || '', 'Codice Fiscale': c?.cf || '', 'Indirizzo': c?.address || '', 'Importo (€)': i.amount != null ? r2(i.amount) : '', 'File': i.fileName || '' }; });
   if (fat.length) add('Fatture', fat, { 'Numero': '' });
-  const die = [...S.diets].sort((a, b) => String(a.date).localeCompare(String(b.date))).map(x => ({ 'Data': d(x.date), 'Cliente': byId('clients', x.clientId)?.name || '', 'Titolo': x.title || '', 'Note': x.notes || '', 'File': x.fileName || '' }));
+  const die = [...S.diets].filter(x => inP(x.date)).sort((a, b) => String(a.date).localeCompare(String(b.date))).map(x => ({ 'Data': d(x.date), 'Cliente': byId('clients', x.clientId)?.name || '', 'Titolo': x.title || '', 'Note': x.notes || '', 'File': x.fileName || '' }));
   if (die.length) add('Diete', die, { 'Data': '' });
   if (inv.length) add('Investimenti', inv, { 'Nome': '' });
   const buf = X.write(wb, { bookType: 'xlsx', type: 'array', cellDates: true });
-  if (await saveFile(`luludex-${todayISO()}.xlsx`, buf, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')) toast('File Excel esportato');
+  if (await saveFile(from === '0000-01-01' ? `luludex-${todayISO()}.xlsx` : `luludex-${from}_${to}.xlsx`, buf, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')) toast('File Excel esportato');
 }
 async function readSpreadsheet(file) {
   const X = await loadXLSX();
@@ -4921,7 +4974,7 @@ document.addEventListener('click', e => {
   if (a === 'snapshot') return snapshot();
   if (a === 'import') return importModal();
   if (a === 'export') return exportCSV();
-  if (a === 'export-xlsx') return exportXLSX();
+  if (a === 'export-xlsx') return exportForm();
   if (a === 'backup') return backup();
   if (a === 'del-demo') return deleteDemo(t);
   if (a === 'imp-reset') { IMP.rows = []; return renderImport(); }
