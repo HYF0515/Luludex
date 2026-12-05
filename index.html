@@ -1034,6 +1034,9 @@ table.eqcols td.r>.input{width:100%;max-width:92px;margin-left:auto;display:bloc
 .lock .brand-mark{transform:scale(1.2)}
 .pk-share{display:block;font-size:.8rem;color:var(--fg);line-height:1.4}
 .act-prev{display:block;font-size:.75rem;margin-top:3px;white-space:nowrap}.act-prev b{font-weight:600;color:var(--fg)}
+.fc-det{margin-top:12px}.fc-det summary{cursor:pointer;font-weight:600;padding:6px 0}
+.fc-row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.fc-row>span{display:flex;flex-direction:column;min-width:0}.fc-row small{font-size:.76rem}
+.fc-tbl{font-size:.86rem}.fc-tbl th{letter-spacing:0;font-size:.66rem}.fc-tbl>thead>tr>th:first-child{width:18%!important}
 .fld-tip{display:block;font-size:.76rem;margin-top:4px;line-height:1.35}
 
 /* ================= v146 · Restyling "Palestra" (palette Nerazzurra 2.0) e regole tipografiche ================= */
@@ -1339,7 +1342,7 @@ html[data-look="b"] body #view .todo>b{font-family:var(--f-body)!important;font-
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '166'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '167'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -3638,6 +3641,102 @@ VIEWS.budget = () => {
       <tfoot><tr><td><b>Risparmio previsto</b><small class="muted money" style="display:block;font-size:.75rem">Entrate ${money0(totIn)} − spese ${money0(totB)}${totPac ? ' − PAC ' + money0(totPac) : ''}</small></td><td class="r num" colspan="2"><b class="${sav < 0 ? 'neg' : 'pos'}">${money0(sav)}</b></td></tr></tfoot></table></div>` : `<div class="empty"><p>Crea prima le categorie nelle impostazioni.</p><a class="btn" href="#impostazioni">Vai alle impostazioni</a></div>`}
   </section>`;
 };
+
+// ---------- Previsione delle entrate dagli abbonamenti ----------
+// Per ogni cliente attivo prende l'ultimo abbonamento PT e l'ultimo Coaching, stima quando finisce
+// (scadenza, oppure per i pacchetti a lezioni il ritmo delle lezioni degli ultimi mesi) e ipotizza
+// che venga rinnovato con la stessa durata e lo stesso prezzo, pagato all'inizio del rinnovo.
+function lessonPace(p) {
+  const bm = pkgByMonth(p), now = ymOf(todayISO());
+  let tot = 0, n = 0, ym = now;
+  for (let i = 0; i < 3; i++) { ym = ymOf(addDays(ym + '-01', -1)); const v = +bm[ym] || 0; tot += v; n++; }
+  tot += +bm[now] || 0;
+  // lezioni al mese: media degli ultimi 3 mesi chiusi (con il mese in corso), altrimenti lezioni a settimana × 4
+  const avg = tot / n;
+  return avg > 0 ? avg : Math.max(1, (+p.perWeek || 1) * 4);
+}
+const addMonthsISO = (iso, m) => { const d = new Date(iso + 'T12:00:00'), day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + Math.floor(m)); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return addDays(isoOf(d), Math.round((m - Math.floor(m)) * 30)); };
+function renewalForecast(year, rate = 1, vrate = 1) {
+  const months = Array.from({ length: 12 }, () => ({ pt: 0, coaching: 0, ctrl: 0 })), rows = [], today = todayISO(), yEnd = year + '-12-31';
+  const last = {};
+  for (const p of S.packages) {
+    if (isInactive(p.clientId) || !byId('clients', p.clientId)) continue;
+    const k = p.clientId + '|' + p.kind;
+    if (!last[k] || String(p.startDate) > String(last[k].startDate)) last[k] = p;
+  }
+  for (const p of Object.values(last)) {
+    if (!(+p.price > 0)) continue;
+    // chi ha finito da più di 60 giorni senza rinnovare si considera un cliente che ha smesso
+    if (!pkgOpen(p) && !toRenew(p)) continue;
+    const lp = isLessonPack(p), pace = lp ? lessonPace(p) : 0;
+    let end;
+    if (lp) { const left = Math.max(0, (+p.lessons || 0) - pkgDone(p)); end = left ? addMonthsISO(today, left / pace) : today; }
+    else end = pkgEnd(p) || today;
+    if (end < today) end = today;
+    const dur = lp ? Math.max(0.5, (+p.lessons || 1) / pace) : (+p.months || 1);
+    let next = addDays(end, 1), guard = 0;
+    const dates = [];
+    while (next <= yEnd && guard++ < 60) {
+      if (next.slice(0, 4) === String(year)) { months[+next.slice(5, 7) - 1][p.kind === 'coaching' ? 'coaching' : 'pt'] += (+p.price) * rate; dates.push(next); }
+      next = addMonthsISO(next, dur);
+    }
+    if (dates.length) rows.push({ kind: p.kind, name: byId('clients', p.clientId)?.name || '', what: `${pkgShort(p)} · ${money0(+p.price)}${lp ? ` · circa ${String(Math.round(pace * 10) / 10).replace('.', ',')} lezioni al mese` : ''}`, dates, amount: dates.length * (+p.price) * rate });
+  }
+  // Visite di controllo: stesse regole degli alert (3 settimane dopo la prima visita, 5 dopo un controllo,
+  // oppure la data "Prossimo controllo"); poi un controllo ogni 5 settimane. Chi è in ritardo di oltre 8 settimane ha smesso.
+  const ctrlPrices = S.visits.filter(v => v.kind === 'controllo' && +v.price > 0).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const defPrice = ctrlPrices.length ? ctrlPrices.slice(0, 10).reduce((a, v) => a + +v.price, 0) / Math.min(10, ctrlPrices.length) : 0;
+  for (const c of S.clients) {
+    if (isInactive(c.id)) continue;
+    const vs = clientVisits(c.id), lastV = vs[0]; if (!lastV) continue;
+    const price = +(vs.find(v => v.kind === 'controllo' && +v.price > 0)?.price) || defPrice; if (!(price > 0)) continue;
+    const booked = apptsSorted(S.appointments.filter(a => a.clientId === c.id && isVisitSvc(a.service) && a.date > lastV.date && !a.done))[0];
+    let next = booked ? booked.date : (checkSnoozed(c, lastV) || checkDueDate(lastV));
+    if (!booked && next < addDays(today, -56)) continue;
+    if (next < today) next = today;
+    const dates = []; let guard = 0;
+    while (next <= yEnd && guard++ < 80) {
+      if (next.slice(0, 4) === String(year)) { months[+next.slice(5, 7) - 1].ctrl += price * vrate; dates.push(next); }
+      next = addDays(next, 7 * CHECK_WEEKS.controllo);
+    }
+    if (dates.length) rows.push({ kind: 'ctrl', name: c.name, what: `Visite di controllo · ${money0(price)} ogni ${CHECK_WEEKS.controllo} settimane`, dates, amount: dates.length * price * vrate });
+  }
+  rows.sort((a, b) => a.dates[0].localeCompare(b.dates[0]) || a.name.localeCompare(b.name, 'it'));
+  return { months, rows };
+}
+function forecastHTML(year, rate, vrate) {
+  const { months, rows } = renewalForecast(year, rate, vrate), T = k => months.reduce((a, m) => a + m[k], 0);
+  if (!rows.length) return `<p class="muted" style="margin:0">Nessun rinnovo o controllo previsto nel ${year}: servono abbonamenti in corso (o finiti da poco) con un prezzo, oppure clienti di nutrizione seguiti.</p>`;
+  const cell = v => v ? money0(v) : '<span class="muted">—</span>', cur = ym => ['c-pt', 'c-coaching', 'c-visita-ctrl'].reduce((a, id) => a + monthBudget(id, ym), 0);
+  const cnt = k => [...new Set(rows.filter(x => k === 'ctrl' ? x.kind === 'ctrl' : x.kind !== 'ctrl').map(x => x.name))].length;
+  return `<div class="tbl-wrap"><table class="eqcols fc-tbl"><thead><tr><th>Mese</th><th class="r">PT</th><th class="r">Coaching</th><th class="r">Controlli</th><th class="r">Totale</th></tr></thead><tbody>
+    ${months.map((m, i) => { const old = cur(year + '-' + pad(i + 1)); return `<tr><td>${MESI_B[i]}${old ? `<small class="muted money" style="display:block;font-size:.7rem">ora ${money0(old)}</small>` : ''}</td><td class="r num">${cell(m.pt)}</td><td class="r num">${cell(m.coaching)}</td><td class="r num">${cell(m.ctrl)}</td><td class="r num"><b>${money0(m.pt + m.coaching + m.ctrl)}</b></td></tr>`; }).join('')}
+    </tbody><tfoot><tr><td><b>${year}</b></td><td class="r num"><b>${money0(T('pt'))}</b></td><td class="r num"><b>${money0(T('coaching'))}</b></td><td class="r num"><b>${money0(T('ctrl'))}</b></td><td class="r num"><b>${money0(T('pt') + T('coaching') + T('ctrl'))}</b></td></tr></tfoot></table></div>
+    <details class="fc-det"><summary>Da quali clienti (${cnt('pkg')} abbonamenti, ${cnt('ctrl')} in nutrizione)</summary>
+    ${rows.map(x => `<div class="fc-row"><span><b>${esc(x.name)}</b><small class="muted">${esc(x.what)}</small><small class="muted">${x.kind === 'ctrl' ? 'Controlli' : 'Rinnovi'}: ${(() => { const c = {}; x.dates.forEach(d => { const m = MESI_B[+d.slice(5, 7) - 1]; c[m] = (c[m] || 0) + 1; }); return Object.entries(c).map(([m, n]) => n > 1 ? m + ' ×' + n : m).join(', '); })()}</small></span><b class="num">${money0(x.amount)}</b></div>`).join('')}
+    </details>`;
+}
+function forecastForm() {
+  const year = S.ui.budgetYear, pctOpts = [['1', 'Tutti (100%)'], ['0.9', '9 su 10 (90%)'], ['0.8', '8 su 10 (80%)'], ['0.7', '7 su 10 (70%)'], ['0.6', '6 su 10 (60%)'], ['0.5', 'Metà (50%)']].map(([v, l]) => ({ v, l }));
+  openForm({
+    title: `Previsione ${year}`,
+    intro: `<p class="muted" style="margin:0;font-size:.86rem">Abbonamenti PT e Coaching rinnovati alla scadenza con stessa durata e prezzo; i pacchetti a lezioni finiscono secondo il ritmo delle lezioni degli ultimi mesi. Controlli con la frequenza degli alert (poi ogni 5 settimane), al prezzo dell'ultimo controllo. Esclusi clienti nuovi e prime visite.</p>`,
+    fields: [
+      [{ id: 'rate', type: 'select', label: 'Rinnovi da contare', value: '0.9', options: pctOpts }, { id: 'vrate', type: 'select', label: 'Controlli da contare', value: '0.8', options: pctOpts }],
+      { id: 'out', type: 'html', html: forecastHTML(year, .9, .8) }
+    ],
+    onChange(v) { const o = document.getElementById('fld-out'); if (o) o.innerHTML = forecastHTML(year, +v.rate, +v.vrate); },
+    submitLabel: 'Usa come entrate previste',
+    async onSubmit(v) {
+      const { months } = renewalForecast(year, +v.rate, +v.vrate), all = { ...(S.settings.budgetsMonth || {}) };
+      months.forEach((m, i) => { const ym = year + '-' + pad(i + 1), x = { ...(all[ym] || {}) }; x['c-pt'] = Math.round(m.pt); x['c-coaching'] = Math.round(m.coaching); x['c-visita-ctrl'] = Math.round(m.ctrl); all[ym] = x; });
+      const by = { ...(S.settings.budgetsYear || {}) }; ['c-pt', 'c-coaching', 'c-visita-ctrl'].forEach(id => delete by[id]);
+      const ok = await saveSettings({ budgetsMonth: all, budgetsYear: by });
+      ok && toast(`Entrate previste del ${year} aggiornate mese per mese: PT, Coaching e controlli`);
+      return ok;
+    }
+  });
+}
 function budgetYearView() {
   const year = S.ui.budgetYear, y = yearBudget(year), yb = S.settings.budgetsYear || {}, mb = S.settings.budgets || {};
   const groups = budgetExpGroups(), cats = groups.flatMap(([, cs]) => cs);
@@ -3682,6 +3781,7 @@ function budgetYearView() {
   <div class="budget-mode-row">${budgetModeSeg()}</div>
   ${(() => { const yt = yearTotals(year); return budgetHero(totIn, yt.inc, totB, yt.out, totPac, pacs.reduce((x, h) => x + (actualIn('pac:' + h.id, year) || 0), 0)); })()}
   ${S.ui.scope === 'personale' ? '' : activityYearPanel(year)}
+  ${S.ui.scope === 'personale' ? '' : `<div class="prop-actions"><button class="btn small" data-act="fc-open">Previsione entrate dagli abbonamenti</button></div>`}
   <section class="panel"><div class="panel-h"><h2>Per categoria</h2></div>
     ${cats.length || inCats.length ? `<div class="tbl-wrap"><table class="eqcols"><thead><tr><th>Categoria</th><th class="r">Budget annuale</th><th class="r">Effettivo</th><th class="r">Residuo</th></tr></thead><tbody>${budgetSection('budget-y', 'Entrate previste', totIn, 4, inRows)}${expSecs}${budgetSection('budget-y', 'Investimenti (PAC)', totPac, 4, pacRows)}</tbody>
       <tfoot><tr><td><b>Risparmio previsto</b><small class="muted money" style="display:block;font-size:.75rem">Entrate ${money0(totIn)} − spese ${money0(totB)}${totPac ? ' − PAC ' + money0(totPac) : ''}</small></td><td class="r num" colspan="3"><b class="${sav < 0 ? 'neg' : 'pos'}">${money0(sav)}</b></td></tr></tfoot></table></div>` : `<div class="empty"><p>Crea prima le categorie nelle impostazioni.</p></div>`}
@@ -4138,6 +4238,7 @@ function fieldHTML(f) {
   else if (f.type === 'seg') return `<div class="field" data-f="${f.id}"><input type="hidden" name="${f.id}" id="${id}" value="${esc(v)}"><div class="seg" role="group" aria-label="${esc(f.label)}">${f.options.map(o => `<button type="button" data-seg="${f.id}" data-v="${esc(o.v)}" aria-pressed="${o.v === v}">${esc(o.l)}</button>`).join('')}</div></div>`;
   else if (f.type === 'icon') return `<div class="field" data-f="${f.id}"><label>${esc(f.label)}</label><div class="icon-pick" role="radiogroup" aria-label="${esc(f.label)}">${Object.keys(CAT_ICONS).map((k, i) => `<label title="${k}"><input type="radio" name="${f.id}" value="${k}" ${k === v ? 'checked' : ''} ${i === 0 ? `id="${id}"` : ''}><span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${CAT_ICONS[k]}</svg></span></label>`).join('')}</div></div>`;
   else if (f.type === 'heading') return `<div class="form-h">${esc(f.label)}</div>`;
+  else if (f.type === 'html') return `<div class="field" data-f="${f.id}" id="${id}">${f.html || ''}</div>`;
   else if (f.type === 'checks') return `<div class="field" data-f="${f.id}"><label>${esc(f.label)}</label><div class="checks">${f.options.map((o, i) => `<label class="check"><input type="checkbox" data-multi name="${f.id}" id="${id}-${i}" value="${esc(o.v)}" ${(v || []).includes(o.v) ? 'checked' : ''}> ${esc(o.l)}</label>`).join('')}</div></div>`;
   else if (f.type === 'checkbox') return `<label class="check" data-f="${f.id}"><input type="checkbox" id="${id}" name="${f.id}" ${v ? 'checked' : ''}> ${esc(f.label)}</label>`;
   else if (f.type === 'color') inner = `<div style="display:flex;gap:6px;flex-wrap:wrap">${(f.palette || PALETTE).map(c => `<label style="cursor:pointer"><input type="radio" name="${f.id}" value="${c}" ${c === v ? 'checked' : ''} style="position:absolute;opacity:0" ${c === (f.palette || PALETTE)[0] ? `id="${id}"` : ''}><span class="dot" style="width:24px;height:24px;background:${c};outline:${c === v ? '2px solid var(--fg)' : 'none'};outline-offset:2px" data-swatch></span></label>`).join('')}</div>`;
@@ -4989,6 +5090,7 @@ document.addEventListener('click', e => {
   if (a === 'import') return importModal();
   if (a === 'export') return exportCSV();
   if (a === 'export-xlsx') return exportForm();
+  if (a === 'fc-open') return forecastForm();
   if (a === 'backup') return backup();
   if (a === 'del-demo') return deleteDemo(t);
   if (a === 'imp-reset') { IMP.rows = []; return renderImport(); }
