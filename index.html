@@ -1342,7 +1342,7 @@ html[data-look="b"] body #view .todo>b{font-family:var(--f-body)!important;font-
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '179'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '180'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -4656,11 +4656,11 @@ function exportForm() {
   const today = todayISO(), y = today.slice(0, 4), ym = ymOf(today);
   const first = S.transactions.reduce((m, t) => t.date && t.date < m ? t.date : m, today);
   const pm = ymOf(addDays(ym + '-01', -1));
-  const P = { mese: [ym + '-01', today], mprec: [pm + '-01', lastDayOf(pm)], anno: [y + '-01-01', today], aprec: [(+y - 1) + '-01-01', (+y - 1) + '-12-31'], anext: [(+y + 1) + '-01-01', (+y + 1) + '-12-31'], tutto: [first, today] };
+  const P = { mese: [ym + '-01', today], mprec: [pm + '-01', lastDayOf(pm)], anno: [y + '-01-01', today], aprec: [(+y - 1) + '-01-01', (+y - 1) + '-12-31'], tutto: [first, today] };
   openForm({
     title: 'Esporta in Excel',
     fields: [
-      { id: 'per', type: 'select', label: 'Periodo', value: 'anno', options: [{ v: 'mese', l: 'Questo mese' }, { v: 'mprec', l: 'Mese scorso' }, { v: 'anno', l: 'Quest\'anno' }, { v: 'aprec', l: 'Anno scorso' }, { v: 'anext', l: 'Anno prossimo (budget ' + (+y + 1) + ')' }, { v: 'tutto', l: 'Tutto' }, { v: 'pers', l: 'Scegli le date' }] },
+      { id: 'per', type: 'select', label: 'Periodo', value: 'anno', options: [{ v: 'mese', l: 'Questo mese' }, { v: 'mprec', l: 'Mese scorso' }, { v: 'anno', l: 'Quest\'anno' }, { v: 'aprec', l: 'Anno scorso' }, { v: 'tutto', l: 'Tutto' }, { v: 'pers', l: 'Scegli le date' }] },
       [{ id: 'from', label: 'Dal', type: 'date', value: P.anno[0], required: true }, { id: 'to', label: 'Al', type: 'date', value: P.anno[1], required: true }]
     ],
     onChange(v, form, ev) { if (ev?.target?.name === 'per' && P[v.per]) { form.elements.from.value = P[v.per][0]; form.elements.to.value = P[v.per][1]; } else if (ev && ['from', 'to'].includes(ev.target?.name)) form.elements.per.value = 'pers'; },
@@ -4683,6 +4683,8 @@ function budgetBetween(id, from, to) {
   return t;
 }
 async function exportXLSX(from = '0000-01-01', to = '9999-12-31') {
+  if (from === '0000-01-01') from = S.transactions.reduce((m, t) => t.date && t.date < m ? t.date : m, todayISO());
+  if (to > '9000') to = todayISO();
   let X; try { X = await loadXLSX(); } catch (e) { toast('Non riesco a caricare il modulo Excel: controlla la connessione.', true); return; }
   const K = { spesa: 'Spesa', entrata: 'Entrata', giroconto: 'Giroconto', accantonamento: 'Accantonamento', rettifica: 'Rettifica saldo' };
   const d = iso => iso ? new Date(iso + 'T12:00:00') : '';
@@ -4695,64 +4697,83 @@ async function exportXLSX(from = '0000-01-01', to = '9999-12-31') {
     'Conto': t.paidBy ? '' : (acc(t.accountId)?.name || ''), 'Verso conto / fondo': acc(t.toAccountId)?.name || '',
     'Pagata da': t.paidBy || '', 'Ambito': t.kind === 'giroconto' || t.kind === 'entrata' ? '' : SCOPES[txScope(t)], 'Cliente': t.clientId ? (byId('clients', t.clientId)?.name || '') : ''
   }));
-  const balN = balancesNative(), bal = balances();
-  const conti = S.accounts.map(a => ({ 'Nome': a.name, 'Tipo': ACC_TYPES[a.type] || a.type, 'Valuta': a.currency || BASE, 'Saldo iniziale': r2(a.openingBalance), 'Saldo alla data': a.openingDate ? d(a.openingDate) : '', 'Saldo attuale': r2(balN[a.id]), 'Saldo in €': r2(bal[a.id]), 'Fondo di accantonamento': a.reserve ? 'Sì' : 'No', 'Archiviato': a.archived ? 'Sì' : 'No' }));
-  const cats = [...S.categories].sort((a, b) => a.kind.localeCompare(b.kind) || a.name.localeCompare(b.name, 'it')).map(c => ({ 'Nome': c.name, 'Tipo': c.kind === 'spesa' ? 'Spesa' : 'Entrata', 'Budget mensile': r2((S.settings.budgets || {})[c.id]) || '', 'Budget annuale': c.kind === 'spesa' && annualBudget(c.id) ? r2(annualBudget(c.id)) : '' }));
-  const inv = S.holdings.map(h => ({ 'Nome': h.name, 'Ticker / ISIN': h.ticker || '', 'Classe': h.assetClass || '', 'Quantità': +h.quantity || 0, 'Prezzo medio (€)': r2(h.avgCost), 'Prezzo attuale (€)': r2(h.price), 'Valore (€)': r2(holdingValue(h)), 'Data prezzo': d(h.priceDate) }));
-  const wb = X.utils.book_new();
-  const add = (name, rows, fallback) => { const ws = X.utils.json_to_sheet(rows.length ? rows : [fallback], { cellDates: true, dateNF: 'dd/mm/yyyy' }); const keys = Object.keys(rows[0] || fallback); ws['!cols'] = keys.map(k => ({ wch: Math.max(12, k.length + 2, ...rows.slice(0, 200).map(r => String(r[k] instanceof Date ? '00/00/0000' : r[k] ?? '').length + 1)) })); X.utils.book_append_sheet(wb, ws, name); };
-  add('Movimenti', mov, { 'Data': '', 'Tipo': '', 'Descrizione': '', 'Categoria': '', 'Importo (€)': '' });
-  { // Budget vs effettivo nel periodo (tutte le spese, di lavoro e personali)
-    const act = {}, txP = S.transactions.filter(t => inP(t.date));
-    for (const t of txP) { const v = +t.amount || 0, k = t.kind === 'entrata' ? 'in:' + (t.categoryId || '') : isOut(t) ? 'out:' + (t.categoryId || '') : ''; if (k) act[k] = (act[k] || 0) + v; }
-    const rows = [], tot = { in: [0, 0], out: [0, 0] };
-    const row = (tipo, amb, c, kind) => {
-      const a = r2(act[kind + ':' + (c?.id || '')]), b = c ? r2(budgetBetween(c.id, from, to)) : 0;
-      if (!a && !b) return; tot[kind][0] += a; tot[kind][1] += b;
-      const diff = kind === 'in' ? a - b : b - a;
-      rows.push({ 'Tipo': tipo, 'Ambito': amb, 'Categoria': c ? c.name : 'Senza categoria', 'Effettivo (€)': a, 'Budget (€)': b || '', 'Scostamento (€)': b ? r2(diff) : '', '% del budget': b ? Math.round(a / b * 1000) / 10 : '', 'Esito': from > todayISO() ? '' : !b ? 'Nessun budget' : kind === 'in' ? (a >= b ? 'Sopra la previsione' : 'Sotto la previsione') : (a > b ? 'Oltre il budget' : 'Entro il budget') });
+  const wb = X.utils.book_new(), today = todayISO();
+  const add = (name, rows, fallback) => { const ws = X.utils.json_to_sheet(rows.length ? rows : [fallback], { cellDates: true, dateNF: 'dd/mm/yyyy' }); const keys = Object.keys(rows[0] || fallback); ws['!cols'] = keys.map(k => ({ wch: Math.max(12, k.length + 2, ...rows.slice(0, 200).map(r => String(r[k] instanceof Date ? '00/00/0000' : r[k] ?? '').length + 1)) })); X.utils.book_append_sheet(wb, ws, name); return ws; };
+  const dIT = iso => iso.split('-').reverse().join('/');
+  // 1. Panoramica: movimenti del periodo per categoria, mese per mese, confrontati con il budget
+  {
+    const ms = []; for (let ym = ymOf(from); ym <= ymOf(to); ym = ymOf(addDays(lastDayOf(ym), 1))) ms.push(ym);
+    const mLab = ym => MESI_B[+ym.slice(5, 7) - 1] + (ymOf(from).slice(0, 4) === ymOf(to).slice(0, 4) ? '' : ' ' + ym.slice(2, 4));
+    const act = {};
+    for (const t of S.transactions) {
+      if (!inP(t.date) || t.paidBy) continue;
+      const k = t.kind === 'entrata' ? 'in:' + (t.categoryId || '') : t.kind === 'accantonamento' ? 'acc:' : isOut(t) ? 'out:' + (t.categoryId || '') : t.kind === 'investimento' ? 'inv:' + (t.holdingId || '') : '';
+      if (!k) continue; const m = t.date.slice(0, 7); act[k] = act[k] || {}; act[k][m] = (act[k][m] || 0) + (+t.amount || 0);
+    }
+    const future = from > today, rows = [], tot = { in: [0, 0, {}], out: [0, 0, {}], acc: [0, 0, {}], inv: [0, 0, {}] };
+    const row = (tipo, amb, name, key, grp, budgetId, favUp) => {
+      const per = act[key] || {}, a = r2(sumObj(per)), b = budgetId ? r2(budgetBetween(budgetId, from, to)) : 0;
+      if (!a && !b) return;
+      const o = { 'Tipo': tipo, 'Ambito': amb, 'Categoria': name };
+      ms.forEach(ym => { const v = r2(per[ym]); o[mLab(ym)] = v || ''; tot[grp][2][ym] = (tot[grp][2][ym] || 0) + v; });
+      tot[grp][0] += a; tot[grp][1] += b;
+      const diff = favUp ? a - b : b - a;
+      Object.assign(o, { 'Effettivo (€)': a, 'Budget (€)': b || '', 'Scostamento (€)': b ? r2(diff) : '', '% del budget': b ? Math.round(a / b * 1000) / 10 : '', 'Esito': future ? '' : !b ? 'Nessun budget' : favUp ? (a >= b ? 'Sopra la previsione' : 'Sotto la previsione') : (a > b ? 'Oltre il budget' : 'Entro il budget') });
+      rows.push(o);
     };
-    catsOf('entrata').forEach(c => row('Entrata', '', c, 'in')); if (act['in:']) row('Entrata', '', null, 'in');
-    [['lavoro', 'Lavoro'], ['personale', 'Personale']].forEach(([sc, l]) => catsOf('spesa').filter(c => catScope(c) === sc).forEach(c => row('Spesa', l, c, 'out')));
-    if (act['out:']) row('Spesa', '', null, 'out');
-    const sum = (l, a, b, d) => rows.push({ 'Tipo': '', 'Ambito': '', 'Categoria': l, 'Effettivo (€)': r2(a), 'Budget (€)': r2(b), 'Scostamento (€)': r2(d), '% del budget': b > 0 && l !== 'RISPARMIO' ? Math.round(a / b * 1000) / 10 : '', 'Esito': '' });
+    catsOf('entrata').forEach(c => row('Entrata', '', c.name, 'in:' + c.id, 'in', c.id, true)); row('Entrata', '', 'Senza categoria', 'in:', 'in', null, true);
+    [['lavoro', 'Lavoro'], ['personale', 'Personale']].forEach(([sc, l]) => catsOf('spesa').filter(c => catScope(c) === sc).forEach(c => row('Spesa', l, c.name, 'out:' + c.id, 'out', c.id, false)));
+    row('Spesa', '', 'Senza categoria', 'out:', 'out', null, false);
+    row('Accantonamento', '', 'Accantonamenti nei fondi', 'acc:', 'acc', null, false);
+    S.holdings.forEach(h => row('Investimento', '', h.name + (pacOn(h) ? ' (PAC)' : ''), 'inv:' + h.id, 'inv', 'pac:' + h.id, false));
+    row('Investimento', '', 'Altri investimenti', 'inv:', 'inv', null, false);
+    const sum = (l, g, sign) => { const o = { 'Tipo': '', 'Ambito': '', 'Categoria': l }; ms.forEach(ym => { o[mLab(ym)] = r2(g(ym)); }); const a = r2(g(null, 0)), b = r2(g(null, 1)), d = sign * (a - b); Object.assign(o, { 'Effettivo (€)': a, 'Budget (€)': b, 'Scostamento (€)': r2(d), '% del budget': b > 0 && l !== 'RISPARMIO' ? Math.round(a / b * 1000) / 10 : '', 'Esito': '' }); rows.push(o); };
+    const G = k => (ym, i) => ym ? tot[k][2][ym] || 0 : tot[k][i];
     rows.push({});
-    sum('TOTALE ENTRATE', tot.in[0], tot.in[1], tot.in[0] - tot.in[1]);
-    sum('TOTALE SPESE', tot.out[0], tot.out[1], tot.out[1] - tot.out[0]);
-    sum('RISPARMIO', tot.in[0] - tot.out[0], tot.in[1] - tot.out[1], (tot.in[0] - tot.out[0]) - (tot.in[1] - tot.out[1]));
-    rows.push({}, { 'Tipo': `Periodo dal ${from.split('-').reverse().join('/')} al ${to.split('-').reverse().join('/')}. Scostamento positivo = a favore (spese sotto il budget, entrate sopra la previsione). Budget dei mesi presi in parte calcolato in proporzione ai giorni.` });
-    add('Budget vs effettivo', rows, { 'Categoria': '' });
-    const ws = wb.Sheets['Budget vs effettivo']; ws['!cols'] = [10, 10, 26, 14, 14, 16, 13, 20].map(w => ({ wch: w }));
+    sum('TOTALE ENTRATE', G('in'), 1);
+    sum('TOTALE SPESE', G('out'), -1);
+    if (tot.acc[0] || tot.acc[1]) sum('TOTALE ACCANTONAMENTI', G('acc'), -1);
+    if (tot.inv[0] || tot.inv[1]) sum('TOTALE INVESTIMENTI', G('inv'), -1);
+    sum('RISPARMIO', (ym, i) => G('in')(ym, i) - G('out')(ym, i) - G('acc')(ym, i) - G('inv')(ym, i), 1);
+    rows.push({}, { 'Tipo': `Periodo dal ${dIT(from)} al ${dIT(to)}. Scostamento positivo = a favore (spese sotto il budget, entrate sopra la previsione). Budget dei mesi presi in parte calcolato in proporzione ai giorni.` });
+    const ws = add('Panoramica', rows, { 'Categoria': '' });
+    ws['!cols'] = [14, 10, 26, ...ms.map(() => 9), 13, 13, 15, 12, 20].map(w => ({ wch: w }));
   }
-  for (let yy = +from.slice(0, 4); yy <= +to.slice(0, 4) && from !== '0000-01-01'; yy++) {
-    const Y = String(yy), M = MESI_B, rows = [];
+  // 2. Movimenti
+  add('Movimenti', mov, { 'Data': '', 'Tipo': '', 'Descrizione': '', 'Categoria': '', 'Importo (€)': '' });
+  // 3. Budget dell'anno prossimo se c'è già, altrimenti di quest'anno
+  {
+    const cy = today.slice(0, 4), ny = String(+cy + 1), M = MESI_B;
+    const hasBudget = Y => Object.keys(yearBudgets(Y)).some(k => +yearBudgets(Y)[k] > 0) || Object.values((S.settings.targetsYear || {})[Y] || {}).some(v => +v > 0)
+      || M.some((m, i) => { const ym = Y + '-' + pad(i + 1); return Object.values((S.settings.budgetsMonth || {})[ym] || {}).some(v => +v > 0) || Object.values(monthTargets(ym)).some(v => +v > 0); });
+    const Y = hasBudget(ny) ? ny : cy, rows = [];
     const line = (tipo, amb, name, id) => {
       const o = { 'Tipo': tipo, 'Ambito': amb, 'Voce': name }; let any = false;
       M.forEach((m, i) => { const v = r2(planValue(id, Y + '-' + pad(i + 1))); o[m] = v || ''; if (v) any = true; });
-      const own = +yearBudgets(Y)[id] > 0, tot = String(id).startsWith('pac:') ? M.reduce((a, m) => a + (+o[m] || 0), 0) : annualBudget(id, Y);
-      o['Totale anno'] = r2(tot) || ''; o['Note'] = own ? 'Totale annuale scritto a mano' : '';
-      if (any || tot) rows.push(o);
+      const own = +yearBudgets(Y)[id] > 0, tt = String(id).startsWith('pac:') ? M.reduce((a, m) => a + (+o[m] || 0), 0) : annualBudget(id, Y);
+      o['Totale anno'] = r2(tt) || ''; o['Note'] = own ? 'Totale annuale scritto a mano' : '';
+      if (any || tt) rows.push(o);
     };
     catsOf('entrata').forEach(c => line('Entrata', '', c.name, c.id));
     [['lavoro', 'Lavoro'], ['personale', 'Personale']].forEach(([sc, l]) => catsOf('spesa').filter(c => catScope(c) === sc).forEach(c => line('Spesa', l, c.name, c.id)));
     S.holdings.filter(h => pacOn(h) || M.some((m, i) => hasMonthOverride('pac:' + h.id, Y + '-' + pad(i + 1)))).forEach(h => line('PAC', '', h.name, 'pac:' + h.id));
-    const tg = {}, yt = (S.settings.targetsYear || {})[Y] || {};
-    TARGETS.forEach(t => { const o = { 'Tipo': 'Obiettivo', 'Ambito': '', 'Voce': t.l }; let sumM = 0; M.forEach((m, i) => { const v = +monthTargets(Y + '-' + pad(i + 1))[t.k] || 0; o[m] = v || ''; sumM += v; }); o['Totale anno'] = (+yt[t.k] > 0 ? +yt[t.k] : sumM) || ''; o['Note'] = +yt[t.k] > 0 ? 'Totale annuale scritto a mano' : ''; if (o['Totale anno']) tg[t.k] = o; });
-    if (!rows.length && !Object.keys(tg).length) continue;
-    if (Object.keys(tg).length) rows.push({}, ...Object.values(tg));
-    add('Budget ' + Y, rows, { 'Voce': '' });
-    wb.Sheets['Budget ' + Y]['!cols'] = [9, 10, 24, ...M.map(() => 9), 12, 26].map(w => ({ wch: w }));
+    const tg = [], yt = (S.settings.targetsYear || {})[Y] || {};
+    TARGETS.forEach(t => { const o = { 'Tipo': 'Obiettivo', 'Ambito': '', 'Voce': t.l }; let sumM = 0; M.forEach((m, i) => { const v = +monthTargets(Y + '-' + pad(i + 1))[t.k] || 0; o[m] = v || ''; sumM += v; }); o['Totale anno'] = (+yt[t.k] > 0 ? +yt[t.k] : sumM) || ''; o['Note'] = +yt[t.k] > 0 ? 'Totale annuale scritto a mano' : ''; if (o['Totale anno']) tg.push(o); });
+    if (tg.length) rows.push({}, ...tg);
+    const ws = add('Budget ' + Y, rows, { 'Voce': 'Nessun budget impostato' });
+    ws['!cols'] = [10, 10, 24, ...M.map(() => 9), 12, 26].map(w => ({ wch: w }));
   }
-  add('Conti', conti, { 'Nome': '' });
-  add('Categorie', cats, { 'Nome': '' });
+  // 4. Conti: saldo a inizio periodo e al momento dell'esportazione
+  {
+    const pre = addDays(from, -1), b0 = balancesNative(pre), b1 = balancesNative(), e1 = balances(), l0 = `Saldo al ${dIT(from)}`, l1 = `Saldo al ${dIT(today)}`;
+    add('Conti', S.accounts.map(a => ({ 'Nome': a.name, 'Tipo': ACC_TYPES[a.type] || a.type, 'Valuta': a.currency || BASE, [l0]: r2(b0[a.id]), [l1]: r2(b1[a.id]), 'Variazione': r2((b1[a.id] || 0) - (b0[a.id] || 0)), 'Saldo attuale in €': r2(e1[a.id]), 'Fondo di accantonamento': a.reserve ? 'Sì' : 'No', 'Archiviato': a.archived ? 'Sì' : 'No' })), { 'Nome': '' });
+  }
+  // 5-7. Clienti, Visite, Investimenti
   const pk = S.packages.map(p => ({ 'Cliente': byId('clients', p.clientId)?.name || '', 'Pacchetto': pkgLabel(p), 'Inizio': d(p.startDate), 'Fine': d(pkgEnd(p)), 'Lezioni fatte': p.kind === 'pt' ? pkgDone(p) : '', 'Lezioni totali': p.kind === 'pt' ? +p.lessons || 0 : '', 'Prezzo (€)': r2(p.price), 'Pagato (€)': r2(pkgPaid(p)), 'Da saldare (€)': r2(pkgDue(p)), 'Stato': PKG_STATUS[pkgStatus(p)].l }));
   if (pk.length) add('Clienti', pk, { 'Cliente': '' });
   const vis = [...S.visits].filter(v => inP(v.date)).sort((a, b) => String(a.date).localeCompare(String(b.date))).map(v => ({ 'Data': d(v.date), 'Cliente': byId('clients', v.clientId)?.name || '', 'Tipo': VISIT[v.kind]?.l || '', 'Prezzo (€)': r2(v.price), 'Pagato (€)': r2(visitPaid(v)), 'Da saldare (€)': r2(visitDue(v)), 'Peso (kg)': v.weight ?? '', 'Prossimo controllo': d(v.nextDate), 'Note': v.notes || '' }));
   if (vis.length) add('Visite', vis, { 'Data': '' });
-  const fat = [...S.invoices].filter(i => inP(i.date)).sort((a, b) => String(a.date).localeCompare(String(b.date))).map(i => { const c = byId('clients', i.clientId); return { 'Numero': i.number, 'Data': d(i.date), 'Cliente': c?.name || '', 'Codice Fiscale': c?.cf || '', 'Indirizzo': c?.address || '', 'Importo (€)': i.amount != null ? r2(i.amount) : '', 'File': i.fileName || '' }; });
-  if (fat.length) add('Fatture', fat, { 'Numero': '' });
-  const die = [...S.diets].filter(x => inP(x.date)).sort((a, b) => String(a.date).localeCompare(String(b.date))).map(x => ({ 'Data': d(x.date), 'Cliente': byId('clients', x.clientId)?.name || '', 'Titolo': x.title || '', 'Note': x.notes || '', 'File': x.fileName || '' }));
-  if (die.length) add('Diete', die, { 'Data': '' });
+  const inv = S.holdings.map(h => ({ 'Nome': h.name, 'Ticker / ISIN': h.ticker || '', 'Classe': h.assetClass || '', 'Quantità': +h.quantity || 0, 'Prezzo medio (€)': r2(h.avgCost), 'Prezzo attuale (€)': r2(h.price), 'Valore (€)': r2(holdingValue(h)), 'Data prezzo': d(h.priceDate) }));
   if (inv.length) add('Investimenti', inv, { 'Nome': '' });
   const buf = X.write(wb, { bookType: 'xlsx', type: 'array', cellDates: true });
   if (await saveFile(from === '0000-01-01' ? `luludex-${todayISO()}.xlsx` : `luludex-${from}_${to}.xlsx`, buf, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')) toast('File Excel esportato');
