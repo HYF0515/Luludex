@@ -1342,7 +1342,7 @@ html[data-look="b"] body #view .todo>b{font-family:var(--f-body)!important;font-
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '184'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '185'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -3703,18 +3703,20 @@ function renewalForecast(year, rate = 1, vrate = 1) {
     // pacchetti a lezioni: durano lezioni ÷ lezioni a settimana, in settimane dalla data di inizio
     // (agosto e la seconda metà di dicembre non contano); poi rinnovo una settimana dopo, e così via
     const lp = isLessonPack(p), pw = lp ? pkgPerWeek(p) : 0, days = lp ? Math.max(7, Math.round((+p.lessons || 1) / pw * 7)) : 0;
-    const end = lp ? addWorkDays(openDay(p.startDate || today), days) : pkgEnd(p) || today;
-    const dur = +p.months || 1;
-    // di solito si rinnova e si paga con circa una settimana di ritardo dopo la scadenza
-    // abbonamenti a scadenza: rinnovo alla scadenza + una settimana, sempre (anche in agosto e a dicembre);
-    // pacchetti a lezioni: in chiusura non si fanno lezioni, quindi il pacchetto dura di più e si rinnova alla riapertura
-    const due = d => lp ? openDay(d) : d;
+    // PT a scadenza: agosto e la seconda metà di dicembre non contano nella durata (l'abbonamento si allunga
+    // della chiusura; se la scadenza scritta è più lontana vale quella). Solo il Coaching segue il calendario.
+    const dur = +p.months || 1, wk = p.kind === 'pt';
+    const end = lp ? addWorkDays(openDay(p.startDate || today), days)
+      : wk && p.startDate ? [pkgEnd(p) || '', addDays(addWorkMonths(openDay(p.startDate), dur), -1)].sort().pop() : pkgEnd(p) || today;
+    // di solito si rinnova e si paga con circa una settimana di ritardo dopo la scadenza;
+    // per il PT un rinnovo che cade in chiusura si paga alla riapertura
+    const due = d => wk ? openDay(d) : d;
     const first = addDays(end, lp ? RENEW_DELAY : 1 + RENEW_DELAY);
     let next = due(first < today ? (lp ? addDays(today, RENEW_DELAY) : today) : first), guard = 0;
     const dates = [];
     while (next <= yEnd && guard++ < 60) {
       if (next.slice(0, 4) === String(year)) { const m = months[+next.slice(5, 7) - 1]; m[p.kind === 'coaching' ? 'coaching' : 'pt'] += (+p.price) * rate; if (p.kind === 'coaching') m.nCo += rate; dates.push(next); }
-      next = due(addDays(lp ? addWorkDays(next, days) : addMonthsISO(next, dur), RENEW_DELAY));
+      next = due(addDays(lp ? addWorkDays(next, days) : wk ? addDays(addWorkMonths(next, dur), -1) : addMonthsISO(next, dur), RENEW_DELAY + (wk && !lp ? 1 : 0)));
     }
     // lezioni al mese che il cliente continua a fare (per confrontarle con l'obiettivo di lezioni PT)
     if (dates.length && p.kind === 'pt') { const lpm = lp ? pw * 4.33 : (+p.lessons && +p.months ? +p.lessons / +p.months : (+p.perWeek || 1) * 4); months.forEach((m, i) => { m.nLez += lpm * rate * WORK_MONTH[i]; }); }
@@ -3749,7 +3751,7 @@ const fcList = (rows, ym) => rows.map(x => { const n = ym ? x.dates.filter(d => 
   return `<div class="fc-row"><span><b>${esc(x.name)}</b><small class="muted">${esc(x.what)}</small><small class="muted">${when}</small></span><b class="num">${money0(x.amount / x.dates.length * n.length)}</b></div>`; }).join('');
 function forecastForm(ym) {
   const year = ym ? ym.slice(0, 4) : S.ui.budgetYear;
-  const intro = `<p class="muted" style="margin:0;font-size:.86rem">Abbonamenti PT e Coaching dei clienti attuali rinnovati e pagati una settimana dopo la scadenza, con stessa durata e prezzo. Per i pacchetti a lezioni (senza scadenza) ad agosto e da metà dicembre non si contano lezioni.</p>`;
+  const intro = `<p class="muted" style="margin:0;font-size:.86rem">Abbonamenti PT e Coaching dei clienti attuali rinnovati e pagati una settimana dopo la scadenza, con stessa durata e prezzo. Per il PT (a lezioni e a scadenza) agosto e la seconda metà di dicembre non contano: l'abbonamento dura di più. Il Coaching segue il calendario.</p>`;
 
   if (ym) {
     const mi = +ym.slice(5, 7) - 1;
