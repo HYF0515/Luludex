@@ -1342,7 +1342,7 @@ html[data-look="b"] body #view .todo>b{font-family:var(--f-body)!important;font-
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '174'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '175'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -3648,11 +3648,11 @@ VIEWS.budget = () => {
 // che venga rinnovato con la stessa durata e lo stesso prezzo, pagato all'inizio del rinnovo.
 function lessonPace(p) {
   const bm = pkgByMonth(p), now = ymOf(todayISO());
-  let tot = 0, n = 0, ym = now;
-  for (let i = 0; i < 3; i++) { ym = ymOf(addDays(ym + '-01', -1)); const v = +bm[ym] || 0; tot += v; n++; }
-  tot += +bm[now] || 0;
-  // lezioni al mese: media degli ultimi 3 mesi chiusi (con il mese in corso), altrimenti lezioni a settimana × 4
-  const avg = tot / n;
+  // lezioni al mese: media degli ultimi 3 mesi lavorativi chiusi (più le lezioni del mese in corso).
+  // Agosto non conta (chiuso) e dicembre vale mezzo mese, così la chiusura non abbassa il ritmo.
+  let tot = +bm[now] || 0, n = 0, ym = now, k = 0;
+  while (n < 3 && k++ < 8) { ym = ymOf(addDays(ym + '-01', -1)); const w = WORK_MONTH[+ym.slice(5, 7) - 1]; if (!w) continue; tot += +bm[ym] || 0; n += w; }
+  const avg = n ? tot / n : 0;
   return avg > 0 ? avg : Math.max(1, (+p.perWeek || 1) * 4);
 }
 const addMonthsISO = (iso, m) => { const d = new Date(iso + 'T12:00:00'), day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + Math.floor(m)); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return addDays(isoOf(d), Math.round((m - Math.floor(m)) * 30)); };
