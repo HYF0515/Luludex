@@ -1342,7 +1342,7 @@ html[data-look="b"] body #view .todo>b{font-family:var(--f-body)!important;font-
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '183'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '184'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -3749,7 +3749,7 @@ const fcList = (rows, ym) => rows.map(x => { const n = ym ? x.dates.filter(d => 
   return `<div class="fc-row"><span><b>${esc(x.name)}</b><small class="muted">${esc(x.what)}</small><small class="muted">${when}</small></span><b class="num">${money0(x.amount / x.dates.length * n.length)}</b></div>`; }).join('');
 function forecastForm(ym) {
   const year = ym ? ym.slice(0, 4) : S.ui.budgetYear;
-  const intro = `<p class="muted" style="margin:0;font-size:.86rem">Tutti gli abbonamenti PT e Coaching dei clienti attuali rinnovati (nessuno smette) e pagati una settimana dopo la scadenza, con stessa durata e prezzo. Per i pacchetti a lezioni (senza scadenza) ad agosto e da metà dicembre non si contano lezioni.</p>`;
+  const intro = `<p class="muted" style="margin:0;font-size:.86rem">Abbonamenti PT e Coaching dei clienti attuali rinnovati e pagati una settimana dopo la scadenza, con stessa durata e prezzo. Per i pacchetti a lezioni (senza scadenza) ad agosto e da metà dicembre non si contano lezioni.</p>`;
 
   if (ym) {
     const mi = +ym.slice(5, 7) - 1;
@@ -3759,10 +3759,11 @@ function forecastForm(ym) {
         ${list.length ? fcList(list, ym) : `<p class="muted" style="margin:8px 0 0">Nessun rinnovo previsto in questo mese.</p>`}`; };
     openForm({
       title: `Previsione rinnovi · ${ymLabel(ym)}`, intro,
-      fields: [{ id: 'out', type: 'html', html: html(1) }],
+      fields: [{ id: 'rate', type: 'select', label: 'Rinnovi da contare', value: '1', options: [{ v: '1', l: 'Tutti (100%)' }, { v: '0.9', l: '9 su 10 (90%)' }] }, { id: 'out', type: 'html', html: html(1) }],
+      onChange(v) { const o = document.getElementById('fld-out'); if (o) o.innerHTML = html(+v.rate || 1); },
       submitLabel: 'Usa come entrate previste',
       async onSubmit(v) {
-        const m = renewalForecast(year, 1, 1).months[mi], all = { ...(S.settings.budgetsMonth || {}) };
+        const m = renewalForecast(year, +v.rate || 1, 1).months[mi], all = { ...(S.settings.budgetsMonth || {}) };
         all[ym] = { ...(all[ym] || {}), 'c-pt': Math.round(m.pt), 'c-coaching': Math.round(m.coaching) };
         const ok = await saveSettings({ budgetsMonth: all });
         ok && toast(`Entrate previste di ${ymLabel(ym)}: PT ${money0(m.pt)}, Coaching ${money0(m.coaching)}`);
