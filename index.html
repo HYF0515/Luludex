@@ -1342,7 +1342,7 @@ html[data-look="b"] body #view .todo>b{font-family:var(--f-body)!important;font-
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '169'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '170'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -3657,6 +3657,13 @@ function lessonPace(p) {
 }
 const addMonthsISO = (iso, m) => { const d = new Date(iso + 'T12:00:00'), day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + Math.floor(m)); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return addDays(isoOf(d), Math.round((m - Math.floor(m)) * 30)); };
 const RENEW_DELAY = 7; // giorni tra la scadenza e il rinnovo pagato
+// Periodi di chiusura: tutto agosto e la seconda metà di dicembre (l'anno lavorativo è di 10 mesi e mezzo)
+const isClosedDay = iso => iso.slice(5, 7) === '08' || iso.slice(5) >= '12-16';
+const WORK_MONTH = [1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0.5]; // peso di ogni mese, totale 10,5
+const openDay = iso => { let g = 0; while (isClosedDay(iso) && g++ < 60) iso = addDays(iso, 1); return iso; };
+// avanza di un certo numero di giorni lavorativi (i giorni di chiusura non contano)
+const addWorkDays = (iso, n) => { let d = iso, left = Math.round(n), g = 0; while (left > 0 && g++ < 3000) { d = addDays(d, 1); if (!isClosedDay(d)) left--; } return d; };
+const addWorkMonths = (iso, m) => addWorkDays(iso, m * 30.44);
 function renewalForecast(year, rate = 1, vrate = 1) {
   const months = Array.from({ length: 12 }, () => ({ pt: 0, coaching: 0, ctrl: 0, nLez: 0, nCo: 0, nCtrl: 0 })), rows = [], today = todayISO(), yEnd = year + '-12-31';
   const last = {};
@@ -3671,19 +3678,19 @@ function renewalForecast(year, rate = 1, vrate = 1) {
     if (!pkgOpen(p) && !toRenew(p)) continue;
     const lp = isLessonPack(p), pace = lp ? lessonPace(p) : 0;
     let end;
-    if (lp) { const left = Math.max(0, (+p.lessons || 0) - pkgDone(p)); end = left ? addMonthsISO(today, left / pace) : today; }
+    if (lp) { const left = Math.max(0, (+p.lessons || 0) - pkgDone(p)); end = left ? addWorkMonths(today, left / pace) : today; }
     else end = pkgEnd(p) || today;
     const dur = lp ? Math.max(0.5, (+p.lessons || 1) / pace) : (+p.months || 1);
     // di solito si rinnova e si paga con circa una settimana di ritardo dopo la scadenza
-    let next = addDays(end, 1 + RENEW_DELAY), guard = 0;
-    if (next < today) next = today;
+    // in agosto e da metà dicembre non si paga: il rinnovo slitta alla riapertura
+    let next = openDay(addDays(end, 1 + RENEW_DELAY) < today ? today : addDays(end, 1 + RENEW_DELAY)), guard = 0;
     const dates = [];
     while (next <= yEnd && guard++ < 60) {
       if (next.slice(0, 4) === String(year)) { const m = months[+next.slice(5, 7) - 1]; m[p.kind === 'coaching' ? 'coaching' : 'pt'] += (+p.price) * rate; if (p.kind === 'coaching') m.nCo += rate; dates.push(next); }
-      next = addDays(addMonthsISO(next, dur), RENEW_DELAY);
+      next = openDay(addDays(lp ? addWorkMonths(next, dur) : addMonthsISO(next, dur), RENEW_DELAY));
     }
     // lezioni al mese che il cliente continua a fare (per confrontarle con l'obiettivo di lezioni PT)
-    if (dates.length && p.kind === 'pt') { const lpm = lp ? pace : (+p.lessons && +p.months ? +p.lessons / +p.months : (+p.perWeek || 1) * 4); months.forEach(m => { m.nLez += lpm * rate; }); }
+    if (dates.length && p.kind === 'pt') { const lpm = lp ? pace : (+p.lessons && +p.months ? +p.lessons / +p.months : (+p.perWeek || 1) * 4); months.forEach((m, i) => { m.nLez += lpm * rate * WORK_MONTH[i]; }); }
     if (dates.length) rows.push({ kind: p.kind, name: byId('clients', p.clientId)?.name || '', what: `${pkgShort(p)} · ${money0(+p.price)}${lp ? ` · circa ${String(Math.round(pace * 10) / 10).replace('.', ',')} lezioni al mese` : ''}`, dates, amount: dates.length * (+p.price) * rate });
   }
   // Visite di controllo: stesse regole degli alert (3 settimane dopo la prima visita, 5 dopo un controllo,
@@ -3698,21 +3705,23 @@ function renewalForecast(year, rate = 1, vrate = 1) {
     let next = booked ? booked.date : (checkSnoozed(c, lastV) || checkDueDate(lastV));
     if (!booked && next < addDays(today, -56)) continue;
     if (next < today) next = today;
+    next = openDay(next);
     const dates = []; let guard = 0;
     while (next <= yEnd && guard++ < 80) {
       if (next.slice(0, 4) === String(year)) { const m = months[+next.slice(5, 7) - 1]; m.ctrl += price * vrate; m.nCtrl += vrate; dates.push(next); }
-      next = addDays(next, 7 * CHECK_WEEKS.controllo);
+      next = addWorkDays(next, 7 * CHECK_WEEKS.controllo);
     }
     if (dates.length) rows.push({ kind: 'ctrl', name: c.name, what: `Visite di controllo · ${money0(price)} ogni ${CHECK_WEEKS.controllo} settimane`, dates, amount: dates.length * price * vrate });
   }
   rows.sort((a, b) => a.dates[0].localeCompare(b.dates[0]) || a.name.localeCompare(b.name, 'it'));
   return { months, rows };
 }
-// Obiettivi di attività del mese per la previsione: quelli del mese, altrimenti l'obiettivo annuale diviso per 12
+// Obiettivi di attività del mese per la previsione: quelli del mese, altrimenti l'obiettivo annuale diviso
+// sui 10 mesi e mezzo di lavoro (niente ad agosto, metà a dicembre)
 function fcTargets(year) {
   const yt = (S.settings.targetsYear || {})[year] || {};
   return Array.from({ length: 12 }, (_, i) => { const g = monthTargets(year + '-' + pad(i + 1)), o = {};
-    TARGETS.forEach(t => { const anyM = [...Array(12)].some((_, k) => +monthTargets(year + '-' + pad(k + 1))[t.k] > 0); o[t.k] = anyM ? (+g[t.k] || 0) : (+yt[t.k] || 0) / 12; }); return o; });
+    TARGETS.forEach(t => { const anyM = [...Array(12)].some((_, k) => +monthTargets(year + '-' + pad(k + 1))[t.k] > 0); o[t.k] = anyM ? (+g[t.k] || 0) : (+yt[t.k] || 0) * WORK_MONTH[i] / 10.5; }); return o; });
 }
 // Previsione completa: clienti attuali + quanto manca per arrivare agli obiettivi, ai prezzi fissi scritti a mano
 function fullForecast(year, rate, vrate, pr) {
@@ -3749,7 +3758,7 @@ function forecastForm() {
   const prices = v => { const n = x => { const k = parseNum(x); return k > 0 ? k : 0; }; return { lezione: n(v.pLez), coaching: n(v.pCo), controllo: n(v.pCtrl), prima: n(v.pPrima) }; };
   openForm({
     title: `Previsione ${year}`,
-    intro: `<p class="muted" style="margin:0;font-size:.86rem">Clienti attuali: abbonamenti PT e Coaching rinnovati e pagati una settimana dopo la scadenza, controlli con la frequenza degli alert. Per gli obiettivi: quello che manca agli obiettivi di attività del ${year}, ai prezzi che scrivi qui sotto.</p>`,
+    intro: `<p class="muted" style="margin:0;font-size:.86rem">Clienti attuali: abbonamenti PT e Coaching rinnovati e pagati una settimana dopo la scadenza, controlli con la frequenza degli alert. Per gli obiettivi: quello che manca agli obiettivi di attività del ${year}, ai prezzi che scrivi qui sotto. Anno di 10 mesi e mezzo: agosto e da metà dicembre si è chiusi.</p>`,
     fields: [
       [{ id: 'rate', type: 'select', label: 'Rinnovi da contare', value: '0.9', options: pctOpts }, { id: 'vrate', type: 'select', label: 'Controlli da contare', value: '0.8', options: pctOpts }],
       [{ id: 'pLez', label: 'Prezzo a lezione PT (€)', num: true, value: pv('lezione'), placeholder: '0,00' }, { id: 'pCo', label: 'Prezzo di un Coaching (€)', num: true, value: pv('coaching'), placeholder: '0,00' }],
