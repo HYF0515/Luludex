@@ -1342,7 +1342,7 @@ html[data-look="b"] body #view .todo>b{font-family:var(--f-body)!important;font-
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '171'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '172'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -3716,63 +3716,34 @@ function renewalForecast(year, rate = 1, vrate = 1) {
   rows.sort((a, b) => a.dates[0].localeCompare(b.dates[0]) || a.name.localeCompare(b.name, 'it'));
   return { months, rows };
 }
-// Obiettivi di attività del mese per la previsione: quelli del mese, altrimenti l'obiettivo annuale diviso
-// sui 10 mesi e mezzo di lavoro (niente ad agosto, metà a dicembre)
-function fcTargets(year) {
-  const yt = (S.settings.targetsYear || {})[year] || {};
-  return Array.from({ length: 12 }, (_, i) => { const g = monthTargets(year + '-' + pad(i + 1)), o = {};
-    TARGETS.forEach(t => { const anyM = [...Array(12)].some((_, k) => +monthTargets(year + '-' + pad(k + 1))[t.k] > 0); o[t.k] = anyM ? (+g[t.k] || 0) : (+yt[t.k] || 0) * WORK_MONTH[i] / 10.5; }); return o; });
-}
-// Previsione completa: PT dalle scadenze degli abbonamenti dei clienti attuali;
-// Coaching, visite di controllo e prime visite dagli obiettivi di attività, ai prezzi fissi scritti a mano
-function fullForecast(year, rate, pr) {
-  const base = renewalForecast(year, rate, 1), tg = fcTargets(year);
-  const months = base.months.map((m, i) => {
-    const g = tg[i], cur = { pt: m.pt, coaching: 0, ctrl: 0, prima: 0 };
-    const obj = { pt: 0, coaching: g.coaching * (pr.coaching || 0), ctrl: g.controlli * (pr.controllo || 0), prima: g.prime * (pr.prima || 0) };
-    return { cur, obj, tot: Object.fromEntries(Object.keys(cur).map(k => [k, cur[k] + obj[k]])), n: { coaching: g.coaching, controlli: g.controlli, prime: g.prime } };
-  });
-  return { months, rows: base.rows.filter(x => x.kind === 'pt'), hasTargets: tg.some(g => g.coaching > 0 || g.controlli > 0 || g.prime > 0) };
-}
-function forecastHTML(year, rate, pr) {
-  const { months, rows, hasTargets } = fullForecast(year, rate, pr), S0 = o => o.pt + o.coaching + o.ctrl + o.prima;
-  const sum = (k, f) => months.reduce((a, m) => a + m[k][f], 0), cell = v => v ? money0(v) : '<span class="muted">—</span>';
-  const curT = months.reduce((a, m) => a + S0(m.cur), 0), objT = months.reduce((a, m) => a + S0(m.obj), 0);
-  const cats = [['pt', 'Lezioni PT', '', ''], ['coaching', 'Coaching', 'coaching', 'coaching'], ['ctrl', 'Visite di controllo', 'controlli', 'controllo'], ['prima', 'Prime visite', 'prime', 'prima']];
-  const missing = cats.filter(([, , g, p]) => g && months.some(m => m.n[g] > 0) && !(pr[p] > 0)).map(c => c[1]);
-  return `${!hasTargets ? `<p class="muted" style="margin:0 0 8px;font-size:.84rem">Nessun obiettivo di Coaching, controlli o prime visite per il ${year}: impostali nella tabella "Attività" del budget.</p>` : missing.length ? `<p class="neg" style="margin:0 0 8px;font-size:.84rem">Manca il prezzo per: ${missing.join(', ')}. Senza prezzo quella parte non viene contata.</p>` : ''}
-    <div class="tbl-wrap"><table class="eqcols fc-tbl"><thead><tr><th>Mese</th><th class="r">Abbonamenti PT</th><th class="r">Obiettivi</th><th class="r">Totale</th></tr></thead><tbody>
-    ${months.map((m, i) => { const ym = year + '-' + pad(i + 1), old = ['c-pt', 'c-coaching', 'c-visita-ctrl', 'c-prima-visita'].reduce((a, id) => a + monthBudget(id, ym), 0); return `<tr><td>${MESI_B[i]}${old ? `<small class="muted money" style="display:block;font-size:.7rem">ora ${money0(old)}</small>` : ''}</td><td class="r num">${cell(S0(m.cur))}</td><td class="r num">${cell(S0(m.obj))}</td><td class="r num"><b>${money0(S0(m.tot))}</b></td></tr>`; }).join('')}
-    </tbody><tfoot><tr><td><b>${year}</b></td><td class="r num"><b>${money0(curT)}</b></td><td class="r num"><b>${money0(objT)}</b></td><td class="r num"><b>${money0(curT + objT)}</b></td></tr></tfoot></table></div>
-    <div class="tbl-wrap" style="margin-top:12px"><table class="eqcols fc-tbl fc-cat"><thead><tr><th>Categoria</th><th class="r">Come</th><th class="r">Totale</th></tr></thead><tbody>
-    ${cats.map(([k, l, g, p]) => { const n = g ? months.reduce((a, m) => a + m.n[g], 0) : 0; return `<tr><td>${l}</td><td class="r"><small class="muted" style="font-size:.74rem">${g ? `${Math.round(n)} × ${pr[p] > 0 ? money0(pr[p]) : '—'}` : `rinnovi di ${new Set(rows.map(x => x.name)).size} clienti`}</small></td><td class="r num"><b>${money0(sum('tot', k))}</b></td></tr>`; }).join('')}
-    </tbody></table></div>
-    ${rows.length ? `<details class="fc-det"><summary>Abbonamenti PT da rinnovare (${rows.length})</summary>
+// Previsione delle entrate PT: rinnovi degli abbonamenti PT dei clienti attuali
+function forecastHTML(year, rate) {
+  const { months, rows: all } = renewalForecast(year, rate, 1), rows = all.filter(x => x.kind === 'pt'), tot = months.reduce((a, m) => a + m.pt, 0);
+  if (!rows.length) return `<p class="muted" style="margin:0">Nessun abbonamento PT da rinnovare nel ${year}: servono abbonamenti in corso (o finiti da poco) con un prezzo.</p>`;
+  return `<div class="tbl-wrap"><table class="eqcols fc-tbl"><thead><tr><th>Mese</th><th class="r">Ora previsti</th><th class="r">Rinnovi PT</th></tr></thead><tbody>
+    ${months.map((m, i) => { const old = monthBudget('c-pt', year + '-' + pad(i + 1)); return `<tr><td>${MESI_B[i]}</td><td class="r num muted">${old ? money0(old) : '—'}</td><td class="r num"><b>${m.pt ? money0(m.pt) : '<span class="muted">—</span>'}</b></td></tr>`; }).join('')}
+    </tbody><tfoot><tr><td><b>${year}</b></td><td class="r num muted">${money0(months.reduce((a, m, i) => a + monthBudget('c-pt', year + '-' + pad(i + 1)), 0))}</td><td class="r num"><b>${money0(tot)}</b></td></tr></tfoot></table></div>
+    <details class="fc-det"><summary>Abbonamenti PT da rinnovare (${rows.length})</summary>
     ${rows.map(x => `<div class="fc-row"><span><b>${esc(x.name)}</b><small class="muted">${esc(x.what)}</small><small class="muted">Rinnovi: ${(() => { const c = {}; x.dates.forEach(d => { const m = MESI_B[+d.slice(5, 7) - 1]; c[m] = (c[m] || 0) + 1; }); return Object.entries(c).map(([m, n]) => n > 1 ? m + ' ×' + n : m).join(', '); })()}</small></span><b class="num">${money0(x.amount)}</b></div>`).join('')}
-    </details>` : ''}`;
+    </details>`;
 }
 function forecastForm() {
   const year = S.ui.budgetYear, pctOpts = [['1', 'Tutti (100%)'], ['0.9', '9 su 10 (90%)'], ['0.8', '8 su 10 (80%)'], ['0.7', '7 su 10 (70%)'], ['0.6', '6 su 10 (60%)'], ['0.5', 'Metà (50%)']].map(([v, l]) => ({ v, l }));
-  const sp = S.settings.fcPrices || {}, pv = k => sp[k] ? String(sp[k]).replace('.', ',') : '';
-  const prices = v => { const n = x => { const k = parseNum(x); return k > 0 ? k : 0; }; return { coaching: n(v.pCo), controllo: n(v.pCtrl), prima: n(v.pPrima) }; };
   openForm({
-    title: `Previsione ${year}`,
-    intro: `<p class="muted" style="margin:0;font-size:.86rem">Lezioni PT: abbonamenti dei clienti attuali rinnovati e pagati una settimana dopo la scadenza. Coaching, visite di controllo e prime visite: obiettivi di attività del ${year} per i prezzi qui sotto. Anno di 10 mesi e mezzo: agosto e da metà dicembre si è chiusi.</p>`,
+    title: `Previsione PT ${year}`,
+    intro: `<p class="muted" style="margin:0;font-size:.86rem">Abbonamenti PT dei clienti attuali rinnovati e pagati una settimana dopo la scadenza, con stessa durata e prezzo. Agosto e da metà dicembre si è chiusi.</p>`,
     fields: [
       { id: 'rate', type: 'select', label: 'Rinnovi PT da contare', value: '0.9', options: pctOpts },
-      [{ id: 'pCo', label: 'Prezzo di un Coaching (€)', num: true, value: pv('coaching'), placeholder: '0,00' }, { id: 'pCtrl', label: 'Prezzo di un controllo (€)', num: true, value: pv('controllo'), placeholder: '0,00' }],
-      { id: 'pPrima', label: 'Prezzo prima visita (€)', num: true, value: pv('prima'), placeholder: '0,00' },
-      { id: 'out', type: 'html', html: forecastHTML(year, .9, { coaching: +sp.coaching || 0, controllo: +sp.controllo || 0, prima: +sp.prima || 0 }) }
+      { id: 'out', type: 'html', html: forecastHTML(year, .9) }
     ],
-    onChange(v) { const o = document.getElementById('fld-out'); if (o) o.innerHTML = forecastHTML(year, +v.rate, prices(v)); },
-    live: ['pCo', 'pCtrl', 'pPrima'],
-    submitLabel: 'Usa come entrate previste',
+    onChange(v) { const o = document.getElementById('fld-out'); if (o) o.innerHTML = forecastHTML(year, +v.rate); },
+    submitLabel: 'Usa come entrate previste PT',
     async onSubmit(v) {
-      const pr = prices(v), { months } = fullForecast(year, +v.rate, pr), all = { ...(S.settings.budgetsMonth || {}) };
-      months.forEach((m, i) => { const ym = year + '-' + pad(i + 1), x = { ...(all[ym] || {}) }; x['c-pt'] = Math.round(m.tot.pt); x['c-coaching'] = Math.round(m.tot.coaching); x['c-visita-ctrl'] = Math.round(m.tot.ctrl); x['c-prima-visita'] = Math.round(m.tot.prima); all[ym] = x; });
-      const by = { ...(S.settings.budgetsYear || {}) }; ['c-pt', 'c-coaching', 'c-visita-ctrl', 'c-prima-visita'].forEach(id => delete by[id]);
-      const ok = await saveSettings({ budgetsMonth: all, budgetsYear: by, fcPrices: { ...sp, ...pr } });
-      ok && toast(`Entrate previste del ${year} aggiornate mese per mese`);
+      const { months } = renewalForecast(year, +v.rate, 1), all = { ...(S.settings.budgetsMonth || {}) };
+      months.forEach((m, i) => { const ym = year + '-' + pad(i + 1); all[ym] = { ...(all[ym] || {}), 'c-pt': Math.round(m.pt) }; });
+      const by = { ...(S.settings.budgetsYear || {}) }; delete by['c-pt'];
+      const ok = await saveSettings({ budgetsMonth: all, budgetsYear: by });
+      ok && toast(`Entrate previste di PT del ${year} aggiornate mese per mese`);
       return ok;
     }
   });
@@ -3821,7 +3792,7 @@ function budgetYearView() {
   <div class="budget-mode-row">${budgetModeSeg()}</div>
   ${(() => { const yt = yearTotals(year); return budgetHero(totIn, yt.inc, totB, yt.out, totPac, pacs.reduce((x, h) => x + (actualIn('pac:' + h.id, year) || 0), 0)); })()}
   ${S.ui.scope === 'personale' ? '' : activityYearPanel(year)}
-  ${S.ui.scope === 'personale' ? '' : `<div class="prop-actions"><button class="btn small" data-act="fc-open">Previsione delle entrate</button></div>`}
+  ${S.ui.scope === 'personale' ? '' : `<div class="prop-actions"><button class="btn small" data-act="fc-open">Previsione rinnovi PT</button></div>`}
   <section class="panel"><div class="panel-h"><h2>Per categoria</h2></div>
     ${cats.length || inCats.length ? `<div class="tbl-wrap"><table class="eqcols"><thead><tr><th>Categoria</th><th class="r">Budget annuale</th><th class="r">Effettivo</th><th class="r">Residuo</th></tr></thead><tbody>${budgetSection('budget-y', 'Entrate previste', totIn, 4, inRows)}${expSecs}${budgetSection('budget-y', 'Investimenti (PAC)', totPac, 4, pacRows)}</tbody>
       <tfoot><tr><td><b>Risparmio previsto</b><small class="muted money" style="display:block;font-size:.75rem">Entrate ${money0(totIn)} − spese ${money0(totB)}${totPac ? ' − PAC ' + money0(totPac) : ''}</small></td><td class="r num" colspan="3"><b class="${sav < 0 ? 'neg' : 'pos'}">${money0(sav)}</b></td></tr></tfoot></table></div>` : `<div class="empty"><p>Crea prima le categorie nelle impostazioni.</p></div>`}
