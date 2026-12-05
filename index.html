@@ -1338,7 +1338,7 @@ html[data-look="b"] body #view .todo>b{font-family:var(--f-body)!important;font-
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '163'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '164'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -4527,7 +4527,6 @@ function exportForm() {
   const P = { mese: [ym + '-01', today], mprec: [pm + '-01', lastDayOf(pm)], anno: [y + '-01-01', today], aprec: [(+y - 1) + '-01-01', (+y - 1) + '-12-31'], tutto: [first, today] };
   openForm({
     title: 'Esporta in Excel',
-    intro: '<p class="muted" style="margin:0;font-size:.88rem">Scegli il periodo. Movimenti, visite, fatture e diete sono solo quelli del periodo. Il foglio "Budget vs effettivo" confronta ogni categoria con il budget dello stesso periodo. Conti, clienti e investimenti sono sempre alla situazione di oggi.</p>',
     fields: [
       { id: 'per', type: 'select', label: 'Periodo', value: 'anno', options: [{ v: 'mese', l: 'Questo mese' }, { v: 'mprec', l: 'Mese scorso' }, { v: 'anno', l: 'Quest\'anno' }, { v: 'aprec', l: 'Anno scorso' }, { v: 'tutto', l: 'Tutto' }, { v: 'pers', l: 'Scegli le date' }] },
       [{ id: 'from', label: 'Dal', type: 'date', value: P.anno[0], required: true }, { id: 'to', label: 'Al', type: 'date', value: P.anno[1], required: true }]
