@@ -1342,7 +1342,7 @@ html[data-look="b"] body #view .todo>b{font-family:var(--f-body)!important;font-
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '182'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '183'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -2999,9 +2999,11 @@ async function apptUndo(a) {
   await put('appointments', a.id, { ...strip(a), done: false, packageId: '', packageId2: '', countedYm: '' });
   toast(a.visitId ? 'Segno tolto. La visita resta registrata nella scheda del cliente: eliminala da lì se serve.' : a.packageId || a.packageId2 ? (a.packageId && a.packageId2 ? 'Lezione tolta dai due abbonamenti' : 'Lezione tolta dall\'abbonamento') : 'Segno tolto');
 }
-// Tipo di cliente: PT se ha pacchetti PT/Coaching o appuntamenti PT; Nutrizione se ha visite (o appuntamenti di visita)
-const clientIsPT = id => S.packages.some(p => (p.clientId === id || pkgShared(p, id)) && p.kind === 'pt') || S.appointments.some(a => (a.service === 'pt' || a.service === 'consulenza') && apptHas(a, id)) || S.transactions.some(t => t.clientId === id && t.categoryId === 'c-pt');
-const clientIsCoach = id => S.packages.some(p => p.clientId === id && p.kind === 'coaching') || S.appointments.some(a => a.service === 'coaching' && a.clientId === id) || S.transactions.some(t => t.clientId === id && t.categoryId === 'c-coaching');
+// Tipo di cliente: PT / Coaching se ha abbonamenti o pagamenti di quel tipo; Nutrizione se ha visite (o appuntamenti di visita).
+// Gli appuntamenti PT/Coaching contano solo per chi non è un cliente di nutrizione: gli eventi importati dal calendario
+// senza parole chiave diventano PT e altrimenti darebbero l'etichetta PT a chi fa solo visite.
+const clientIsPT = id => S.packages.some(p => (p.clientId === id || pkgShared(p, id)) && p.kind === 'pt') || (!clientIsNutri(id) && S.appointments.some(a => (a.service === 'pt' || a.service === 'consulenza') && apptHas(a, id))) || S.transactions.some(t => t.clientId === id && t.categoryId === 'c-pt');
+const clientIsCoach = id => S.packages.some(p => p.clientId === id && p.kind === 'coaching') || (!clientIsNutri(id) && S.appointments.some(a => a.service === 'coaching' && a.clientId === id)) || S.transactions.some(t => t.clientId === id && t.categoryId === 'c-coaching');
 const clientIsNutri = id => S.visits.some(v => v.clientId === id) || S.appointments.some(a => isVisitSvc(a.service) && a.clientId === id) || S.transactions.some(t => t.clientId === id && (t.categoryId === 'c-prima-visita' || t.categoryId === 'c-visita-ctrl'));
 // Etichette PT / Coaching: contano gli abbonamenti in corso (o, se non ce ne sono, l'ultimo);
 // così chi passa da coaching a PT resta solo "PT". Senza abbonamenti si guarda lo storico.
