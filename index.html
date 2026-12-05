@@ -1342,7 +1342,7 @@ html[data-look="b"] body #view .todo>b{font-family:var(--f-body)!important;font-
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '173'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '174'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -3634,7 +3634,7 @@ VIEWS.budget = () => {
   <div class="head with-nav"><div><div class="eyebrow"><span class="lbl-long">Budget mensile</span><span class="lbl-short">Budget</span></div><h1>${ymLabel(ym)}</h1></div><div class="head-actions">${eyeBtn()}${monthNav('budgetMonth')}</div></div>
   <div class="budget-mode-row">${budgetModeSeg()}</div>
   ${budgetHero(totIn, st.inc, totB, st.exp, totPac, pacs.reduce((x, h) => x + (actualIn('pac:' + h.id, ym) || 0), 0))}
-  <div class="prop-actions"><button class="btn small" data-act="budget-all">Imposta per tutti i mesi</button>${S.ui.scope === 'personale' ? '' : `<button class="btn small" data-act="fc-open" data-ym="${ym}">Previsione rinnovi PT</button>`}</div>
+  <div class="prop-actions"><button class="btn small" data-act="budget-all">Imposta per tutti i mesi</button>${S.ui.scope === 'personale' ? '' : `<button class="btn small" data-act="fc-open" data-ym="${ym}">Previsione Rinnovi</button>`}</div>
   ${S.ui.scope === 'personale' ? '' : activityPanel(ym)}
   <section class="panel"><div class="panel-h"><h2>Per categoria</h2></div>
     ${cats.length || inCats.length ? `<div class="tbl-wrap"><table class="eqcols"><thead><tr><th>Categoria</th><th class="r">Budget</th><th class="r">Nel ${prevY}</th></tr></thead><tbody>${budgetSection('budget', 'Entrate previste', totIn, 3, inRows)}${expSecs}${budgetSection('budget', 'Investimenti (PAC)', totPac, 3, pacRows)}</tbody>
@@ -3718,54 +3718,56 @@ function renewalForecast(year, rate = 1, vrate = 1) {
   rows.sort((a, b) => a.dates[0].localeCompare(b.dates[0]) || a.name.localeCompare(b.name, 'it'));
   return { months, rows };
 }
-// Previsione delle entrate PT: rinnovi degli abbonamenti PT dei clienti attuali
+// Previsione dei rinnovi: abbonamenti PT e Coaching dei clienti attuali
+const fcList = (rows, ym) => rows.map(x => { const n = ym ? x.dates.filter(d => d.slice(0, 7) === ym) : x.dates; if (!n.length) return '';
+  const when = ym ? 'Rinnovo previsto il ' + n.map(dShort).join(', ') : 'Rinnovi: ' + (() => { const c = {}; n.forEach(d => { const m = MESI_B[+d.slice(5, 7) - 1]; c[m] = (c[m] || 0) + 1; }); return Object.entries(c).map(([m, k]) => k > 1 ? m + ' ×' + k : m).join(', '); })();
+  return `<div class="fc-row"><span><b>${esc(x.name)}</b><small class="muted">${esc(x.what)}</small><small class="muted">${when}</small></span><b class="num">${money0(x.amount / x.dates.length * n.length)}</b></div>`; }).join('');
 function forecastHTML(year, rate) {
-  const { months, rows: all } = renewalForecast(year, rate, 1), rows = all.filter(x => x.kind === 'pt'), tot = months.reduce((a, m) => a + m.pt, 0);
-  if (!rows.length) return `<p class="muted" style="margin:0">Nessun abbonamento PT da rinnovare nel ${year}: servono abbonamenti in corso (o finiti da poco) con un prezzo.</p>`;
-  return `<div class="tbl-wrap"><table class="eqcols fc-tbl"><thead><tr><th>Mese</th><th class="r">Ora previsti</th><th class="r">Rinnovi PT</th></tr></thead><tbody>
-    ${months.map((m, i) => { const old = monthBudget('c-pt', year + '-' + pad(i + 1)); return `<tr><td>${MESI_B[i]}</td><td class="r num muted">${old ? money0(old) : '—'}</td><td class="r num"><b>${m.pt ? money0(m.pt) : '<span class="muted">—</span>'}</b></td></tr>`; }).join('')}
-    </tbody><tfoot><tr><td><b>${year}</b></td><td class="r num muted">${money0(months.reduce((a, m, i) => a + monthBudget('c-pt', year + '-' + pad(i + 1)), 0))}</td><td class="r num"><b>${money0(tot)}</b></td></tr></tfoot></table></div>
-    <details class="fc-det"><summary>Abbonamenti PT da rinnovare (${rows.length})</summary>
-    ${rows.map(x => `<div class="fc-row"><span><b>${esc(x.name)}</b><small class="muted">${esc(x.what)}</small><small class="muted">Rinnovi: ${(() => { const c = {}; x.dates.forEach(d => { const m = MESI_B[+d.slice(5, 7) - 1]; c[m] = (c[m] || 0) + 1; }); return Object.entries(c).map(([m, n]) => n > 1 ? m + ' ×' + n : m).join(', '); })()}</small></span><b class="num">${money0(x.amount)}</b></div>`).join('')}
-    </details>`;
+  const { months, rows: all } = renewalForecast(year, rate, 1), rows = all.filter(x => x.kind !== 'ctrl');
+  if (!rows.length) return `<p class="muted" style="margin:0">Nessun abbonamento PT o Coaching da rinnovare nel ${year}: servono abbonamenti in corso (o finiti da poco) con un prezzo.</p>`;
+  const old = i => ['c-pt', 'c-coaching'].reduce((a, id) => a + monthBudget(id, year + '-' + pad(i + 1)), 0), cell = v => v ? money0(v) : '<span class="muted">—</span>';
+  const T = k => months.reduce((a, m) => a + m[k], 0);
+  return `<div class="tbl-wrap"><table class="eqcols fc-tbl"><thead><tr><th>Mese</th><th class="r">PT</th><th class="r">Coaching</th><th class="r">Totale</th></tr></thead><tbody>
+    ${months.map((m, i) => `<tr><td>${MESI_B[i]}${old(i) ? `<small class="muted money" style="display:block;font-size:.7rem">ora ${money0(old(i))}</small>` : ''}</td><td class="r num">${cell(m.pt)}</td><td class="r num">${cell(m.coaching)}</td><td class="r num"><b>${money0(m.pt + m.coaching)}</b></td></tr>`).join('')}
+    </tbody><tfoot><tr><td><b>${year}</b></td><td class="r num"><b>${money0(T('pt'))}</b></td><td class="r num"><b>${money0(T('coaching'))}</b></td><td class="r num"><b>${money0(T('pt') + T('coaching'))}</b></td></tr></tfoot></table></div>
+    <details class="fc-det"><summary>Abbonamenti da rinnovare (${rows.length})</summary>${fcList(rows)}</details>`;
 }
 function forecastForm(ym) {
   const year = ym ? ym.slice(0, 4) : S.ui.budgetYear, pctOpts = [['1', 'Tutti (100%)'], ['0.9', '9 su 10 (90%)'], ['0.8', '8 su 10 (80%)'], ['0.7', '7 su 10 (70%)'], ['0.6', '6 su 10 (60%)'], ['0.5', 'Metà (50%)']].map(([v, l]) => ({ v, l }));
-  const intro = `<p class="muted" style="margin:0;font-size:.86rem">Abbonamenti PT dei clienti attuali rinnovati e pagati una settimana dopo la scadenza, con stessa durata e prezzo. Per i pacchetti a lezioni (senza scadenza) ad agosto e da metà dicembre non si contano lezioni.</p>`;
+  const intro = `<p class="muted" style="margin:0;font-size:.86rem">Abbonamenti PT e Coaching dei clienti attuali rinnovati e pagati una settimana dopo la scadenza, con stessa durata e prezzo. Per i pacchetti a lezioni (senza scadenza) ad agosto e da metà dicembre non si contano lezioni.</p>`;
+  const rateF = { id: 'rate', type: 'select', label: 'Rinnovi da contare', value: '0.9', options: pctOpts };
   if (ym) {
     const mi = +ym.slice(5, 7) - 1;
-    const html = rate => { const { months, rows } = renewalForecast(year, rate, 1), list = rows.filter(x => x.kind === 'pt' && x.dates.some(d => d.slice(0, 7) === ym)), v = months[mi].pt, old = monthBudget('c-pt', ym);
-      return `<div class="pk-row" style="margin-bottom:8px"><span>Rinnovi PT previsti a ${MESI[mi].toLowerCase()}</span><b class="num">${money0(v)}</b></div>${old ? `<small class="muted">Ora nel budget: ${money0(old)}</small>` : ''}
-        ${list.length ? list.map(x => { const n = x.dates.filter(d => d.slice(0, 7) === ym); return `<div class="fc-row"><span><b>${esc(x.name)}</b><small class="muted">${esc(x.what)}</small><small class="muted">Rinnovo previsto il ${n.map(dShort).join(', ')}</small></span><b class="num">${money0(x.amount / x.dates.length * n.length)}</b></div>`; }).join('') : `<p class="muted" style="margin:8px 0 0">Nessun rinnovo PT previsto in questo mese.</p>`}`; };
+    const html = rate => { const { months, rows } = renewalForecast(year, rate, 1), m = months[mi], list = rows.filter(x => x.kind !== 'ctrl' && x.dates.some(d => d.slice(0, 7) === ym)), old = monthBudget('c-pt', ym) + monthBudget('c-coaching', ym);
+      return `<div class="pk-row"><span>PT</span><b class="num">${money0(m.pt)}</b></div><div class="pk-row"><span>Coaching</span><b class="num">${money0(m.coaching)}</b></div>
+        <div class="pk-row" style="margin-bottom:6px"><span><b>Rinnovi previsti a ${MESI[mi].toLowerCase()}</b></span><b class="num">${money0(m.pt + m.coaching)}</b></div>${old ? `<small class="muted">Ora nel budget: ${money0(old)}</small>` : ''}
+        ${list.length ? fcList(list, ym) : `<p class="muted" style="margin:8px 0 0">Nessun rinnovo previsto in questo mese.</p>`}`; };
     openForm({
-      title: `Rinnovi PT · ${ymLabel(ym)}`, intro,
-      fields: [{ id: 'rate', type: 'select', label: 'Rinnovi PT da contare', value: '0.9', options: pctOpts }, { id: 'out', type: 'html', html: html(.9) }],
+      title: `Previsione rinnovi · ${ymLabel(ym)}`, intro,
+      fields: [rateF, { id: 'out', type: 'html', html: html(.9) }],
       onChange(v) { const o = document.getElementById('fld-out'); if (o) o.innerHTML = html(+v.rate); },
-      submitLabel: 'Usa come entrata prevista PT',
+      submitLabel: 'Usa come entrate previste',
       async onSubmit(v) {
-        const val = Math.round(renewalForecast(year, +v.rate, 1).months[mi].pt), all = { ...(S.settings.budgetsMonth || {}) };
-        all[ym] = { ...(all[ym] || {}), 'c-pt': val };
+        const m = renewalForecast(year, +v.rate, 1).months[mi], all = { ...(S.settings.budgetsMonth || {}) };
+        all[ym] = { ...(all[ym] || {}), 'c-pt': Math.round(m.pt), 'c-coaching': Math.round(m.coaching) };
         const ok = await saveSettings({ budgetsMonth: all });
-        ok && toast(`Entrate previste di PT di ${ymLabel(ym)}: ${money0(val)}`);
+        ok && toast(`Entrate previste di ${ymLabel(ym)}: PT ${money0(m.pt)}, Coaching ${money0(m.coaching)}`);
         return ok;
       }
     });
     return;
   }
   openForm({
-    title: `Previsione PT ${year}`, intro,
-    fields: [
-      { id: 'rate', type: 'select', label: 'Rinnovi PT da contare', value: '0.9', options: pctOpts },
-      { id: 'out', type: 'html', html: forecastHTML(year, .9) }
-    ],
+    title: `Previsione rinnovi ${year}`, intro,
+    fields: [rateF, { id: 'out', type: 'html', html: forecastHTML(year, .9) }],
     onChange(v) { const o = document.getElementById('fld-out'); if (o) o.innerHTML = forecastHTML(year, +v.rate); },
-    submitLabel: 'Usa come entrate previste PT',
+    submitLabel: 'Usa come entrate previste',
     async onSubmit(v) {
       const { months } = renewalForecast(year, +v.rate, 1), all = { ...(S.settings.budgetsMonth || {}) };
-      months.forEach((m, i) => { const ym = year + '-' + pad(i + 1); all[ym] = { ...(all[ym] || {}), 'c-pt': Math.round(m.pt) }; });
-      const by = { ...(S.settings.budgetsYear || {}) }; delete by['c-pt'];
+      months.forEach((m, i) => { const ym = year + '-' + pad(i + 1); all[ym] = { ...(all[ym] || {}), 'c-pt': Math.round(m.pt), 'c-coaching': Math.round(m.coaching) }; });
+      const by = { ...(S.settings.budgetsYear || {}) }; delete by['c-pt']; delete by['c-coaching'];
       const ok = await saveSettings({ budgetsMonth: all, budgetsYear: by });
-      ok && toast(`Entrate previste di PT del ${year} aggiornate mese per mese`);
+      ok && toast(`Entrate previste di PT e Coaching del ${year} aggiornate mese per mese`);
       return ok;
     }
   });
@@ -3814,7 +3816,7 @@ function budgetYearView() {
   <div class="budget-mode-row">${budgetModeSeg()}</div>
   ${(() => { const yt = yearTotals(year); return budgetHero(totIn, yt.inc, totB, yt.out, totPac, pacs.reduce((x, h) => x + (actualIn('pac:' + h.id, year) || 0), 0)); })()}
   ${S.ui.scope === 'personale' ? '' : activityYearPanel(year)}
-  ${S.ui.scope === 'personale' ? '' : `<div class="prop-actions"><button class="btn small" data-act="fc-open">Previsione rinnovi PT</button></div>`}
+  ${S.ui.scope === 'personale' ? '' : `<div class="prop-actions"><button class="btn small" data-act="fc-open">Previsione Rinnovi</button></div>`}
   <section class="panel"><div class="panel-h"><h2>Per categoria</h2></div>
     ${cats.length || inCats.length ? `<div class="tbl-wrap"><table class="eqcols"><thead><tr><th>Categoria</th><th class="r">Budget annuale</th><th class="r">Effettivo</th><th class="r">Residuo</th></tr></thead><tbody>${budgetSection('budget-y', 'Entrate previste', totIn, 4, inRows)}${expSecs}${budgetSection('budget-y', 'Investimenti (PAC)', totPac, 4, pacRows)}</tbody>
       <tfoot><tr><td><b>Risparmio previsto</b><small class="muted money" style="display:block;font-size:.75rem">Entrate ${money0(totIn)} − spese ${money0(totB)}${totPac ? ' − PAC ' + money0(totPac) : ''}</small></td><td class="r num" colspan="3"><b class="${sav < 0 ? 'neg' : 'pos'}">${money0(sav)}</b></td></tr></tfoot></table></div>` : `<div class="empty"><p>Crea prima le categorie nelle impostazioni.</p></div>`}
