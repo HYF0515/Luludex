@@ -1342,7 +1342,7 @@ html[data-look="b"] body #view .todo>b{font-family:var(--f-body)!important;font-
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '181'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '182'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -2724,7 +2724,9 @@ const ptInMonth = ym => { const [a, b] = monthBounds(ym); return S.packages.filt
 const pkgStatus = p => { const today = todayISO(), end = pkgEnd(p); if (p.kind === 'pt' && +p.lessons && pkgDone(p) >= +p.lessons) return 'completato'; if (end && end < today) return 'scaduto'; if (p.startDate && p.startDate > today) return 'futuro'; return 'attivo'; };
 const pkgOpen = p => ['attivo', 'futuro'].includes(pkgStatus(p));
 const pkgShort = p => p.kind === 'coaching' ? `Coaching ${p.months} mesi` : isLessonPack(p) ? `PT ${+p.lessons || 0} lezioni` : `PT ${p.months} mesi`;
-const pkgLabel = p => p.kind === 'coaching' || isLessonPack(p) ? pkgShort(p) : `PT ${p.months} mesi · ${p.perWeek} a settimana`;
+const pkgLabel = p => p.kind === 'coaching' ? pkgShort(p) : isLessonPack(p) ? pkgShort(p) + (+p.perWeek ? ` · ${p.perWeek} a settimana` : '') : `PT ${p.months} mesi · ${p.perWeek} a settimana`;
+// lezioni a settimana: quelle scritte nel pacchetto; per i vecchi pacchetti a lezioni senza il dato, ricavate dal ritmo effettivo (1, 2 o 3)
+const pkgPerWeek = p => +p.perWeek > 0 ? +p.perWeek : isLessonPack(p) ? Math.min(3, Math.max(1, Math.round(lessonPace(p) / 4.33))) : 1;
 // Abbonamento PT condiviso: un secondo cliente (sharedId) usa le lezioni dell'abbonamento del titolare
 const pkgShared = (p, id) => p.kind === 'pt' && !!p.sharedId && p.sharedId === id;
 const pkgPeople = p => [p.clientId, p.kind === 'pt' ? p.sharedId : ''].filter(Boolean);
@@ -3193,7 +3195,7 @@ function pkgForm(p, clientId, preset) {
       { id: 'clientId', label: 'Cliente', type: 'select', value: p.clientId, options: clientChoices(p.clientId) },
       { id: 'kind', type: 'seg', label: 'Tipo', value: p.kind, options: [{ v: 'pt', l: 'PT' }, { v: 'coaching', l: 'Coaching' }] },
       { id: 'sharedId', label: 'Condiviso con (facoltativo)', type: 'select', value: p.sharedId || '', options: clientChoices(p.sharedId, '— Nessuno, solo il titolare —'), tip: 'Le lezioni dell\'altra persona vengono contate in questo abbonamento.' },
-      [{ id: 'months', label: 'Durata', type: 'select', value: String(+p.months || 0), options: monthOpts(p.kind) }, { id: 'perWeek', label: 'Lezioni a settimana', type: 'select', value: String(p.perWeek || 1), options: [{ v: '1', l: '1 a settimana' }, { v: '2', l: '2 a settimana' }] }],
+      [{ id: 'months', label: 'Durata', type: 'select', value: String(+p.months || 0), options: monthOpts(p.kind) }, { id: 'perWeek', label: 'Lezioni a settimana', type: 'select', value: String(p.id || renewing ? pkgPerWeek(p) : p.perWeek || 1), options: [{ v: '1', l: '1 a settimana' }, { v: '2', l: '2 a settimana' }, { v: '3', l: '3 a settimana' }] }],
       [{ id: 'startDate', label: 'Data di inizio', type: 'date', value: p.startDate || todayISO(), required: true }, { id: 'endDate', label: 'Data di scadenza', type: 'date', value: pkgEnd(p), hint: 'Proposta in base alla durata. Puoi cambiarla.' }],
       [{ id: 'lessons', label: 'Lezioni incluse', num: true, value: p.lessons ?? pkgLessons(p.months, p.perWeek), hint: 'A mesi: mesi × 4 × lezioni a settimana. Puoi cambiarlo.' }, { id: 'price', label: 'Prezzo del pacchetto (€)', num: true, value: p.price ?? '', placeholder: '0,00' }],
       ...(+p.prevPaid ? [[{ id: 'prevPaid', label: 'Già pagato prima di Luludex (€)', num: true, value: +p.prevPaid, hint: 'Importato dall\'Excel. I pagamenti nuovi si registrano con “Registra pagamento”.' }]] : []),
@@ -3205,7 +3207,7 @@ function pkgForm(p, clientId, preset) {
       showField(form, 'lessons', pt); showField(form, 'done', pt); showField(form, 'sharedId', pt);
       const ms = form.elements.months;
       if (ms.dataset.kind !== v.kind) { const keep = ms.value; ms.innerHTML = monthOpts(v.kind).map(o => `<option value="${o.v}">${o.l}</option>`).join(''); ms.value = PKG_MONTHS[v.kind].includes(+keep) ? keep : String(PKG_MONTHS[v.kind][0]); ms.dataset.kind = v.kind; }
-      const lp = pt && ms.value === '0'; showField(form, 'perWeek', pt && !lp); showField(form, 'endDate', !lp);
+      const lp = pt && ms.value === '0'; showField(form, 'perWeek', pt); showField(form, 'endDate', !lp);
       if (nm === 'lessons') form.dataset.lessonsTouched = '1';
       if (['months', 'perWeek', 'kind'].includes(nm) && !form.dataset.lessonsTouched && !lp) form.elements.lessons.value = pkgLessons(ms.value, v.perWeek);
       if (nm === 'endDate') form.dataset.endTouched = '1';
@@ -3223,7 +3225,7 @@ function pkgForm(p, clientId, preset) {
     async onSubmit(v) {
       const pt = v.kind === 'pt', lp = pt && v.months === '0', n = x => { const k = parseNum(x); return Number.isFinite(k) ? k : 0; };
       const byMonth = pt ? pkgByMonth(p) : {}, prevDone = pt ? Math.max(0, Math.round(n(v.done))) : 0, log = [];
-      const doc = { ...strip(p), byMonth, prevDone, clientId: v.clientId, sharedId: pt ? (v.sharedId || '') : '', kind: v.kind, months: +v.months, perWeek: pt && !lp ? +v.perWeek : 0, lessons: pt ? Math.round(n(v.lessons)) : 0, startDate: v.startDate, endDate: lp ? '' : v.endDate, price: Math.round(n(v.price) * 100) / 100, notes: v.notes.trim(), log, createdAt: p.createdAt || Date.now() };
+      const doc = { ...strip(p), byMonth, prevDone, clientId: v.clientId, sharedId: pt ? (v.sharedId || '') : '', kind: v.kind, months: +v.months, perWeek: pt ? +v.perWeek : 0, lessons: pt ? Math.round(n(v.lessons)) : 0, startDate: v.startDate, endDate: lp ? '' : v.endDate, price: Math.round(n(v.price) * 100) / 100, notes: v.notes.trim(), log, createdAt: p.createdAt || Date.now() };
       if (v.prevPaid != null) { const pp = Math.round(n(v.prevPaid) * 100) / 100; if (pp > 0) doc.prevPaid = pp; else delete doc.prevPaid; }
       const ok = await put('packages', p.id || uid(), doc); ok && toast(isNew ? 'Pacchetto aggiunto' : 'Pacchetto aggiornato'); return ok;
     },
@@ -3649,7 +3651,7 @@ VIEWS.budget = () => {
 
 // ---------- Previsione delle entrate dagli abbonamenti ----------
 // Per ogni cliente attivo prende l'ultimo abbonamento PT e l'ultimo Coaching, stima quando finisce
-// (scadenza, oppure per i pacchetti a lezioni il ritmo delle lezioni degli ultimi mesi) e ipotizza
+// (scadenza, oppure per i pacchetti a lezioni lezioni ÷ lezioni a settimana dalla data di inizio) e ipotizza
 // che venga rinnovato con la stessa durata e lo stesso prezzo, pagato all'inizio del rinnovo.
 function lessonPace(p) {
   // lezioni al mese del cliente: tutte le lezioni dei suoi pacchetti PT a lezioni (non solo dell'ultimo),
@@ -3696,24 +3698,25 @@ function renewalForecast(year, rate = 1, vrate = 1) {
     if (!(+p.price > 0)) continue;
     // chi ha finito da più di 60 giorni senza rinnovare si considera un cliente che ha smesso
     if (!pkgOpen(p) && !toRenew(p)) continue;
-    const lp = isLessonPack(p), pace = lp ? lessonPace(p) : 0;
-    let end;
-    if (lp) { const left = Math.max(0, (+p.lessons || 0) - pkgDone(p)); end = left ? addWorkMonths(today, left / pace) : today; }
-    else end = pkgEnd(p) || today;
-    const dur = lp ? Math.max(0.5, (+p.lessons || 1) / pace) : (+p.months || 1);
+    // pacchetti a lezioni: durano lezioni ÷ lezioni a settimana, in settimane dalla data di inizio
+    // (agosto e la seconda metà di dicembre non contano); poi rinnovo una settimana dopo, e così via
+    const lp = isLessonPack(p), pw = lp ? pkgPerWeek(p) : 0, days = lp ? Math.max(7, Math.round((+p.lessons || 1) / pw * 7)) : 0;
+    const end = lp ? addWorkDays(openDay(p.startDate || today), days) : pkgEnd(p) || today;
+    const dur = +p.months || 1;
     // di solito si rinnova e si paga con circa una settimana di ritardo dopo la scadenza
     // abbonamenti a scadenza: rinnovo alla scadenza + una settimana, sempre (anche in agosto e a dicembre);
     // pacchetti a lezioni: in chiusura non si fanno lezioni, quindi il pacchetto dura di più e si rinnova alla riapertura
     const due = d => lp ? openDay(d) : d;
-    let next = due(addDays(end, 1 + RENEW_DELAY) < today ? today : addDays(end, 1 + RENEW_DELAY)), guard = 0;
+    const first = addDays(end, lp ? RENEW_DELAY : 1 + RENEW_DELAY);
+    let next = due(first < today ? (lp ? addDays(today, RENEW_DELAY) : today) : first), guard = 0;
     const dates = [];
     while (next <= yEnd && guard++ < 60) {
       if (next.slice(0, 4) === String(year)) { const m = months[+next.slice(5, 7) - 1]; m[p.kind === 'coaching' ? 'coaching' : 'pt'] += (+p.price) * rate; if (p.kind === 'coaching') m.nCo += rate; dates.push(next); }
-      next = due(addDays(lp ? addWorkMonths(next, dur) : addMonthsISO(next, dur), RENEW_DELAY));
+      next = due(addDays(lp ? addWorkDays(next, days) : addMonthsISO(next, dur), RENEW_DELAY));
     }
     // lezioni al mese che il cliente continua a fare (per confrontarle con l'obiettivo di lezioni PT)
-    if (dates.length && p.kind === 'pt') { const lpm = lp ? pace : (+p.lessons && +p.months ? +p.lessons / +p.months : (+p.perWeek || 1) * 4); months.forEach((m, i) => { m.nLez += lpm * rate * WORK_MONTH[i]; }); }
-    if (dates.length) rows.push({ kind: p.kind, name: byId('clients', p.clientId)?.name || '', what: `${pkgShort(p)} · ${money0(+p.price)}${lp ? ` · circa ${String(Math.round(pace * 10) / 10).replace('.', ',')} lezioni al mese` : ''}`, dates, amount: dates.length * (+p.price) * rate });
+    if (dates.length && p.kind === 'pt') { const lpm = lp ? pw * 4.33 : (+p.lessons && +p.months ? +p.lessons / +p.months : (+p.perWeek || 1) * 4); months.forEach((m, i) => { m.nLez += lpm * rate * WORK_MONTH[i]; }); }
+    if (dates.length) rows.push({ kind: p.kind, name: byId('clients', p.clientId)?.name || '', what: `${pkgShort(p)} · ${money0(+p.price)}${lp ? ` · ${pw} a settimana${+p.perWeek ? '' : ' (stimate dalle lezioni fatte)'}` : ''}`, dates, amount: dates.length * (+p.price) * rate });
   }
   // Visite di controllo: stesse regole degli alert (3 settimane dopo la prima visita, 5 dopo un controllo,
   // oppure la data "Prossimo controllo"); poi un controllo ogni 5 settimane. Chi è in ritardo di oltre 8 settimane ha smesso.
