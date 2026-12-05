@@ -1033,6 +1033,7 @@ table.eqcols td.r>.input{width:100%;max-width:92px;margin-left:auto;display:bloc
 .lock-pad .lk-bio[hidden]{display:none}
 .lock .brand-mark{transform:scale(1.2)}
 .pk-share{display:block;font-size:.8rem;color:var(--fg);line-height:1.4}
+.act-prev{display:block;font-size:.75rem;margin-top:3px;white-space:nowrap}.act-prev b{font-weight:600;color:var(--fg)}
 .fld-tip{display:block;font-size:.76rem;margin-top:4px;line-height:1.35}
 
 /* ================= v146 · Restyling "Palestra" (palette Nerazzurra 2.0) e regole tipografiche ================= */
@@ -1338,7 +1339,7 @@ html[data-look="b"] body #view .todo>b{font-family:var(--f-body)!important;font-
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '165'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '166'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -3518,14 +3519,14 @@ function monthActivity(ym) {
   };
 }
 function activityPanel(ym) {
-  const tg = monthTargets(ym), act = monthActivity(ym), isCur = ym === ymOf(todayISO());
+  const tg = monthTargets(ym), act = monthActivity(ym), isCur = ym === ymOf(todayISO()), py = +ym.slice(0, 4) - 1, prev = monthActivity(py + ym.slice(4));
   const activeCoach = S.packages.filter(p => p.kind === 'coaching' && p.startDate && p.startDate <= monthBounds(ym)[1] && pkgEnd(p) >= monthBounds(ym)[0]).length;
   const rows = TARGETS.map(t => {
     const goal = +tg[t.k] || 0, done = act[t.k], r = goal ? done / goal : 0;
     const cls = goal && r >= 1 ? 'done' : '';
     return `<tr><td><b>${t.l}</b>
       ${goal ? `<div class="bar ${cls}" style="margin-top:8px"><i style="width:${Math.min(100, r * 100).toFixed(1)}%"></i></div>` : ''}</td>
-      <td class="r"><input class="input num" style="text-align:right" id="tg-${t.k}" data-target="${t.k}" data-ym="${ym}" inputmode="numeric" placeholder="—" value="${goal || ''}" aria-label="Obiettivo ${t.l}"></td>
+      <td class="r"><input class="input num" style="text-align:right" id="tg-${t.k}" data-target="${t.k}" data-ym="${ym}" inputmode="numeric" placeholder="—" value="${goal || ''}" aria-label="Obiettivo ${t.l}"><small class="muted act-prev">Nel ${py}: <b class="num">${prev[t.k]}</b></small></td>
       <td class="r num"><b>${done}</b></td>
       <td class="r num ${goal && done >= goal ? 'pos' : ''}">${goal ? (done >= goal ? 'Raggiunto' + (done > goal ? ` (+${done - goal})` : '') : `<span class="todo"><b>${goal - done}</b><small>da fare</small></span>`) : '<span class="muted">—</span>'}</td></tr>`;
   }).join('');
@@ -3539,10 +3540,11 @@ function activityYearPanel(year) {
   for (let m = 1; m <= 12; m++) { const g = monthTargets(year + '-' + pad(m)); TARGETS.forEach(t => { sumM[t.k] += +g[t.k] || 0; }); }
   const yt = (S.settings.targetsYear || {})[year] || {};
   ms.forEach(ym => { const a = monthActivity(ym); TARGETS.forEach(t => { tot[t.k] += a[t.k]; }); });
+  const py = +year - 1, prev = {}; TARGETS.forEach(t => { prev[t.k] = 0; }); for (let m = 1; m <= 12; m++) { const a = monthActivity(py + '-' + pad(m)); TARGETS.forEach(t => { prev[t.k] += a[t.k]; }); }
   TARGETS.forEach(t => { goal[t.k] = +yt[t.k] > 0 ? +yt[t.k] : sumM[t.k]; });
   return `<section class="panel"><div class="panel-h"><h2>Attività nel ${year}</h2></div>
     <div class="tbl-wrap"><table class="eqcols"><thead><tr><th>Attività</th><th class="r">Obiettivo</th><th class="r">Fatte</th><th class="r">Stato</th></tr></thead><tbody>
-    ${TARGETS.map(t => { const g = goal[t.k], d = tot[t.k], r = g ? d / g : 0; return `<tr><td><b>${t.l}</b>${g ? `<div class="bar ${r >= 1 ? 'done' : ''}" style="margin-top:8px"><i style="width:${Math.min(100, r * 100).toFixed(1)}%"></i></div>` : ''}</td><td class="r"><input class="input num" style="text-align:right" id="tgy-${t.k}" data-target-year="${t.k}" data-year="${year}" inputmode="numeric" placeholder="${sumM[t.k] || '—'}" value="${+yt[t.k] > 0 ? +yt[t.k] : ''}" aria-label="Obiettivo annuale ${t.l}"></td><td class="r num"><b>${d}</b></td><td class="r num ${g && d >= g ? 'pos' : ''}">${g ? (d >= g ? 'Raggiunto' + (d > g ? ` (+${d - g})` : '') : `<span class="todo"><b>${g - d}</b><small>da fare</small></span>`) : '<span class="muted">—</span>'}</td></tr>`; }).join('')}
+    ${TARGETS.map(t => { const g = goal[t.k], d = tot[t.k], r = g ? d / g : 0; return `<tr><td><b>${t.l}</b>${g ? `<div class="bar ${r >= 1 ? 'done' : ''}" style="margin-top:8px"><i style="width:${Math.min(100, r * 100).toFixed(1)}%"></i></div>` : ''}</td><td class="r"><input class="input num" style="text-align:right" id="tgy-${t.k}" data-target-year="${t.k}" data-year="${year}" inputmode="numeric" placeholder="${sumM[t.k] || '—'}" value="${+yt[t.k] > 0 ? +yt[t.k] : ''}" aria-label="Obiettivo annuale ${t.l}"><small class="muted act-prev">Nel ${py}: <b class="num">${prev[t.k]}</b></small></td><td class="r num"><b>${d}</b></td><td class="r num ${g && d >= g ? 'pos' : ''}">${g ? (d >= g ? 'Raggiunto' + (d > g ? ` (+${d - g})` : '') : `<span class="todo"><b>${g - d}</b><small>da fare</small></span>`) : '<span class="muted">—</span>'}</td></tr>`; }).join('')}
     </tbody></table></div></section>`;
 }
 // Budget di una categoria in un mese: quello specifico del mese se c'è, altrimenti il predefinito.

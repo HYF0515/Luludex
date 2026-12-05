@@ -3,7 +3,7 @@
 // e intanto vengono ricontrollati sul server in sottofondo. Ogni versione nuova cambia questo file:
 // il telefono la scarica tutta all'apertura e l'app si ricarica da sola (vedi 'controllerchange' in index.html).
 // Le chiamate a Firebase non passano mai dalla cache.
-const CACHE = 'luludex-v165';
+const CACHE = 'luludex-v166';
 const SHELL = ['./', 'index.html', 'config.js', 'vendor/firebase-app-compat.js', 'vendor/firebase-auth-compat.js', 'vendor/firebase-firestore-compat.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
