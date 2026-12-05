@@ -1342,7 +1342,7 @@ html[data-look="b"] body #view .todo>b{font-family:var(--f-body)!important;font-
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '172'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '173'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -3634,7 +3634,7 @@ VIEWS.budget = () => {
   <div class="head with-nav"><div><div class="eyebrow"><span class="lbl-long">Budget mensile</span><span class="lbl-short">Budget</span></div><h1>${ymLabel(ym)}</h1></div><div class="head-actions">${eyeBtn()}${monthNav('budgetMonth')}</div></div>
   <div class="budget-mode-row">${budgetModeSeg()}</div>
   ${budgetHero(totIn, st.inc, totB, st.exp, totPac, pacs.reduce((x, h) => x + (actualIn('pac:' + h.id, ym) || 0), 0))}
-  <div class="prop-actions"><button class="btn small" data-act="budget-all">Imposta per tutti i mesi</button></div>
+  <div class="prop-actions"><button class="btn small" data-act="budget-all">Imposta per tutti i mesi</button>${S.ui.scope === 'personale' ? '' : `<button class="btn small" data-act="fc-open" data-ym="${ym}">Previsione rinnovi PT</button>`}</div>
   ${S.ui.scope === 'personale' ? '' : activityPanel(ym)}
   <section class="panel"><div class="panel-h"><h2>Per categoria</h2></div>
     ${cats.length || inCats.length ? `<div class="tbl-wrap"><table class="eqcols"><thead><tr><th>Categoria</th><th class="r">Budget</th><th class="r">Nel ${prevY}</th></tr></thead><tbody>${budgetSection('budget', 'Entrate previste', totIn, 3, inRows)}${expSecs}${budgetSection('budget', 'Investimenti (PAC)', totPac, 3, pacRows)}</tbody>
@@ -3682,12 +3682,14 @@ function renewalForecast(year, rate = 1, vrate = 1) {
     else end = pkgEnd(p) || today;
     const dur = lp ? Math.max(0.5, (+p.lessons || 1) / pace) : (+p.months || 1);
     // di solito si rinnova e si paga con circa una settimana di ritardo dopo la scadenza
-    // in agosto e da metà dicembre non si paga: il rinnovo slitta alla riapertura
-    let next = openDay(addDays(end, 1 + RENEW_DELAY) < today ? today : addDays(end, 1 + RENEW_DELAY)), guard = 0;
+    // abbonamenti a scadenza: rinnovo alla scadenza + una settimana, sempre (anche in agosto e a dicembre);
+    // pacchetti a lezioni: in chiusura non si fanno lezioni, quindi il pacchetto dura di più e si rinnova alla riapertura
+    const due = d => lp ? openDay(d) : d;
+    let next = due(addDays(end, 1 + RENEW_DELAY) < today ? today : addDays(end, 1 + RENEW_DELAY)), guard = 0;
     const dates = [];
     while (next <= yEnd && guard++ < 60) {
       if (next.slice(0, 4) === String(year)) { const m = months[+next.slice(5, 7) - 1]; m[p.kind === 'coaching' ? 'coaching' : 'pt'] += (+p.price) * rate; if (p.kind === 'coaching') m.nCo += rate; dates.push(next); }
-      next = openDay(addDays(lp ? addWorkMonths(next, dur) : addMonthsISO(next, dur), RENEW_DELAY));
+      next = due(addDays(lp ? addWorkMonths(next, dur) : addMonthsISO(next, dur), RENEW_DELAY));
     }
     // lezioni al mese che il cliente continua a fare (per confrontarle con l'obiettivo di lezioni PT)
     if (dates.length && p.kind === 'pt') { const lpm = lp ? pace : (+p.lessons && +p.months ? +p.lessons / +p.months : (+p.perWeek || 1) * 4); months.forEach((m, i) => { m.nLez += lpm * rate * WORK_MONTH[i]; }); }
@@ -3727,11 +3729,31 @@ function forecastHTML(year, rate) {
     ${rows.map(x => `<div class="fc-row"><span><b>${esc(x.name)}</b><small class="muted">${esc(x.what)}</small><small class="muted">Rinnovi: ${(() => { const c = {}; x.dates.forEach(d => { const m = MESI_B[+d.slice(5, 7) - 1]; c[m] = (c[m] || 0) + 1; }); return Object.entries(c).map(([m, n]) => n > 1 ? m + ' ×' + n : m).join(', '); })()}</small></span><b class="num">${money0(x.amount)}</b></div>`).join('')}
     </details>`;
 }
-function forecastForm() {
-  const year = S.ui.budgetYear, pctOpts = [['1', 'Tutti (100%)'], ['0.9', '9 su 10 (90%)'], ['0.8', '8 su 10 (80%)'], ['0.7', '7 su 10 (70%)'], ['0.6', '6 su 10 (60%)'], ['0.5', 'Metà (50%)']].map(([v, l]) => ({ v, l }));
+function forecastForm(ym) {
+  const year = ym ? ym.slice(0, 4) : S.ui.budgetYear, pctOpts = [['1', 'Tutti (100%)'], ['0.9', '9 su 10 (90%)'], ['0.8', '8 su 10 (80%)'], ['0.7', '7 su 10 (70%)'], ['0.6', '6 su 10 (60%)'], ['0.5', 'Metà (50%)']].map(([v, l]) => ({ v, l }));
+  const intro = `<p class="muted" style="margin:0;font-size:.86rem">Abbonamenti PT dei clienti attuali rinnovati e pagati una settimana dopo la scadenza, con stessa durata e prezzo. Per i pacchetti a lezioni (senza scadenza) ad agosto e da metà dicembre non si contano lezioni.</p>`;
+  if (ym) {
+    const mi = +ym.slice(5, 7) - 1;
+    const html = rate => { const { months, rows } = renewalForecast(year, rate, 1), list = rows.filter(x => x.kind === 'pt' && x.dates.some(d => d.slice(0, 7) === ym)), v = months[mi].pt, old = monthBudget('c-pt', ym);
+      return `<div class="pk-row" style="margin-bottom:8px"><span>Rinnovi PT previsti a ${MESI[mi].toLowerCase()}</span><b class="num">${money0(v)}</b></div>${old ? `<small class="muted">Ora nel budget: ${money0(old)}</small>` : ''}
+        ${list.length ? list.map(x => { const n = x.dates.filter(d => d.slice(0, 7) === ym); return `<div class="fc-row"><span><b>${esc(x.name)}</b><small class="muted">${esc(x.what)}</small><small class="muted">Rinnovo previsto il ${n.map(dShort).join(', ')}</small></span><b class="num">${money0(x.amount / x.dates.length * n.length)}</b></div>`; }).join('') : `<p class="muted" style="margin:8px 0 0">Nessun rinnovo PT previsto in questo mese.</p>`}`; };
+    openForm({
+      title: `Rinnovi PT · ${ymLabel(ym)}`, intro,
+      fields: [{ id: 'rate', type: 'select', label: 'Rinnovi PT da contare', value: '0.9', options: pctOpts }, { id: 'out', type: 'html', html: html(.9) }],
+      onChange(v) { const o = document.getElementById('fld-out'); if (o) o.innerHTML = html(+v.rate); },
+      submitLabel: 'Usa come entrata prevista PT',
+      async onSubmit(v) {
+        const val = Math.round(renewalForecast(year, +v.rate, 1).months[mi].pt), all = { ...(S.settings.budgetsMonth || {}) };
+        all[ym] = { ...(all[ym] || {}), 'c-pt': val };
+        const ok = await saveSettings({ budgetsMonth: all });
+        ok && toast(`Entrate previste di PT di ${ymLabel(ym)}: ${money0(val)}`);
+        return ok;
+      }
+    });
+    return;
+  }
   openForm({
-    title: `Previsione PT ${year}`,
-    intro: `<p class="muted" style="margin:0;font-size:.86rem">Abbonamenti PT dei clienti attuali rinnovati e pagati una settimana dopo la scadenza, con stessa durata e prezzo. Agosto e da metà dicembre si è chiusi.</p>`,
+    title: `Previsione PT ${year}`, intro,
     fields: [
       { id: 'rate', type: 'select', label: 'Rinnovi PT da contare', value: '0.9', options: pctOpts },
       { id: 'out', type: 'html', html: forecastHTML(year, .9) }
@@ -5101,7 +5123,7 @@ document.addEventListener('click', e => {
   if (a === 'import') return importModal();
   if (a === 'export') return exportCSV();
   if (a === 'export-xlsx') return exportForm();
-  if (a === 'fc-open') return forecastForm();
+  if (a === 'fc-open') return forecastForm(t.dataset.ym);
   if (a === 'backup') return backup();
   if (a === 'del-demo') return deleteDemo(t);
   if (a === 'imp-reset') { IMP.rows = []; return renderImport(); }
