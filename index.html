@@ -1342,7 +1342,7 @@ html[data-look="b"] body #view .todo>b{font-family:var(--f-body)!important;font-
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '178'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '179'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -4656,11 +4656,11 @@ function exportForm() {
   const today = todayISO(), y = today.slice(0, 4), ym = ymOf(today);
   const first = S.transactions.reduce((m, t) => t.date && t.date < m ? t.date : m, today);
   const pm = ymOf(addDays(ym + '-01', -1));
-  const P = { mese: [ym + '-01', today], mprec: [pm + '-01', lastDayOf(pm)], anno: [y + '-01-01', today], aprec: [(+y - 1) + '-01-01', (+y - 1) + '-12-31'], tutto: [first, today] };
+  const P = { mese: [ym + '-01', today], mprec: [pm + '-01', lastDayOf(pm)], anno: [y + '-01-01', today], aprec: [(+y - 1) + '-01-01', (+y - 1) + '-12-31'], anext: [(+y + 1) + '-01-01', (+y + 1) + '-12-31'], tutto: [first, today] };
   openForm({
     title: 'Esporta in Excel',
     fields: [
-      { id: 'per', type: 'select', label: 'Periodo', value: 'anno', options: [{ v: 'mese', l: 'Questo mese' }, { v: 'mprec', l: 'Mese scorso' }, { v: 'anno', l: 'Quest\'anno' }, { v: 'aprec', l: 'Anno scorso' }, { v: 'tutto', l: 'Tutto' }, { v: 'pers', l: 'Scegli le date' }] },
+      { id: 'per', type: 'select', label: 'Periodo', value: 'anno', options: [{ v: 'mese', l: 'Questo mese' }, { v: 'mprec', l: 'Mese scorso' }, { v: 'anno', l: 'Quest\'anno' }, { v: 'aprec', l: 'Anno scorso' }, { v: 'anext', l: 'Anno prossimo (budget ' + (+y + 1) + ')' }, { v: 'tutto', l: 'Tutto' }, { v: 'pers', l: 'Scegli le date' }] },
       [{ id: 'from', label: 'Dal', type: 'date', value: P.anno[0], required: true }, { id: 'to', label: 'Al', type: 'date', value: P.anno[1], required: true }]
     ],
     onChange(v, form, ev) { if (ev?.target?.name === 'per' && P[v.per]) { form.elements.from.value = P[v.per][0]; form.elements.to.value = P[v.per][1]; } else if (ev && ['from', 'to'].includes(ev.target?.name)) form.elements.per.value = 'pers'; },
@@ -4669,13 +4669,15 @@ function exportForm() {
     async onSubmit(v) { await exportXLSX(v.from, v.to); return true; }
   });
 }
+// Budget del mese per l'export: 1/12 del budget annuale scritto a mano, altrimenti quello del mese
+const monthPlan = (id, ym) => { const a = +yearBudgets(ym.slice(0, 4))[id]; return a > 0 ? a / 12 : planValue(id, ym); };
 // Budget di una categoria tra due date: budget dei mesi interi, in proporzione ai giorni per i mesi presi in parte
 function budgetBetween(id, from, to) {
   let t = 0, ym = ymOf(from);
   while (ym <= ymOf(to)) {
     const a = ym + '-01', b = lastDayOf(ym), s0 = from > a ? from : a, e0 = to < b ? to : b, days = +b.slice(8);
     const n = Math.round((new Date(e0 + 'T12:00:00') - new Date(s0 + 'T12:00:00')) / 864e5) + 1;
-    t += monthBudget(id, ym) * n / days;
+    t += monthPlan(id, ym) * n / days;
     ym = ymOf(addDays(b, 1));
   }
   return t;
@@ -4708,7 +4710,7 @@ async function exportXLSX(from = '0000-01-01', to = '9999-12-31') {
       const a = r2(act[kind + ':' + (c?.id || '')]), b = c ? r2(budgetBetween(c.id, from, to)) : 0;
       if (!a && !b) return; tot[kind][0] += a; tot[kind][1] += b;
       const diff = kind === 'in' ? a - b : b - a;
-      rows.push({ 'Tipo': tipo, 'Ambito': amb, 'Categoria': c ? c.name : 'Senza categoria', 'Effettivo (€)': a, 'Budget (€)': b || '', 'Scostamento (€)': b ? r2(diff) : '', '% del budget': b ? Math.round(a / b * 1000) / 10 : '', 'Esito': !b ? 'Nessun budget' : kind === 'in' ? (a >= b ? 'Sopra la previsione' : 'Sotto la previsione') : (a > b ? 'Oltre il budget' : 'Entro il budget') });
+      rows.push({ 'Tipo': tipo, 'Ambito': amb, 'Categoria': c ? c.name : 'Senza categoria', 'Effettivo (€)': a, 'Budget (€)': b || '', 'Scostamento (€)': b ? r2(diff) : '', '% del budget': b ? Math.round(a / b * 1000) / 10 : '', 'Esito': from > todayISO() ? '' : !b ? 'Nessun budget' : kind === 'in' ? (a >= b ? 'Sopra la previsione' : 'Sotto la previsione') : (a > b ? 'Oltre il budget' : 'Entro il budget') });
     };
     catsOf('entrata').forEach(c => row('Entrata', '', c, 'in')); if (act['in:']) row('Entrata', '', null, 'in');
     [['lavoro', 'Lavoro'], ['personale', 'Personale']].forEach(([sc, l]) => catsOf('spesa').filter(c => catScope(c) === sc).forEach(c => row('Spesa', l, c, 'out')));
@@ -4721,6 +4723,25 @@ async function exportXLSX(from = '0000-01-01', to = '9999-12-31') {
     rows.push({}, { 'Tipo': `Periodo dal ${from.split('-').reverse().join('/')} al ${to.split('-').reverse().join('/')}. Scostamento positivo = a favore (spese sotto il budget, entrate sopra la previsione). Budget dei mesi presi in parte calcolato in proporzione ai giorni.` });
     add('Budget vs effettivo', rows, { 'Categoria': '' });
     const ws = wb.Sheets['Budget vs effettivo']; ws['!cols'] = [10, 10, 26, 14, 14, 16, 13, 20].map(w => ({ wch: w }));
+  }
+  for (let yy = +from.slice(0, 4); yy <= +to.slice(0, 4) && from !== '0000-01-01'; yy++) {
+    const Y = String(yy), M = MESI_B, rows = [];
+    const line = (tipo, amb, name, id) => {
+      const o = { 'Tipo': tipo, 'Ambito': amb, 'Voce': name }; let any = false;
+      M.forEach((m, i) => { const v = r2(planValue(id, Y + '-' + pad(i + 1))); o[m] = v || ''; if (v) any = true; });
+      const own = +yearBudgets(Y)[id] > 0, tot = String(id).startsWith('pac:') ? M.reduce((a, m) => a + (+o[m] || 0), 0) : annualBudget(id, Y);
+      o['Totale anno'] = r2(tot) || ''; o['Note'] = own ? 'Totale annuale scritto a mano' : '';
+      if (any || tot) rows.push(o);
+    };
+    catsOf('entrata').forEach(c => line('Entrata', '', c.name, c.id));
+    [['lavoro', 'Lavoro'], ['personale', 'Personale']].forEach(([sc, l]) => catsOf('spesa').filter(c => catScope(c) === sc).forEach(c => line('Spesa', l, c.name, c.id)));
+    S.holdings.filter(h => pacOn(h) || M.some((m, i) => hasMonthOverride('pac:' + h.id, Y + '-' + pad(i + 1)))).forEach(h => line('PAC', '', h.name, 'pac:' + h.id));
+    const tg = {}, yt = (S.settings.targetsYear || {})[Y] || {};
+    TARGETS.forEach(t => { const o = { 'Tipo': 'Obiettivo', 'Ambito': '', 'Voce': t.l }; let sumM = 0; M.forEach((m, i) => { const v = +monthTargets(Y + '-' + pad(i + 1))[t.k] || 0; o[m] = v || ''; sumM += v; }); o['Totale anno'] = (+yt[t.k] > 0 ? +yt[t.k] : sumM) || ''; o['Note'] = +yt[t.k] > 0 ? 'Totale annuale scritto a mano' : ''; if (o['Totale anno']) tg[t.k] = o; });
+    if (!rows.length && !Object.keys(tg).length) continue;
+    if (Object.keys(tg).length) rows.push({}, ...Object.values(tg));
+    add('Budget ' + Y, rows, { 'Voce': '' });
+    wb.Sheets['Budget ' + Y]['!cols'] = [9, 10, 24, ...M.map(() => 9), 12, 26].map(w => ({ wch: w }));
   }
   add('Conti', conti, { 'Nome': '' });
   add('Categorie', cats, { 'Nome': '' });
