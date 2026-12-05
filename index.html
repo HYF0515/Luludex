@@ -1036,7 +1036,7 @@ table.eqcols td.r>.input{width:100%;max-width:92px;margin-left:auto;display:bloc
 .act-prev{display:block;font-size:.75rem;margin-top:3px;white-space:nowrap}.act-prev b{font-weight:600;color:var(--fg)}
 .fc-det{margin-top:12px}.fc-det summary{cursor:pointer;font-weight:600;padding:6px 0}
 .fc-row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.fc-row>span{display:flex;flex-direction:column;min-width:0}.fc-row small{font-size:.76rem}
-.fc-tbl{font-size:.86rem}.fc-tbl th{letter-spacing:0;font-size:.66rem}.fc-tbl>thead>tr>th:first-child{width:18%!important}.fc-cat>thead>tr>th:first-child{width:31%!important}
+.fc-tbl{font-size:.86rem}.fc-tbl th{letter-spacing:0;font-size:.66rem}.fc-tbl>thead>tr>th:first-child{width:18%!important}.fc-cat>thead>tr>th:first-child{width:40%!important}
 .fld-tip{display:block;font-size:.76rem;margin-top:4px;line-height:1.35}
 
 /* ================= v146 · Restyling "Palestra" (palette Nerazzurra 2.0) e regole tipografiche ================= */
@@ -1342,7 +1342,7 @@ html[data-look="b"] body #view .todo>b{font-family:var(--f-body)!important;font-
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '170'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '171'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -3723,56 +3723,55 @@ function fcTargets(year) {
   return Array.from({ length: 12 }, (_, i) => { const g = monthTargets(year + '-' + pad(i + 1)), o = {};
     TARGETS.forEach(t => { const anyM = [...Array(12)].some((_, k) => +monthTargets(year + '-' + pad(k + 1))[t.k] > 0); o[t.k] = anyM ? (+g[t.k] || 0) : (+yt[t.k] || 0) * WORK_MONTH[i] / 10.5; }); return o; });
 }
-// Previsione completa: clienti attuali + quanto manca per arrivare agli obiettivi, ai prezzi fissi scritti a mano
-function fullForecast(year, rate, vrate, pr) {
-  const base = renewalForecast(year, rate, vrate), tg = fcTargets(year);
+// Previsione completa: PT dalle scadenze degli abbonamenti dei clienti attuali;
+// Coaching, visite di controllo e prime visite dagli obiettivi di attività, ai prezzi fissi scritti a mano
+function fullForecast(year, rate, pr) {
+  const base = renewalForecast(year, rate, 1), tg = fcTargets(year);
   const months = base.months.map((m, i) => {
-    const g = tg[i], gap = (goal, have) => Math.max(0, goal - have);
-    const x = { pt: m.pt, coaching: m.coaching, ctrl: m.ctrl, prima: 0 };
-    const add = { pt: gap(g.lezioni, m.nLez) * (pr.lezione || 0), coaching: gap(g.coaching, m.nCo) * (pr.coaching || 0), ctrl: gap(g.controlli, m.nCtrl) * (pr.controllo || 0), prima: g.prime * (pr.prima || 0) };
-    return { cur: x, obj: add, tot: Object.fromEntries(Object.keys(x).map(k => [k, x[k] + add[k]])), gapN: { lezioni: gap(g.lezioni, m.nLez), coaching: gap(g.coaching, m.nCo), controlli: gap(g.controlli, m.nCtrl), prime: g.prime } };
+    const g = tg[i], cur = { pt: m.pt, coaching: 0, ctrl: 0, prima: 0 };
+    const obj = { pt: 0, coaching: g.coaching * (pr.coaching || 0), ctrl: g.controlli * (pr.controllo || 0), prima: g.prime * (pr.prima || 0) };
+    return { cur, obj, tot: Object.fromEntries(Object.keys(cur).map(k => [k, cur[k] + obj[k]])), n: { coaching: g.coaching, controlli: g.controlli, prime: g.prime } };
   });
-  return { months, rows: base.rows, hasTargets: tg.some(g => TARGETS.some(t => g[t.k] > 0)) };
+  return { months, rows: base.rows.filter(x => x.kind === 'pt'), hasTargets: tg.some(g => g.coaching > 0 || g.controlli > 0 || g.prime > 0) };
 }
-function forecastHTML(year, rate, vrate, pr) {
-  const { months, rows, hasTargets } = fullForecast(year, rate, vrate, pr), S0 = o => o.pt + o.coaching + o.ctrl + o.prima;
+function forecastHTML(year, rate, pr) {
+  const { months, rows, hasTargets } = fullForecast(year, rate, pr), S0 = o => o.pt + o.coaching + o.ctrl + o.prima;
   const sum = (k, f) => months.reduce((a, m) => a + m[k][f], 0), cell = v => v ? money0(v) : '<span class="muted">—</span>';
   const curT = months.reduce((a, m) => a + S0(m.cur), 0), objT = months.reduce((a, m) => a + S0(m.obj), 0);
-  const cats = [['pt', 'PT', 'lezioni', 'lezione'], ['coaching', 'Coaching', 'coaching', 'coaching'], ['ctrl', 'Visite di controllo', 'controlli', 'controllo'], ['prima', 'Prime visite', 'prime', 'prima']];
-  const missing = cats.filter(([k, , g, p]) => months.some(m => m.gapN[g] > 0) && !(pr[p] > 0)).map(c => c[1]);
-  const cnt = k => [...new Set(rows.filter(x => k === 'ctrl' ? x.kind === 'ctrl' : x.kind !== 'ctrl').map(x => x.name))].length;
-  return `${!hasTargets ? `<p class="muted" style="margin:0 0 8px;font-size:.84rem">Nessun obiettivo di attività per il ${year}: la previsione usa solo i clienti attuali.</p>` : missing.length ? `<p class="neg" style="margin:0 0 8px;font-size:.84rem">Manca il prezzo per: ${missing.join(', ')}. Senza prezzo quella parte degli obiettivi non viene contata.</p>` : ''}
-    <div class="tbl-wrap"><table class="eqcols fc-tbl"><thead><tr><th>Mese</th><th class="r">Clienti attuali</th><th class="r">Obiettivi</th><th class="r">Totale</th></tr></thead><tbody>
+  const cats = [['pt', 'Lezioni PT', '', ''], ['coaching', 'Coaching', 'coaching', 'coaching'], ['ctrl', 'Visite di controllo', 'controlli', 'controllo'], ['prima', 'Prime visite', 'prime', 'prima']];
+  const missing = cats.filter(([, , g, p]) => g && months.some(m => m.n[g] > 0) && !(pr[p] > 0)).map(c => c[1]);
+  return `${!hasTargets ? `<p class="muted" style="margin:0 0 8px;font-size:.84rem">Nessun obiettivo di Coaching, controlli o prime visite per il ${year}: impostali nella tabella "Attività" del budget.</p>` : missing.length ? `<p class="neg" style="margin:0 0 8px;font-size:.84rem">Manca il prezzo per: ${missing.join(', ')}. Senza prezzo quella parte non viene contata.</p>` : ''}
+    <div class="tbl-wrap"><table class="eqcols fc-tbl"><thead><tr><th>Mese</th><th class="r">Abbonamenti PT</th><th class="r">Obiettivi</th><th class="r">Totale</th></tr></thead><tbody>
     ${months.map((m, i) => { const ym = year + '-' + pad(i + 1), old = ['c-pt', 'c-coaching', 'c-visita-ctrl', 'c-prima-visita'].reduce((a, id) => a + monthBudget(id, ym), 0); return `<tr><td>${MESI_B[i]}${old ? `<small class="muted money" style="display:block;font-size:.7rem">ora ${money0(old)}</small>` : ''}</td><td class="r num">${cell(S0(m.cur))}</td><td class="r num">${cell(S0(m.obj))}</td><td class="r num"><b>${money0(S0(m.tot))}</b></td></tr>`; }).join('')}
     </tbody><tfoot><tr><td><b>${year}</b></td><td class="r num"><b>${money0(curT)}</b></td><td class="r num"><b>${money0(objT)}</b></td><td class="r num"><b>${money0(curT + objT)}</b></td></tr></tfoot></table></div>
-    <div class="tbl-wrap" style="margin-top:12px"><table class="eqcols fc-tbl fc-cat"><thead><tr><th>Categoria</th><th class="r">Clienti attuali</th><th class="r">Obiettivi</th><th class="r">Totale</th></tr></thead><tbody>
-    ${cats.map(([k, l, g]) => { const gn = months.reduce((a, m) => a + m.gapN[g], 0); return `<tr><td>${l}${gn ? `<small class="muted" style="display:block;font-size:.7rem">+${Math.round(gn)} ${g === 'lezioni' ? 'lezioni' : g === 'coaching' ? 'coaching' : 'visite'}</small>` : ''}</td><td class="r num">${cell(sum('cur', k))}</td><td class="r num">${cell(sum('obj', k))}</td><td class="r num"><b>${money0(sum('tot', k))}</b></td></tr>`; }).join('')}
+    <div class="tbl-wrap" style="margin-top:12px"><table class="eqcols fc-tbl fc-cat"><thead><tr><th>Categoria</th><th class="r">Come</th><th class="r">Totale</th></tr></thead><tbody>
+    ${cats.map(([k, l, g, p]) => { const n = g ? months.reduce((a, m) => a + m.n[g], 0) : 0; return `<tr><td>${l}</td><td class="r"><small class="muted" style="font-size:.74rem">${g ? `${Math.round(n)} × ${pr[p] > 0 ? money0(pr[p]) : '—'}` : `rinnovi di ${new Set(rows.map(x => x.name)).size} clienti`}</small></td><td class="r num"><b>${money0(sum('tot', k))}</b></td></tr>`; }).join('')}
     </tbody></table></div>
-    <details class="fc-det"><summary>Clienti attuali (${cnt('pkg')} abbonamenti, ${cnt('ctrl')} in nutrizione)</summary>
-    ${rows.map(x => `<div class="fc-row"><span><b>${esc(x.name)}</b><small class="muted">${esc(x.what)}</small><small class="muted">${x.kind === 'ctrl' ? 'Controlli' : 'Rinnovi'}: ${(() => { const c = {}; x.dates.forEach(d => { const m = MESI_B[+d.slice(5, 7) - 1]; c[m] = (c[m] || 0) + 1; }); return Object.entries(c).map(([m, n]) => n > 1 ? m + ' ×' + n : m).join(', '); })()}</small></span><b class="num">${money0(x.amount)}</b></div>`).join('')}
-    </details>`;
+    ${rows.length ? `<details class="fc-det"><summary>Abbonamenti PT da rinnovare (${rows.length})</summary>
+    ${rows.map(x => `<div class="fc-row"><span><b>${esc(x.name)}</b><small class="muted">${esc(x.what)}</small><small class="muted">Rinnovi: ${(() => { const c = {}; x.dates.forEach(d => { const m = MESI_B[+d.slice(5, 7) - 1]; c[m] = (c[m] || 0) + 1; }); return Object.entries(c).map(([m, n]) => n > 1 ? m + ' ×' + n : m).join(', '); })()}</small></span><b class="num">${money0(x.amount)}</b></div>`).join('')}
+    </details>` : ''}`;
 }
 function forecastForm() {
   const year = S.ui.budgetYear, pctOpts = [['1', 'Tutti (100%)'], ['0.9', '9 su 10 (90%)'], ['0.8', '8 su 10 (80%)'], ['0.7', '7 su 10 (70%)'], ['0.6', '6 su 10 (60%)'], ['0.5', 'Metà (50%)']].map(([v, l]) => ({ v, l }));
   const sp = S.settings.fcPrices || {}, pv = k => sp[k] ? String(sp[k]).replace('.', ',') : '';
-  const prices = v => { const n = x => { const k = parseNum(x); return k > 0 ? k : 0; }; return { lezione: n(v.pLez), coaching: n(v.pCo), controllo: n(v.pCtrl), prima: n(v.pPrima) }; };
+  const prices = v => { const n = x => { const k = parseNum(x); return k > 0 ? k : 0; }; return { coaching: n(v.pCo), controllo: n(v.pCtrl), prima: n(v.pPrima) }; };
   openForm({
     title: `Previsione ${year}`,
-    intro: `<p class="muted" style="margin:0;font-size:.86rem">Clienti attuali: abbonamenti PT e Coaching rinnovati e pagati una settimana dopo la scadenza, controlli con la frequenza degli alert. Per gli obiettivi: quello che manca agli obiettivi di attività del ${year}, ai prezzi che scrivi qui sotto. Anno di 10 mesi e mezzo: agosto e da metà dicembre si è chiusi.</p>`,
+    intro: `<p class="muted" style="margin:0;font-size:.86rem">Lezioni PT: abbonamenti dei clienti attuali rinnovati e pagati una settimana dopo la scadenza. Coaching, visite di controllo e prime visite: obiettivi di attività del ${year} per i prezzi qui sotto. Anno di 10 mesi e mezzo: agosto e da metà dicembre si è chiusi.</p>`,
     fields: [
-      [{ id: 'rate', type: 'select', label: 'Rinnovi da contare', value: '0.9', options: pctOpts }, { id: 'vrate', type: 'select', label: 'Controlli da contare', value: '0.8', options: pctOpts }],
-      [{ id: 'pLez', label: 'Prezzo a lezione PT (€)', num: true, value: pv('lezione'), placeholder: '0,00' }, { id: 'pCo', label: 'Prezzo di un Coaching (€)', num: true, value: pv('coaching'), placeholder: '0,00' }],
-      [{ id: 'pCtrl', label: 'Prezzo di un controllo (€)', num: true, value: pv('controllo'), placeholder: '0,00' }, { id: 'pPrima', label: 'Prezzo prima visita (€)', num: true, value: pv('prima'), placeholder: '0,00' }],
-      { id: 'out', type: 'html', html: forecastHTML(year, .9, .8, { lezione: +sp.lezione || 0, coaching: +sp.coaching || 0, controllo: +sp.controllo || 0, prima: +sp.prima || 0 }) }
+      { id: 'rate', type: 'select', label: 'Rinnovi PT da contare', value: '0.9', options: pctOpts },
+      [{ id: 'pCo', label: 'Prezzo di un Coaching (€)', num: true, value: pv('coaching'), placeholder: '0,00' }, { id: 'pCtrl', label: 'Prezzo di un controllo (€)', num: true, value: pv('controllo'), placeholder: '0,00' }],
+      { id: 'pPrima', label: 'Prezzo prima visita (€)', num: true, value: pv('prima'), placeholder: '0,00' },
+      { id: 'out', type: 'html', html: forecastHTML(year, .9, { coaching: +sp.coaching || 0, controllo: +sp.controllo || 0, prima: +sp.prima || 0 }) }
     ],
-    onChange(v) { const o = document.getElementById('fld-out'); if (o) o.innerHTML = forecastHTML(year, +v.rate, +v.vrate, prices(v)); },
-    live: ['pLez', 'pCo', 'pCtrl', 'pPrima'],
+    onChange(v) { const o = document.getElementById('fld-out'); if (o) o.innerHTML = forecastHTML(year, +v.rate, prices(v)); },
+    live: ['pCo', 'pCtrl', 'pPrima'],
     submitLabel: 'Usa come entrate previste',
     async onSubmit(v) {
-      const pr = prices(v), { months } = fullForecast(year, +v.rate, +v.vrate, pr), all = { ...(S.settings.budgetsMonth || {}) };
+      const pr = prices(v), { months } = fullForecast(year, +v.rate, pr), all = { ...(S.settings.budgetsMonth || {}) };
       months.forEach((m, i) => { const ym = year + '-' + pad(i + 1), x = { ...(all[ym] || {}) }; x['c-pt'] = Math.round(m.tot.pt); x['c-coaching'] = Math.round(m.tot.coaching); x['c-visita-ctrl'] = Math.round(m.tot.ctrl); x['c-prima-visita'] = Math.round(m.tot.prima); all[ym] = x; });
       const by = { ...(S.settings.budgetsYear || {}) }; ['c-pt', 'c-coaching', 'c-visita-ctrl', 'c-prima-visita'].forEach(id => delete by[id]);
-      const ok = await saveSettings({ budgetsMonth: all, budgetsYear: by, fcPrices: pr });
+      const ok = await saveSettings({ budgetsMonth: all, budgetsYear: by, fcPrices: { ...sp, ...pr } });
       ok && toast(`Entrate previste del ${year} aggiornate mese per mese`);
       return ok;
     }
@@ -3822,7 +3821,7 @@ function budgetYearView() {
   <div class="budget-mode-row">${budgetModeSeg()}</div>
   ${(() => { const yt = yearTotals(year); return budgetHero(totIn, yt.inc, totB, yt.out, totPac, pacs.reduce((x, h) => x + (actualIn('pac:' + h.id, year) || 0), 0)); })()}
   ${S.ui.scope === 'personale' ? '' : activityYearPanel(year)}
-  ${S.ui.scope === 'personale' ? '' : `<div class="prop-actions"><button class="btn small" data-act="fc-open">Previsione entrate dagli abbonamenti</button></div>`}
+  ${S.ui.scope === 'personale' ? '' : `<div class="prop-actions"><button class="btn small" data-act="fc-open">Previsione delle entrate</button></div>`}
   <section class="panel"><div class="panel-h"><h2>Per categoria</h2></div>
     ${cats.length || inCats.length ? `<div class="tbl-wrap"><table class="eqcols"><thead><tr><th>Categoria</th><th class="r">Budget annuale</th><th class="r">Effettivo</th><th class="r">Residuo</th></tr></thead><tbody>${budgetSection('budget-y', 'Entrate previste', totIn, 4, inRows)}${expSecs}${budgetSection('budget-y', 'Investimenti (PAC)', totPac, 4, pacRows)}</tbody>
       <tfoot><tr><td><b>Risparmio previsto</b><small class="muted money" style="display:block;font-size:.75rem">Entrate ${money0(totIn)} − spese ${money0(totB)}${totPac ? ' − PAC ' + money0(totPac) : ''}</small></td><td class="r num" colspan="3"><b class="${sav < 0 ? 'neg' : 'pos'}">${money0(sav)}</b></td></tr></tfoot></table></div>` : `<div class="empty"><p>Crea prima le categorie nelle impostazioni.</p></div>`}
