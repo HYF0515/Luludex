@@ -1342,7 +1342,7 @@ html[data-look="b"] body #view .todo>b{font-family:var(--f-body)!important;font-
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '177'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '178'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -2159,7 +2159,7 @@ function moreMenu() {
 
 /* ---------- resoconto annuale vs budget ---------- */
 function yearBudget(year) {
-  const budgets = S.settings.budgets || {}, yb = S.settings.budgetsYear || {};
+  const yb = yearBudgets(year), budgets = year <= LEGACY_LAST_YEAR ? S.settings.budgets || {} : {};
   const bIds = S.categories.filter(c => c.kind === 'spesa' && catInScope(c) && annualBudget(c.id, year) > 0).map(c => c.id);
   const ann = Object.fromEntries(bIds.map(id => [id, annualBudget(id, year)]));
   const monthlyB = bIds.reduce((s, id) => s + ann[id], 0) / 12;
@@ -3550,12 +3550,17 @@ function activityYearPanel(year) {
     ${TARGETS.map(t => { const g = goal[t.k], d = tot[t.k], r = g ? d / g : 0; return `<tr><td><b>${t.l}</b>${g ? `<div class="bar ${r >= 1 ? 'done' : ''}" style="margin-top:8px"><i style="width:${Math.min(100, r * 100).toFixed(1)}%"></i></div>` : ''}</td><td class="r"><input class="input num" style="text-align:right" id="tgy-${t.k}" data-target-year="${t.k}" data-year="${year}" inputmode="numeric" placeholder="${sumM[t.k] || '—'}" value="${+yt[t.k] > 0 ? +yt[t.k] : ''}" aria-label="Obiettivo annuale ${t.l}"><small class="muted act-prev">Nel ${py}: <b class="num">${prev[t.k]}</b></small></td><td class="r num"><b>${d}</b></td><td class="r num ${g && d >= g ? 'pos' : ''}">${g ? (d >= g ? 'Raggiunto' + (d > g ? ` (+${d - g})` : '') : `<span class="todo"><b>${g - d}</b><small>da fare</small></span>`) : '<span class="muted">—</span>'}</td></tr>`; }).join('')}
     </tbody></table></div></section>`;
 }
-// Budget di una categoria in un mese: quello specifico del mese se c'è, altrimenti il predefinito.
+// Budget di una categoria in un mese: quello specifico del mese se c'è, altrimenti il vecchio predefinito
+// (che vale solo per i mesi fino al 2026: dal 2027 ogni anno ha soltanto i budget scritti per i suoi mesi).
+const LEGACY_LAST_YEAR = '2026';
+const defBudget = (id, ym) => String(ym).slice(0, 4) <= LEGACY_LAST_YEAR ? +(S.settings.budgets || {})[id] || 0 : 0;
 function monthBudget(id, ym) {
   const bm = (S.settings.budgetsMonth || {})[ym];
   if (bm && bm[id] != null) return +bm[id] || 0;
-  return +(S.settings.budgets || {})[id] || 0;
+  return defBudget(id, ym);
 }
+// Budget annuali scritti a mano, separati per anno. I vecchi valori (unici per tutti gli anni) restano su 2026 e 2027.
+const yearBudgets = year => { const by = S.settings.budgetsYearBy || {}; if (by[year]) return by[year]; return ['2026', '2027'].includes(String(year)) ? (S.settings.budgetsYear || {}) : {}; };
 // Budget "storico": solo se per quel mese è stato registrato un budget specifico (non il predefinito di oggi)
 const pastMonthBudget = (id, ym) => hasMonthOverride(id, ym) ? monthBudget(id, ym) : null;
 function pastYearBudget(id, year) {
@@ -3572,7 +3577,7 @@ const prevHint = (label, v) => `<small class="muted money" style="display:block;
 const hasMonthOverride = (id, ym) => { const bm = (S.settings.budgetsMonth || {})[ym]; return !!(bm && bm[id] != null); };
 // Budget annuale: quello dedicato se c'è, altrimenti la somma dei 12 budget mensili.
 function annualBudget(id, year = S.ui.budgetYear) {
-  const yb = S.settings.budgetsYear || {};
+  const yb = yearBudgets(year);
   if (+yb[id] > 0) return +yb[id];
   let t = 0; for (let m = 1; m <= 12; m++) t += monthBudget(id, year + '-' + pad(m)); return t;
 }
@@ -3581,7 +3586,7 @@ const budgetModeSeg = () => `<div class="seg" role="group" aria-label="Tipo di b
 const incomeIn = (prefix) => { const o = {}; for (const t of S.transactions) if (t.kind === 'entrata' && String(t.date).startsWith(prefix)) o[t.categoryId] = (o[t.categoryId] || 0) + (+t.amount || 0); return o; };
 // ---------- Budget (come Bubudex): entrate previste, spese, PAC e risparmio previsto in un'unica tabella ----------
 function planValue(id, ym) {
-  if (String(id).startsWith('pac:') && !hasMonthOverride(id, ym) && !(+(S.settings.budgets || {})[id])) { const h = S.holdings.find(x => 'pac:' + x.id === id); return pacOn(h) ? +h.pac.amount : 0; }
+  if (String(id).startsWith('pac:') && !hasMonthOverride(id, ym) && !defBudget(id, ym)) { const h = S.holdings.find(x => 'pac:' + x.id === id); return pacOn(h) ? +h.pac.amount : 0; }
   return monthBudget(id, ym);
 }
 function actualIn(id, prefix) {
@@ -3749,7 +3754,7 @@ function forecastForm(ym) {
   }
 }
 function budgetYearView() {
-  const year = S.ui.budgetYear, y = yearBudget(year), yb = S.settings.budgetsYear || {}, mb = S.settings.budgets || {};
+  const year = S.ui.budgetYear, y = yearBudget(year), yb = yearBudgets(year), mb = year <= LEGACY_LAST_YEAR ? S.settings.budgets || {} : {};
   const groups = budgetExpGroups(), cats = groups.flatMap(([, cs]) => cs);
   const spentAll = {};
   for (const t of S.transactions) if (isOut(t) && inScope(t) && String(t.date).startsWith(year)) spentAll[t.categoryId] = (spentAll[t.categoryId] || 0) + (+t.amount || 0);
@@ -4465,6 +4470,7 @@ function cleanCatsForm() {
       const st = S.settings, patch = {};
       if (st.budgets) patch.budgets = strip(st.budgets);
       if (st.budgetsYear) patch.budgetsYear = strip(st.budgetsYear);
+      if (st.budgetsYearBy) patch.budgetsYearBy = Object.fromEntries(Object.entries(st.budgetsYearBy).map(([y, b]) => [y, strip(b)]));
       if (st.budgetsMonth) patch.budgetsMonth = Object.fromEntries(Object.entries(st.budgetsMonth).map(([ym, b]) => [ym, strip(b)]));
       if (st.rules) patch.rules = st.rules.filter(r => !ids.has(r.c));
       for (const id of ids) await del('categories', id);
@@ -4929,6 +4935,7 @@ function restore(file) {
         d = { ...S.settings, ...d };
         if (d0.budgets) d.budgets = { ...(S.settings.budgets || {}), ...remapKeys(d0.budgets) };
         if (d0.budgetsYear) d.budgetsYear = { ...(S.settings.budgetsYear || {}), ...remapKeys(d0.budgetsYear) };
+        if (d0.budgetsYearBy) d.budgetsYearBy = { ...(S.settings.budgetsYearBy || {}), ...Object.fromEntries(Object.entries(d0.budgetsYearBy).map(([y, b]) => [y, { ...((S.settings.budgetsYearBy || {})[y] || {}), ...remapKeys(b) }])) };
         if (d0.budgetsMonth) d.budgetsMonth = { ...(S.settings.budgetsMonth || {}), ...Object.fromEntries(Object.entries(d0.budgetsMonth).map(([ym, b]) => [ym, { ...((S.settings.budgetsMonth || {})[ym] || {}), ...remapKeys(b) }])) };
         if (d0.rules) d.rules = d0.rules.map(r => ({ ...r, c: rc(r.c) }));
       }
@@ -5167,10 +5174,10 @@ document.addEventListener('change', async e => {
   else if (el.dataset.budgetYear) {
     const v = el.value.trim() === '' ? 0 : parseNum(el.value);
     if (isNaN(v) || v < 0) { toast('Inserisci un importo valido.', true); return; }
-    const isIn = cat(el.dataset.budgetYear)?.kind === 'entrata', by = { ...(S.settings.budgetsYear || {}) };
+    const yr = S.ui.budgetYear, isIn = cat(el.dataset.budgetYear)?.kind === 'entrata', by = { ...yearBudgets(yr) };
     if ((+by[el.dataset.budgetYear] || 0) === v) return;
     if (v) by[el.dataset.budgetYear] = v; else delete by[el.dataset.budgetYear];
-    if (await saveSettings({ budgetsYear: by })) toast(isIn ? (v ? 'Entrate previste aggiornate' : 'Previsione annuale tolta: uso la somma dei mesi') : v ? 'Budget annuale aggiornato' : 'Budget annuale rimosso: uso la somma dei budget mensili');
+    if (await saveSettings({ budgetsYearBy: { ...(S.settings.budgetsYear && !S.settings.budgetsYearBy ? { 2026: { ...S.settings.budgetsYear }, 2027: { ...S.settings.budgetsYear } } : {}), ...(S.settings.budgetsYearBy || {}), [yr]: by } })) toast(isIn ? (v ? 'Entrate previste aggiornate' : 'Previsione annuale tolta: uso la somma dei mesi') : v ? 'Budget annuale aggiornato' : 'Budget annuale rimosso: uso la somma dei budget mensili');
   }
   else if (el.dataset.budget) {
     const v = el.value.trim() === '' ? 0 : parseNum(el.value);
