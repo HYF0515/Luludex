@@ -1342,7 +1342,7 @@ html[data-look="b"] body #view .todo>b{font-family:var(--f-body)!important;font-
 <script>
 (() => {
 "use strict";
-const APP_VERSION = '180'; // tenere allineato con CACHE in sw.js
+const APP_VERSION = '181'; // tenere allineato con CACHE in sw.js
 /* ---------- utilità ---------- */
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -3652,13 +3652,28 @@ VIEWS.budget = () => {
 // (scadenza, oppure per i pacchetti a lezioni il ritmo delle lezioni degli ultimi mesi) e ipotizza
 // che venga rinnovato con la stessa durata e lo stesso prezzo, pagato all'inizio del rinnovo.
 function lessonPace(p) {
-  const bm = pkgByMonth(p), now = ymOf(todayISO());
-  // lezioni al mese: media degli ultimi 3 mesi lavorativi chiusi (più le lezioni del mese in corso).
-  // Agosto non conta (chiuso) e dicembre vale mezzo mese, così la chiusura non abbassa il ritmo.
-  let tot = +bm[now] || 0, n = 0, ym = now, k = 0;
-  while (n < 3 && k++ < 8) { ym = ymOf(addDays(ym + '-01', -1)); const w = WORK_MONTH[+ym.slice(5, 7) - 1]; if (!w) continue; tot += +bm[ym] || 0; n += w; }
+  // lezioni al mese del cliente: tutte le lezioni dei suoi pacchetti PT a lezioni (non solo dell'ultimo),
+  // negli ultimi 3 mesi lavorativi più la parte già passata del mese in corso.
+  // Si conta solo da quando ha iniziato: per chi è arrivato da poco i mesi prima non abbassano la media.
+  // Agosto non conta (chiuso) e dicembre vale mezzo mese.
+  const today = todayISO(), now = ymOf(today), bm = {}, pk = S.packages.filter(x => x.clientId === p.clientId && isLessonPack(x));
+  pk.forEach(x => { for (const [k, v] of Object.entries(pkgByMonth(x))) bm[k] = (bm[k] || 0) + (+v || 0); });
+  const firstLesson = Object.keys(bm).filter(k => bm[k] > 0).sort()[0];
+  const start = pk.map(x => x.startDate).filter(Boolean).sort()[0] || (firstLesson ? firstLesson + '-01' : today);
+  // quota del mese lavorata dal cliente (dal suo inizio, e fino a oggi per il mese in corso)
+  const share = ym => {
+    const w = WORK_MONTH[+ym.slice(5, 7) - 1]; if (!w) return 0;
+    const a = ym + '-01', b = lastDayOf(ym), from = start > a ? start : a, to = ym === now ? today : b;
+    if (from > to) return 0;
+    let open = 0, worked = 0; for (let d = a; d <= b; d = addDays(d, 1)) if (!isClosedDay(d)) { open++; if (d >= from && d <= to) worked++; }
+    return open ? w * worked / open : 0;
+  };
+  let tot = +bm[now] || 0, n = share(now), ym = now, k = 0;
+  while (k++ < 8 && n < 3) { ym = ymOf(addDays(ym + '-01', -1)); if (ym < ymOf(start)) break; const w = share(ym); if (!w) continue; tot += +bm[ym] || 0; n += w; }
+  // meno di 2 settimane di storia: il ritmo è troppo incerto, si usa quello indicato nel pacchetto se c'è
+  if (n < 0.5 && +p.perWeek) return Math.max(1, +p.perWeek * 4.3);
   const avg = n ? tot / n : 0;
-  return avg > 0 ? avg : Math.max(1, (+p.perWeek || 1) * 4);
+  return avg > 0 ? avg : Math.max(1, (+p.perWeek || 1) * 4.3);
 }
 const addMonthsISO = (iso, m) => { const d = new Date(iso + 'T12:00:00'), day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + Math.floor(m)); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return addDays(isoOf(d), Math.round((m - Math.floor(m)) * 30)); };
 const RENEW_DELAY = 7; // giorni tra la scadenza e il rinnovo pagato
@@ -3728,9 +3743,9 @@ const fcList = (rows, ym) => rows.map(x => { const n = ym ? x.dates.filter(d => 
   const when = ym ? 'Rinnovo previsto il ' + n.map(dShort).join(', ') : 'Rinnovi: ' + (() => { const c = {}; n.forEach(d => { const m = MESI_B[+d.slice(5, 7) - 1]; c[m] = (c[m] || 0) + 1; }); return Object.entries(c).map(([m, k]) => k > 1 ? m + ' ×' + k : m).join(', '); })();
   return `<div class="fc-row"><span><b>${esc(x.name)}</b><small class="muted">${esc(x.what)}</small><small class="muted">${when}</small></span><b class="num">${money0(x.amount / x.dates.length * n.length)}</b></div>`; }).join('');
 function forecastForm(ym) {
-  const year = ym ? ym.slice(0, 4) : S.ui.budgetYear, pctOpts = [['1', 'Tutti (100%)'], ['0.9', '9 su 10 (90%)'], ['0.8', '8 su 10 (80%)'], ['0.7', '7 su 10 (70%)'], ['0.6', '6 su 10 (60%)'], ['0.5', 'Metà (50%)']].map(([v, l]) => ({ v, l }));
-  const intro = `<p class="muted" style="margin:0;font-size:.86rem">Abbonamenti PT e Coaching dei clienti attuali rinnovati e pagati una settimana dopo la scadenza, con stessa durata e prezzo. Per i pacchetti a lezioni (senza scadenza) ad agosto e da metà dicembre non si contano lezioni.</p>`;
-  const rateF = { id: 'rate', type: 'select', label: 'Rinnovi da contare', value: '0.9', options: pctOpts };
+  const year = ym ? ym.slice(0, 4) : S.ui.budgetYear;
+  const intro = `<p class="muted" style="margin:0;font-size:.86rem">Tutti gli abbonamenti PT e Coaching dei clienti attuali rinnovati (nessuno smette) e pagati una settimana dopo la scadenza, con stessa durata e prezzo. Per i pacchetti a lezioni (senza scadenza) ad agosto e da metà dicembre non si contano lezioni.</p>`;
+
   if (ym) {
     const mi = +ym.slice(5, 7) - 1;
     const html = rate => { const { months, rows } = renewalForecast(year, rate, 1), m = months[mi], list = rows.filter(x => x.kind !== 'ctrl' && x.dates.some(d => d.slice(0, 7) === ym)), old = monthBudget('c-pt', ym) + monthBudget('c-coaching', ym);
@@ -3739,11 +3754,10 @@ function forecastForm(ym) {
         ${list.length ? fcList(list, ym) : `<p class="muted" style="margin:8px 0 0">Nessun rinnovo previsto in questo mese.</p>`}`; };
     openForm({
       title: `Previsione rinnovi · ${ymLabel(ym)}`, intro,
-      fields: [rateF, { id: 'out', type: 'html', html: html(.9) }],
-      onChange(v) { const o = document.getElementById('fld-out'); if (o) o.innerHTML = html(+v.rate); },
+      fields: [{ id: 'out', type: 'html', html: html(1) }],
       submitLabel: 'Usa come entrate previste',
       async onSubmit(v) {
-        const m = renewalForecast(year, +v.rate, 1).months[mi], all = { ...(S.settings.budgetsMonth || {}) };
+        const m = renewalForecast(year, 1, 1).months[mi], all = { ...(S.settings.budgetsMonth || {}) };
         all[ym] = { ...(all[ym] || {}), 'c-pt': Math.round(m.pt), 'c-coaching': Math.round(m.coaching) };
         const ok = await saveSettings({ budgetsMonth: all });
         ok && toast(`Entrate previste di ${ymLabel(ym)}: PT ${money0(m.pt)}, Coaching ${money0(m.coaching)}`);
